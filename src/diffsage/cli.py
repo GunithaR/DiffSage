@@ -45,10 +45,13 @@ def main(
     _version: bool = typer.Option(
         False,
         "--version",
+        # -v as in `git -v`; -V as in `pip -V` and `python -V`. On commit and pr, -v is
+        # kept free for --verbose, as in `git commit -v`.
         "-v",
+        "-V",
         callback=version_callback,
         is_eager=True,
-        help="Show the Diffsage version.",
+        help="Show the DiffSage version.",
     ),
 ) -> None:
     """
