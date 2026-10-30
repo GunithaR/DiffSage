@@ -6,6 +6,7 @@ This happened once: an old code path sent a real request with a dummy key.
 """
 
 import socket
+import subprocess
 from typing import Any
 
 import pytest
@@ -64,6 +65,19 @@ def install(monkeypatch: pytest.MonkeyPatch) -> None:
 
         return real_getaddrinfo(host, *args, **kwargs)
 
+    real_run = subprocess.run
+
+    def guarded_run(args: Any, *more: Any, **kwargs: Any) -> Any:
+        # The GitHub CLI is a separate program, so the socket guard cannot see its
+        # network use. Tests use the fake_gh fixture instead.
+        if isinstance(args, list | tuple) and args and str(args[0]) == "gh":
+            raise RealServiceAccessError(
+                f"A test tried to run the real GitHub CLI: {args}. Use the fake_gh fixture."
+            )
+
+        return real_run(args, *more, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", guarded_run)
     monkeypatch.setattr(socket.socket, "connect", guarded_connect)
     monkeypatch.setattr(socket.socket, "connect_ex", guarded_connect_ex)
     monkeypatch.setattr(socket, "getaddrinfo", guarded_getaddrinfo)

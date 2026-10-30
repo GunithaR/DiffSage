@@ -315,23 +315,37 @@ def test_auth_list_json_never_includes_any_part_of_a_key(monkeypatch) -> None:
     assert "from-ci" not in with_environment.stdout
 
 
-def test_doctor_json_reports_the_environment() -> None:
+@pytest.mark.usefixtures("git_repo", "credential", "fake_gh")
+def test_doctor_json_reports_every_check() -> None:
     result = runner.invoke(app, ["doctor", "--json"])
 
     document = json_stdout(result)
     assert result.exit_code == 0, result.output
     assert document["ok"] is True
-    assert document["git_installed"] is True
-    assert document["provider"] == "gemini"
+    assert {check["name"]: check["status"] for check in document["checks"]} == {
+        "Git": "ok",
+        "Repository": "ok",
+        "Configuration": "ok",
+        "API key": "ok",
+        "Credentials file": "ok",
+        "GitHub CLI": "ok",
+    }
+    assert set(document["checks"][0]) == {"name", "status", "detail", "fix"}
+    assert document["settings"]["provider"] == "gemini"
     assert document["configuration_error"] is None
     assert document["log_file"].endswith("diffsage.log")
 
 
+@pytest.mark.usefixtures("fake_gh")
 def test_doctor_json_reports_a_broken_configuration(isolated_env) -> None:
     write_global_config(isolated_env, "[network]\ntimeout = 0\n")
 
     result = runner.invoke(app, ["doctor", "--json"])
 
     document = json_stdout(result)
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == ExitCode.CONFIGURATION, result.output
+    assert document["ok"] is False
+    configuration = next(check for check in document["checks"] if check["name"] == "Configuration")
+    assert configuration["status"] == "error"
+    assert "timeout" in configuration["detail"]
     assert "timeout" in document["configuration_error"]

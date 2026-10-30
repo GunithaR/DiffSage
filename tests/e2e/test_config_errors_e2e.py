@@ -103,22 +103,22 @@ def test_resolved_config_view_still_reports_the_error() -> None:
     assert "✗ Invalid configuration in" in flat(result.output)
 
 
-@pytest.mark.usefixtures("broken_global_config")
+@pytest.mark.usefixtures("broken_global_config", "fake_gh")
 def test_doctor_reports_broken_config_instead_of_crashing() -> None:
     result = runner.invoke(app, ["doctor"])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == ExitCode.CONFIGURATION, result.output
     assert "✗ Configuration : Invalid configuration in" in flat(result.output)
     assert "Built-in defaults are shown below" in result.output
     assert "Timeout : 30" in flat(result.output)
 
 
-@pytest.mark.usefixtures("isolated_env")
+@pytest.mark.usefixtures("isolated_env", "credential", "fake_gh")
 def test_doctor_reports_loaded_config() -> None:
     result = runner.invoke(app, ["doctor"])
 
     assert result.exit_code == 0, result.output
-    assert "✓ Configuration : Loaded" in flat(result.output)
+    assert "✓ Configuration : Valid." in flat(result.output)
     assert "Built-in defaults are shown below" not in result.output
 
 
@@ -158,10 +158,11 @@ def test_local_toml_syntax_error_is_reported_not_unexpected(git_repo, command) -
     assert local_config.read_text() == UNQUOTED_VALUE
 
 
+@pytest.mark.usefixtures("fake_gh")
 def test_doctor_reports_local_toml_syntax_error(git_repo) -> None:
     (git_repo / ".diffsage.toml").write_text(UNQUOTED_VALUE)
 
     result = runner.invoke(app, ["doctor"])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == ExitCode.CONFIGURATION, result.output
     assert "✗ Configuration : Invalid TOML syntax in" in flat(result.output)
