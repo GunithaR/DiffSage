@@ -232,3 +232,106 @@ def test_pr_json_error_when_a_pull_request_is_already_open(fake_provider, fake_g
         "message": f"A pull request from 'feature/greeting' into 'main' is already open: {url}",
     }
     assert fake_provider.requests == []
+
+
+# --- config, auth list, doctor ----------------------------------------------------------
+
+
+def write_global_config(isolated_env, text: str) -> Path:
+    isolated_env.config_dir.mkdir(parents=True, exist_ok=True)
+    path = isolated_env.config_dir / "config.toml"
+    path.write_text(text)
+    return path
+
+
+def test_config_list_json_shows_values_and_where_they_came_from(isolated_env, monkeypatch) -> None:
+    path = write_global_config(isolated_env, '[ai]\nmodel = "gemini-pro"\n')
+    monkeypatch.setenv("DIFFSAGE_TIMEOUT", "60")
+
+    result = runner.invoke(app, ["config", "list", "--json"])
+
+    document = json_stdout(result)
+    assert result.exit_code == 0, result.output
+    assert document["scope"] == "resolved"
+    assert document["values"]["model"] == "gemini-pro"
+    assert document["values"]["timeout"] == 60
+    assert document["values"]["max_diff_characters"] == 100_000
+    assert document["sources"] == {
+        "global": str(path),
+        "local": None,
+        "environment": ["DIFFSAGE_TIMEOUT"],
+    }
+
+
+def test_config_list_global_json_shows_a_broken_file_as_written(isolated_env) -> None:
+    path = write_global_config(isolated_env, "[network]\ntimeout = 0\n")
+
+    result = runner.invoke(app, ["config", "list", "--global", "--json"])
+
+    document = json_stdout(result)
+    assert result.exit_code == 0, result.output
+    assert (document["scope"], document["path"]) == ("global", str(path))
+    assert document["values"]["timeout"] == 0
+
+
+def test_config_get_json(monkeypatch) -> None:
+    monkeypatch.setenv("DIFFSAGE_MAX_RETRIES", "5")
+
+    document = json_stdout(runner.invoke(app, ["config", "get", "max_retries", "--json"]))
+
+    assert (document["key"], document["value"]) == ("max_retries", 5)
+    assert document["sources"]["environment"] == ["DIFFSAGE_MAX_RETRIES"]
+
+
+def test_config_get_unknown_key_is_a_json_error() -> None:
+    result = runner.invoke(app, ["config", "get", "colour", "--json"])
+
+    assert result.exit_code == ExitCode.CONFIGURATION
+    assert json_stdout(result)["error"] == {
+        "code": 3,
+        "kind": "configuration",
+        "message": "Unknown configuration key: 'colour'",
+    }
+
+
+@pytest.mark.usefixtures("credential")
+def test_auth_list_json_never_includes_any_part_of_a_key(monkeypatch) -> None:
+    result = runner.invoke(app, ["auth", "list", "--json"])
+
+    assert result.exit_code == 0, result.output
+    assert json_stdout(result) == {
+        "ok": True,
+        "credentials": [{"provider": "gemini", "name": "default"}],
+        "environment_key": False,
+    }
+    # Not the key, and not the first or last characters the human view shows.
+    assert "test-api-key" not in result.stdout
+    assert "test" not in result.stdout.replace('"ok"', "")
+
+    monkeypatch.setenv("DIFFSAGE_API_KEY", "from-ci")
+    with_environment = runner.invoke(app, ["auth", "list", "--json"])
+
+    assert json_stdout(with_environment)["environment_key"] is True
+    assert "from-ci" not in with_environment.stdout
+
+
+def test_doctor_json_reports_the_environment() -> None:
+    result = runner.invoke(app, ["doctor", "--json"])
+
+    document = json_stdout(result)
+    assert result.exit_code == 0, result.output
+    assert document["ok"] is True
+    assert document["git_installed"] is True
+    assert document["provider"] == "gemini"
+    assert document["configuration_error"] is None
+    assert document["log_file"].endswith("diffsage.log")
+
+
+def test_doctor_json_reports_a_broken_configuration(isolated_env) -> None:
+    write_global_config(isolated_env, "[network]\ntimeout = 0\n")
+
+    result = runner.invoke(app, ["doctor", "--json"])
+
+    document = json_stdout(result)
+    assert result.exit_code == 0, result.output
+    assert "timeout" in document["configuration_error"]
