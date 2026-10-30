@@ -15,6 +15,7 @@ README = Path(__file__).parent.parent / "README.md"
 EXPECTED = {
     "DiffSageError": ExitCode.ERROR,
     "EditorError": ExitCode.ERROR,
+    "UsageError": ExitCode.USAGE,
     "NoTerminalError": ExitCode.USAGE,
     "ConfigError": ExitCode.CONFIGURATION,
     "LocalConfigUnavailableError": ExitCode.CONFIGURATION,

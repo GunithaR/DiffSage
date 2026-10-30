@@ -12,6 +12,7 @@ from .base import (
     ProviderError,
     SameBranchError,
     UnknownConfigurationKeyError,
+    UsageError,
 )
 from .credentials import (
     CredentialNotFoundError,
@@ -61,6 +62,7 @@ __all__ = [
     "ProviderError",
     "SameBranchError",
     "UnknownConfigurationKeyError",
+    "UsageError",
     "CredentialNotFoundError",
     "InvalidCredentialError",
     "InvalidCredentialsFileError",

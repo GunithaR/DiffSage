@@ -1,9 +1,15 @@
 import json
+from collections.abc import Callable
 
 import typer
 
 from diffsage.commands.error_handler import handle_command_errors
-from diffsage.commands.options import DryRunOption, YesOption, check_yes_and_dry_run
+from diffsage.commands.options import (
+    DryRunOption,
+    JsonOption,
+    YesOption,
+    check_yes_and_dry_run,
+)
 from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_credentials_path
 from diffsage.exceptions import InvalidPullRequestDraftError
@@ -23,6 +29,7 @@ from diffsage.services.pull_request_analysis_service import (
 )
 from diffsage.services.pull_request_service import PullRequestService
 from diffsage.storage.credentials_repository import CredentialsRepository
+from diffsage.ui.json_output import emit
 from diffsage.ui.pull_request_view import PullRequestView
 
 logger = get_logger(__name__)
@@ -33,6 +40,7 @@ def _generate_draft(
     pull_request_service: PullRequestService,
     base_branch: str,
     base_ref: str,
+    notice: Callable[[str], None],
 ) -> PullRequestDraft:
     """Generate a draft under its own spinner, which shows the current attempt.
 
@@ -46,9 +54,9 @@ def _generate_draft(
             on_attempt=lambda attempt, total: status.update(
                 f"Generating pull request draft... Attempt {attempt}/{total}"
             ),
-            on_notice=view.show_warning,
+            on_notice=notice,
             base_ref=base_ref,
-            on_info=view.show_info,
+            on_info=notice,
         )
 
 
@@ -60,11 +68,16 @@ def pr(
     ),
     yes: YesOption = False,
     dry_run: DryRunOption = False,
+    json_output: JsonOption = False,
 ) -> None:
     """Generate a pull request draft"""
 
     check_yes_and_dry_run(
-        yes=yes, dry_run=dry_run, command="pr", action="creating the pull request"
+        yes=yes,
+        dry_run=dry_run,
+        command="pr",
+        action="creating the pull request",
+        json_output=json_output,
     )
 
     view = PullRequestView()
@@ -99,6 +112,13 @@ def pr(
         max_diff_characters=settings.max_diff_characters,
     )
 
+    # Notices are shown as they happen and, with --json, also returned in the result.
+    notices: list[str] = []
+
+    def notice(message: str) -> None:
+        notices.append(message)
+        view.show_warning(message)
+
     # These checks talk to origin and GitHub, so they get a spinner that says which one
     # is running; without it the command looks stuck for several seconds.
     with view.checking() as status:
@@ -115,20 +135,18 @@ def pr(
 
         status.update(f"Fetching origin/{resolved_base_branch}...")
         # Compare with the base as it is on origin, which is what GitHub will show.
-        base_ref = git_service.base_comparison_ref(
-            resolved_base_branch, on_notice=view.show_warning
-        )
+        base_ref = git_service.base_comparison_ref(resolved_base_branch, on_notice=notice)
 
     view.show_branches(
         base_branch=resolved_base_branch,
         head_branch=head_branch,
     )
 
-    draft = _generate_draft(view, pull_request_service, resolved_base_branch, base_ref)
+    draft = _generate_draft(view, pull_request_service, resolved_base_branch, base_ref, notice)
 
     view.show_generated(draft)
 
-    def create_pull_request() -> None:
+    def create_pull_request() -> str:
         with view.creating():
             pull_request_url = github_service.create_pull_request(
                 draft=draft,
@@ -137,15 +155,38 @@ def pr(
             )
 
         view.show_created(pull_request_url)
+        return pull_request_url
+
+    def result(url: str | None) -> dict[str, object]:
+        """The --json result of `diffsage pr`."""
+
+        return {
+            "ok": True,
+            "created": url is not None,
+            "url": url,
+            "base": resolved_base_branch,
+            "head": head_branch,
+            "title": draft.title,
+            "body": github_service.pull_request_body(draft),
+            "notices": notices,
+        }
 
     if dry_run:
         logger.info("Dry run: pull request draft shown, nothing created.")
         view.show_info("Dry run: no pull request was created.")
+
+        if json_output:
+            emit(result(None))
+
         return
 
     if yes:
         logger.info("Creating the pull request without asking (--yes).")
-        create_pull_request()
+        url = create_pull_request()
+
+        if json_output:
+            emit(result(url))
+
         return
 
     while True:
@@ -182,7 +223,9 @@ def pr(
         if choice == "r":
             logger.info("User selected regenerate.")
 
-            draft = _generate_draft(view, pull_request_service, resolved_base_branch, base_ref)
+            draft = _generate_draft(
+                view, pull_request_service, resolved_base_branch, base_ref, notice
+            )
 
             view.show_generated(draft)
             continue

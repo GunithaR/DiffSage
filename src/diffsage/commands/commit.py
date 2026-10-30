@@ -1,7 +1,12 @@
 from collections.abc import Callable
 
 from diffsage.commands.error_handler import handle_command_errors
-from diffsage.commands.options import DryRunOption, YesOption, check_yes_and_dry_run
+from diffsage.commands.options import (
+    DryRunOption,
+    JsonOption,
+    YesOption,
+    check_yes_and_dry_run,
+)
 from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_credentials_path
 from diffsage.exceptions import InvalidCommitMessageError
@@ -17,6 +22,7 @@ from diffsage.services.git_service import GitService
 from diffsage.services.prompt_service import PromptService
 from diffsage.storage.credentials_repository import CredentialsRepository
 from diffsage.ui.commit_view import CommitView
+from diffsage.ui.json_output import emit
 
 logger = get_logger(__name__)
 
@@ -39,14 +45,39 @@ def _create_commit(git_client: GitClient, view: CommitView, commit_message: Comm
     view.show_success(message_text)
 
 
+def _commit_result(
+    commit_message: CommitMessage, commit: str | None, notices: list[str]
+) -> dict[str, object]:
+    """The --json result of `diffsage commit`."""
+
+    return {
+        "ok": True,
+        "committed": commit is not None,
+        "commit": commit,
+        "message": {
+            "text": commit_message.to_text(),
+            "header": commit_message.header,
+            "type": commit_message.type,
+            "scope": commit_message.scope,
+            "subject": commit_message.subject,
+            "body": "\n".join(commit_message.body),
+            "breaking": commit_message.breaking,
+        },
+        "notices": notices,
+    }
+
+
 @handle_command_errors("commit")
 def commit(
     yes: YesOption = False,
     dry_run: DryRunOption = False,
+    json_output: JsonOption = False,
 ) -> None:
     """Generate a conventional commit message"""
 
-    check_yes_and_dry_run(yes=yes, dry_run=dry_run, command="commit", action="committing")
+    check_yes_and_dry_run(
+        yes=yes, dry_run=dry_run, command="commit", action="committing", json_output=json_output
+    )
 
     git_client = GitClient()
     view = CommitView()
@@ -73,13 +104,20 @@ def commit(
         max_diff_characters=settings.max_diff_characters,
     )
 
+    # Notices are shown as they happen and, with --json, also returned in the result.
+    notices: list[str] = []
+
+    def notice(message: str) -> None:
+        notices.append(message)
+        view.show_warning(message)
+
     with view.generating() as status:
         raw_message = generate_message(
             commit_service,
             on_attempt=lambda attempt, total: status.update(
                 f"Generating commit message... Attempt {attempt}/{total}"
             ),
-            on_notice=view.show_warning,
+            on_notice=notice,
         )
         commit_message = CommitMessageParser.parse(raw_message)
 
@@ -89,11 +127,19 @@ def commit(
     if dry_run:
         logger.info("Dry run: commit message shown, nothing committed.")
         view.show_info("Dry run: nothing was committed.")
+
+        if json_output:
+            emit(_commit_result(commit_message, None, notices))
+
         return
 
     if yes:
         logger.info("Committing without asking (--yes).")
         _create_commit(git_client, view, commit_message)
+
+        if json_output:
+            emit(_commit_result(commit_message, git_client.current_commit(), notices))
+
         return
 
     # Text of an edit that did not parse; the next E reopens it so nothing typed is lost.

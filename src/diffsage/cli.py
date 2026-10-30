@@ -17,10 +17,6 @@ from diffsage.logging.logger import configure_logging
 
 app = typer.Typer(help="DiffSage: AI-aware Git workflow toolkit")
 
-# Commands that must run even when the configuration is invalid, so it can be
-# repaired (`config`) or diagnosed (`doctor`).
-CONFIG_TOLERANT_COMMANDS = {"config", "doctor"}
-
 
 def version_callback(value: bool) -> None:
     if value:
@@ -46,7 +42,6 @@ def _replace_unprintable_output() -> None:
 @app.callback()
 @handle_command_errors("diffsage")
 def main(
-    ctx: typer.Context,
     _version: bool = typer.Option(
         False,
         "--version",
@@ -65,14 +60,13 @@ def main(
     try:
         settings = load_settings()
     except ConfigError:
-        # Start the log file at the default level so the error handler's warning is
-        # written there, instead of to stderr through Python's last-resort handler.
+        # Start the log file at the default level so the command's error is written there.
+        # The error itself is reported by the command: commit, pr and ask load the
+        # configuration again inside their own error handling, which honours --json;
+        # config and doctor are built to work with a broken configuration, and auth does
+        # not use it.
         configure_logging()
-
-        if ctx.invoked_subcommand in CONFIG_TOLERANT_COMMANDS:
-            return
-
-        raise
+        return
 
     configure_logging(
         getattr(

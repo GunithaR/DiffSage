@@ -58,11 +58,15 @@ class SameBranchError(GitError):
     default_message = "Current branch and base branch are the same."
 
 
-class NoTerminalError(DiffSageError):
-    """Raised when a command would ask for confirmation but there is no terminal to ask in,
-    as in CI, git hooks and pipes."""
+class UsageError(DiffSageError):
+    """Raised when a command is used in a way that cannot work."""
 
     exit_code = ExitCode.USAGE
+
+
+class NoTerminalError(UsageError):
+    """Raised when a command would ask for confirmation but there is no terminal to ask in,
+    as in CI, git hooks and pipes."""
 
 
 class EditorError(DiffSageError):
