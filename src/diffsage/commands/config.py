@@ -7,11 +7,19 @@ import typer
 from typer.core import TyperCommand
 
 from diffsage.commands.error_handler import handle_command_errors
-from diffsage.commands.options import JsonOption
+from diffsage.commands.options import (
+    JsonOption,
+    MaxRetriesOverride,
+    ModelOverride,
+    ProfileOverride,
+    ProviderOverride,
+    TimeoutOverride,
+    command_line_overrides,
+)
 from diffsage.config.loader import load_settings, load_settings_or_defaults
 from diffsage.config.resolver import configuration_sources, resolve_config_path
 from diffsage.config.scope import ConfigScope
-from diffsage.exceptions import ConfigError
+from diffsage.exceptions import ConfigError, UsageError
 from diffsage.logging.logger import get_logger
 from diffsage.models.config import ConfigSources
 from diffsage.services.config_service import ConfigService
@@ -63,7 +71,16 @@ def _sources_json(sources: ConfigSources) -> dict[str, object]:
         "global": _path(sources.global_file),
         "local": _path(sources.local_file),
         "environment": sources.environment,
+        "command_line": sources.command_line,
     }
+
+
+def _check_overrides(command_line: dict[str, Any], *, local: bool, global_: bool) -> None:
+    if command_line and (local or global_):
+        raise UsageError(
+            "Configuration overrides preview the resolved configuration; they cannot be "
+            "combined with --local or --global."
+        )
 
 
 def _resolve_scope(*, local: bool, global_: bool) -> ConfigScope:
@@ -82,13 +99,23 @@ def list_config(
     local: bool = typer.Option(False, "--local", help=READ_LOCAL_HELP),
     global_: bool = typer.Option(False, "--global", help=READ_GLOBAL_HELP),
     json_output: JsonOption = False,
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
 ) -> None:
     """List the current DiffSage configuration."""
+
+    command_line = command_line_overrides(
+        provider=provider, model=model, profile=profile, timeout=timeout, max_retries=max_retries
+    )
+    _check_overrides(command_line, local=local, global_=global_)
 
     view = ConfigView()
 
     # Reading a file directly must work even when the configuration is broken.
-    settings = load_settings_or_defaults() if local or global_ else load_settings()
+    settings = load_settings_or_defaults() if local or global_ else load_settings(command_line)
     scope = _resolve_scope(
         local=local,
         global_=global_,
@@ -110,7 +137,7 @@ def list_config(
         return
 
     service = ConfigService(settings)
-    sources = configuration_sources()
+    sources = configuration_sources(command_line)
     report = service.get_configuration()
 
     if json_output:
@@ -135,13 +162,23 @@ def get_config(
     local: bool = typer.Option(False, "--local", help=READ_LOCAL_HELP),
     global_: bool = typer.Option(False, "--global", help=READ_GLOBAL_HELP),
     json_output: JsonOption = False,
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
 ) -> None:
     """Get the value of a DiffSage configuration."""
+
+    command_line = command_line_overrides(
+        provider=provider, model=model, profile=profile, timeout=timeout, max_retries=max_retries
+    )
+    _check_overrides(command_line, local=local, global_=global_)
 
     view = ConfigView()
 
     # Reading a file directly must work even when the configuration is broken.
-    settings = load_settings_or_defaults() if local or global_ else load_settings()
+    settings = load_settings_or_defaults() if local or global_ else load_settings(command_line)
 
     if local or global_:
         scope = _resolve_scope(
@@ -173,7 +210,7 @@ def get_config(
 
     service = ConfigService(settings)
     report = service.get_value(key.strip().lower())
-    sources = configuration_sources()
+    sources = configuration_sources(command_line)
 
     if json_output:
         emit(

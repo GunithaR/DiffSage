@@ -65,7 +65,7 @@ allowing later sources to override earlier ones while preserving unspecified def
 
 Authentication credentials remain intentionally outside the configuration system.
 
-Command-line configuration overrides remain a future extension.
+Command-line flags form the top layer, above environment variables, for a single run.
 
 Each successive layer overrides the layers beneath it.
 
@@ -135,17 +135,22 @@ This preserves compatibility with existing workflows while enabling modern deplo
 
 # Command Line Configuration
 
-Future command-line options may override all other configuration sources for a single invocation.
-
-Examples include:
+Command-line options override all other configuration sources for a single invocation.
+They are available on `commit`, `pr` and `ask`, and on `config list` / `config get` to
+preview what a run with them would use:
 
 ```bash
-diffsage commit --provider openai
+diffsage commit --model gemini-2.5-pro --timeout 90
 
-diffsage commit --model gpt-5.5
+diffsage pr --profile paid
+
+diffsage config list --model gemini-2.5-pro
 ```
 
-These values apply only to the current execution and are not persisted.
+The options are `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries`.
+They are validated by the same schema as files and environment variables; an invalid value
+is a usage error (exit code 2) naming the option. They apply only to the current execution
+and are never persisted. `config list` shows them under Sources as "command line".
 
 ---
 
@@ -468,10 +473,10 @@ The configuration architecture has been implemented in the following areas:
 9. Added `diffsage config` commands.
 10. Added automated configuration tests.
 11. Separated provider authentication from application configuration through a dedicated credential store and `diffsage auth` commands.
+12. Added command-line configuration overrides with per-invocation precedence.
 
 The following areas remain future work:
 
-12. Add command-line configuration overrides with per-invocation precedence.
 13. Add an interactive `diffsage init` configuration wizard.
 14. Continue evolving documentation and installation guides as the configuration system develops.
 

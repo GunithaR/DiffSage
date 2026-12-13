@@ -1,7 +1,7 @@
 """Command-line options shared by commands that generate something for review."""
 
 import sys
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -21,6 +21,56 @@ JsonOption = Annotated[
         help="Print the result as JSON on stdout; messages for people go to stderr.",
     ),
 ]
+
+
+OVERRIDES_PANEL = "Configuration overrides (this run only)"
+ProviderOverride = Annotated[
+    str | None,
+    typer.Option("--provider", help="AI provider to use.", rich_help_panel=OVERRIDES_PANEL),
+]
+ModelOverride = Annotated[
+    str | None,
+    typer.Option("--model", help="AI model to use.", rich_help_panel=OVERRIDES_PANEL),
+]
+ProfileOverride = Annotated[
+    str | None,
+    typer.Option(
+        "--profile", help="Stored credential profile to use.", rich_help_panel=OVERRIDES_PANEL
+    ),
+]
+TimeoutOverride = Annotated[
+    int | None,
+    typer.Option(
+        "--timeout", help="AI request timeout in seconds.", rich_help_panel=OVERRIDES_PANEL
+    ),
+]
+MaxRetriesOverride = Annotated[
+    int | None,
+    typer.Option(
+        "--max-retries", help="Retries for failed AI requests.", rich_help_panel=OVERRIDES_PANEL
+    ),
+]
+
+
+def command_line_overrides(
+    *,
+    provider: str | None,
+    model: str | None,
+    profile: str | None,
+    timeout: int | None,
+    max_retries: int | None,
+) -> dict[str, Any]:
+    """The override flags that were given, by flag name (see COMMAND_LINE_OPTIONS)."""
+
+    given = {
+        "--provider": provider,
+        "--model": model,
+        "--profile": profile,
+        "--timeout": timeout,
+        "--max-retries": max_retries,
+    }
+
+    return {flag: value for flag, value in given.items() if value is not None}
 
 
 def stdin_is_terminal() -> bool:

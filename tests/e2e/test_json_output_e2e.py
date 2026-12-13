@@ -260,6 +260,7 @@ def test_config_list_json_shows_values_and_where_they_came_from(isolated_env, mo
         "global": str(path),
         "local": None,
         "environment": ["DIFFSAGE_TIMEOUT"],
+        "command_line": [],
     }
 
 

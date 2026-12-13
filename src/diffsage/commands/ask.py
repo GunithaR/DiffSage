@@ -1,4 +1,12 @@
 from diffsage.commands.error_handler import handle_command_errors
+from diffsage.commands.options import (
+    MaxRetriesOverride,
+    ModelOverride,
+    ProfileOverride,
+    ProviderOverride,
+    TimeoutOverride,
+    command_line_overrides,
+)
 from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_credentials_path
 from diffsage.logging.logger import get_logger
@@ -11,13 +19,28 @@ logger = get_logger(__name__)
 
 
 @handle_command_errors("ask")
-def ask(prompt: str) -> None:
+def ask(
+    prompt: str,
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
+) -> None:
     """Ask the configured AI provider a question"""
 
     logger.info("Running ask command")
     view = AskView()
 
-    settings = load_settings()
+    settings = load_settings(
+        command_line_overrides(
+            provider=provider,
+            model=model,
+            profile=profile,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+    )
 
     credential_path = get_credentials_path()
     repository = CredentialsRepository(credential_path)

@@ -38,6 +38,7 @@ class ConfigSources:
     global_file: Path | None = None
     local_file: Path | None = None
     environment: list[str] = field(default_factory=list)
+    command_line: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)

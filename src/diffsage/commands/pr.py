@@ -7,8 +7,14 @@ from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import (
     DryRunOption,
     JsonOption,
+    MaxRetriesOverride,
+    ModelOverride,
+    ProfileOverride,
+    ProviderOverride,
+    TimeoutOverride,
     YesOption,
     check_yes_and_dry_run,
+    command_line_overrides,
 )
 from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_credentials_path
@@ -69,6 +75,11 @@ def pr(
     yes: YesOption = False,
     dry_run: DryRunOption = False,
     json_output: JsonOption = False,
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
 ) -> None:
     """Generate a pull request draft"""
 
@@ -84,7 +95,15 @@ def pr(
 
     git_client = GitClient()
     github_client = GitHubClient()
-    settings = load_settings()
+    settings = load_settings(
+        command_line_overrides(
+            provider=provider,
+            model=model,
+            profile=profile,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+    )
 
     credential_path = get_credentials_path()
     credential_repository = CredentialsRepository(credential_path)

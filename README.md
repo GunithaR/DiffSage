@@ -231,6 +231,18 @@ diffsage config set provider gemini
 diffsage config unset provider
 ```
 
+Settings are resolved in layers, each overriding the ones before it: built-in defaults,
+your global config file, the repository's `.diffsage.toml`, `DIFFSAGE_*` environment
+variables, and finally command-line flags for a single run. `commit`, `pr` and `ask`
+accept `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries`; they are
+never saved. Add the same flags to `config list` or `config get` to preview what a run
+would use:
+
+```bash
+diffsage commit --model gemini-2.5-pro --timeout 90
+diffsage config list --model gemini-2.5-pro
+```
+
 `max_output_tokens` (default `1000`, allowed 1–65536) caps how long an AI reply may be.
 If a reply is cut off, DiffSage stops with an error instead of using a half-written
 message; raise the limit for large pull requests or for models that spend output on

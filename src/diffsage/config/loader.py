@@ -1,3 +1,5 @@
+from typing import Any
+
 from diffsage.config.resolver import default_settings, resolve_settings
 from diffsage.config.settings import Settings
 from diffsage.exceptions import ConfigError
@@ -5,10 +7,10 @@ from diffsage.exceptions import ConfigError
 __all__ = ["default_settings", "load_settings", "load_settings_or_defaults"]
 
 
-def load_settings() -> Settings:
-    """Load application settings."""
+def load_settings(command_line: dict[str, Any] | None = None) -> Settings:
+    """Load application settings; `command_line` holds this run's flag overrides."""
 
-    return resolve_settings()
+    return resolve_settings(command_line)
 
 
 def load_settings_or_defaults() -> Settings:
