@@ -18,4 +18,5 @@ class ExitCode(IntEnum):
     AI_PROVIDER = 6
     AI_OUTPUT = 7
     GITHUB = 8
+    CHECK_FAILED = 9
     INTERRUPTED = 130

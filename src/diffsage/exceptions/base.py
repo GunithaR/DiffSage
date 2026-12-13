@@ -69,6 +69,12 @@ class NoTerminalError(UsageError):
     as in CI, git hooks and pipes."""
 
 
+class CommitMessageCheckError(DiffSageError):
+    """Raised when a commit message being checked does not follow Conventional Commits."""
+
+    exit_code = ExitCode.CHECK_FAILED
+
+
 class EditorError(DiffSageError):
     """Raised when the user's text editor cannot be launched."""
 

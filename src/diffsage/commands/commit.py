@@ -1,4 +1,9 @@
+import sys
 from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated
+
+import typer
 
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import (
@@ -15,11 +20,11 @@ from diffsage.commands.options import (
 )
 from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_credentials_path
-from diffsage.exceptions import InvalidCommitMessageError
+from diffsage.exceptions import CommitMessageCheckError, InvalidCommitMessageError, UsageError
 from diffsage.git.client import GitClient
 from diffsage.logging.logger import get_logger
 from diffsage.models.commit_message import CommitMessage
-from diffsage.parsers.commit_message_parser import CommitMessageParser
+from diffsage.parsers.commit_message_parser import CommitMessageParser, check_commit_message
 from diffsage.services.ai_service import AIService
 from diffsage.services.commit_service import CommitService
 from diffsage.services.credentials_service import CredentialService
@@ -51,6 +56,18 @@ def _create_commit(git_client: GitClient, view: CommitView, commit_message: Comm
     view.show_success(message_text)
 
 
+def _message_json(commit_message: CommitMessage) -> dict[str, object]:
+    return {
+        "text": commit_message.to_text(),
+        "header": commit_message.header,
+        "type": commit_message.type,
+        "scope": commit_message.scope,
+        "subject": commit_message.subject,
+        "body": "\n".join(commit_message.body),
+        "breaking": commit_message.breaking,
+    }
+
+
 def _commit_result(
     commit_message: CommitMessage, commit: str | None, notices: list[str]
 ) -> dict[str, object]:
@@ -60,17 +77,58 @@ def _commit_result(
         "ok": True,
         "committed": commit is not None,
         "commit": commit,
-        "message": {
-            "text": commit_message.to_text(),
-            "header": commit_message.header,
-            "type": commit_message.type,
-            "scope": commit_message.scope,
-            "subject": commit_message.subject,
-            "body": "\n".join(commit_message.body),
-            "breaking": commit_message.breaking,
-        },
+        "message": _message_json(commit_message),
         "notices": notices,
     }
+
+
+CheckOption = Annotated[
+    str | None,
+    typer.Option(
+        "--check",
+        metavar="FILE",
+        help="Check a commit message file (- for stdin) against Conventional Commits, "
+        "without the AI: for the commit-msg git hook and CI.",
+    ),
+]
+
+
+def _read_message(source: str) -> str:
+    if source == "-":
+        return sys.stdin.read()
+
+    try:
+        return Path(source).read_text(encoding="utf-8", errors="replace")
+    except OSError as error:
+        raise UsageError(
+            f"Cannot read the commit message file '{source}': {error.strerror}."
+        ) from error
+
+
+def _check_message(source: str, view: CommitView, json_output: bool) -> None:
+    """`diffsage commit --check`: validate a message without generating one."""
+
+    try:
+        result = check_commit_message(_read_message(source))
+    except CommitMessageCheckError as error:
+        raise CommitMessageCheckError(
+            f"The commit message does not follow Conventional Commits. {error.message}"
+        ) from error
+
+    if json_output:
+        emit(
+            {
+                "ok": True,
+                "valid": True,
+                "skipped": result.skipped,
+                "message": _message_json(result.message) if result.message else None,
+            }
+        )
+
+    if result.skipped is not None:
+        view.show_info(f"✓ Commit message accepted as written: {result.skipped}.")
+    else:
+        view.show_info("✓ Commit message follows Conventional Commits.")
 
 
 @handle_command_errors("commit")
@@ -78,6 +136,7 @@ def commit(
     yes: YesOption = False,
     dry_run: DryRunOption = False,
     json_output: JsonOption = False,
+    check: CheckOption = None,
     provider: ProviderOverride = None,
     model: ModelOverride = None,
     profile: ProfileOverride = None,
@@ -85,6 +144,20 @@ def commit(
     max_retries: MaxRetriesOverride = None,
 ) -> None:
     """Generate a conventional commit message"""
+
+    # First: a commit-msg hook or CI job needs no terminal, configuration or API key.
+    if check is not None:
+        if (
+            yes
+            or dry_run
+            or any(value is not None for value in (provider, model, profile, timeout, max_retries))
+        ):
+            raise UsageError(
+                "--check cannot be combined with --yes, --dry-run or configuration overrides."
+            )
+
+        _check_message(check, CommitView(), json_output)
+        return
 
     check_yes_and_dry_run(
         yes=yes, dry_run=dry_run, command="commit", action="committing", json_output=json_output

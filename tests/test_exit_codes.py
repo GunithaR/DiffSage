@@ -52,6 +52,7 @@ EXPECTED = {
     "GitHubError": ExitCode.GITHUB,
     "GitHubCLIUnavailableError": ExitCode.GITHUB,
     "PullRequestExistsError": ExitCode.GITHUB,
+    "CommitMessageCheckError": ExitCode.CHECK_FAILED,
 }
 
 

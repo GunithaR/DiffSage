@@ -1,4 +1,5 @@
 from .base import (
+    CommitMessageCheckError,
     ConfigError,
     DetachedHeadError,
     DiffSageError,
@@ -49,6 +50,7 @@ from .provider import (
 )
 
 __all__ = [
+    "CommitMessageCheckError",
     "ConfigError",
     "DetachedHeadError",
     "DiffSageError",

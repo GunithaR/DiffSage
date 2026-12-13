@@ -490,6 +490,33 @@ for that section, so clear comments give better drafts:
 
 ---
 
+# Checking Commit Messages
+
+`diffsage commit --check <file>` checks a commit message against Conventional Commits
+without calling the AI, so it needs no API key or configuration. It reads the message the
+way Git will commit it (comment lines and the `git commit -v` diff are ignored), accepts
+messages Git writes itself (merges, reverts, `fixup!` and `squash!` commits) as they are,
+and exits with code 9 when the message does not follow the rules:
+
+- the first line is `<type>[(scope)][!]: <subject>`, with a Conventional Commits type
+- a blank line separates the first line from the body
+
+To check every commit, add a `commit-msg` hook to the repository (`.git/hooks/commit-msg`,
+made executable with `chmod +x`):
+
+```sh
+#!/bin/sh
+exec diffsage commit --check "$1"
+```
+
+In CI, check the latest commit through standard input:
+
+```bash
+git log -1 --format=%B | diffsage commit --check -
+```
+
+---
+
 # Exit Codes
 
 DiffSage exits with a code that says what kind of problem stopped it, so scripts, git
@@ -507,6 +534,7 @@ be added, but existing ones keep their meaning.
 | 6 | AI provider | Outage, rate limit, blocked, empty or truncated reply, unknown model |
 | 7 | Unusable AI output | A commit message or pull request draft that cannot be parsed |
 | 8 | GitHub | GitHub CLI not installed, a pull request already open, `gh pr create` failed |
+| 9 | Check failed | `diffsage commit --check` found a message that does not follow Conventional Commits |
 | 130 | Interrupted | Ctrl+C |
 
 For example, in a git hook:
