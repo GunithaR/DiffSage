@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+
+## [1.6.0] - 2026-12-14
+
+An automation release: DiffSage now runs where nobody answers prompts. Git hooks, scripts
+and CI get `--yes` and `--dry-run`, JSON output, an exit code for each kind of failure,
+a commit message check that needs no AI, per-run settings, and a `doctor` that checks
+everything DiffSage needs, all documented as a stable contract.
+
 ### Upgrade notes
 
 - Failures now exit with a code for each kind of problem (2–9, and 130 for Ctrl+C) instead of always 1. Scripts that tested for exactly 1 should test for any non-zero code, or use the codes listed in `docs/automation.md`.
