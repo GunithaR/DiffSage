@@ -1,12 +1,31 @@
 name: CI
 
+# Files that no test, type check or build reads. A change that touches only
+# these skips CI. README.md and docs/automation.md are not listed: the
+# contract tests compare them with the program, so they must still run CI.
+# New files are not listed either, so CI runs for them until someone decides
+# otherwise.
 on:
   push:
     branches:
       - main
+    paths-ignore: &docs-only
+      - "docs/changelog.md"
+      - "docs/adrs/**"
+      - "docs/architecture.md"
+      - "docs/conventions.md"
+      - "docs/vision.md"
   pull_request:
     branches:
       - main
+    paths-ignore: *docs-only
+
+# A new push to a pull request cancels its older run that is still queued or
+# running, so a quick follow-up commit does not wait behind an outdated run.
+# Runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
