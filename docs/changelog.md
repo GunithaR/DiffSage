@@ -21,12 +21,15 @@
 
 ### Changed
 
+- `diffsage pr` checks origin with a single `git fetch` of every branch (pruning branches deleted on origin) instead of several connections, and an unreachable origin is reported with Git's own reason.
 - Ctrl+C is reported as "Interrupted." with exit code 130.
 - `diffsage doctor` no longer marks an inactive virtual environment as a problem; a pipx install never runs in one.
 
 ### Fixed
 
 - Where the output is not UTF-8 (some minimal CI and Docker images), every error crashed with `UnicodeEncodeError` while printing its `✗` symbol. Symbols the output cannot show are now printed as `?`.
+- `diffsage pr` seemed to freeze when the SSH key for origin needs a passphrase: the progress spinner added in 1.5.0 erased SSH's "Enter passphrase" question while SSH waited for the answer. Origin is now contacted once per run, with the spinner paused, so the question appears once and stays readable; the spinner then continues on the same line.
+- `diffsage commit --check --help` read a commit message file named `--help`. It now shows the help, and another option given in place of the file name is reported as a usage error.
 
 ### Development
 

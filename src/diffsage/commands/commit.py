@@ -82,6 +82,23 @@ def _commit_result(
     }
 
 
+def _check_file_name(ctx: typer.Context, value: str | None) -> str | None:
+    """--check takes the next word as its file name, whatever it is: catch an option
+    there, such as `--check --help`, instead of trying to read a file named --help."""
+
+    if value is None or value == "-" or not value.startswith("-"):
+        return value
+
+    if value == "--help":
+        typer.echo(ctx.get_help())
+        raise typer.Exit()
+
+    raise typer.BadParameter(
+        f"needs a commit message file, or - for standard input (got '{value}'). To check "
+        "a file whose name starts with -, write it as ./" + value + "."
+    )
+
+
 CheckOption = Annotated[
     str | None,
     typer.Option(
@@ -89,6 +106,7 @@ CheckOption = Annotated[
         metavar="FILE",
         help="Check a commit message file (- for stdin) against Conventional Commits, "
         "without the AI: for the commit-msg git hook and CI.",
+        callback=_check_file_name,
     ),
 ]
 

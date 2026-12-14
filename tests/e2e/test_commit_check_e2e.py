@@ -141,3 +141,32 @@ def test_the_hook_does_not_block_a_merge_commit(commit_msg_hook) -> None:
     merged = git_commit(repo, "--allow-empty", "-m", "Merge branch 'feature/x'")
 
     assert merged.returncode == 0, merged.stdout + merged.stderr
+
+
+def test_check_help_shows_the_help_instead_of_reading_a_file() -> None:
+    """Regression: `--check --help` read a commit message file named --help."""
+
+    result = runner.invoke(app, ["commit", "--check", "--help"])
+
+    assert result.exit_code == 0, result.output
+    assert "--check" in result.output
+    assert "Cannot read" not in result.output
+
+
+@pytest.mark.parametrize("option", ["--yes", "--json", "-y"])
+def test_an_option_given_as_the_file_name_is_a_usage_error(option) -> None:
+    result = runner.invoke(app, ["commit", "--check", option])
+
+    assert result.exit_code == ExitCode.USAGE
+    assert f"needs a commit message file, or - for standard input (got '{option}')" in flat(
+        result.output
+    )
+
+
+def test_a_file_whose_name_starts_with_a_dash_can_still_be_checked(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "-message").write_text("feat: add x\n")
+
+    result = runner.invoke(app, ["commit", "--check", "./-message"])
+
+    assert result.exit_code == 0, result.output
