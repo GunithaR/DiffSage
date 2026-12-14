@@ -521,7 +521,8 @@ git log -1 --format=%B | diffsage commit --check -
 
 DiffSage exits with a code that says what kind of problem stopped it, so scripts, git
 hooks and CI can react without reading the message. These codes are stable: new ones may
-be added, but existing ones keep their meaning.
+be added, but existing ones keep their meaning. [docs/automation.md](docs/automation.md)
+documents them together with every `--json` result.
 
 | Code | Meaning | Examples |
 |------|---------|----------|
@@ -643,6 +644,7 @@ Additional project documentation is available within the repository.
 | `docs/architecture.md` | High-level architecture |
 | `docs/conventions.md` | Coding conventions and project standards |
 | `docs/vision.md` | Project vision and scope |
+| `docs/automation.md` | `--json` output and exit codes: the contract for hooks, scripts and CI |
 | `docs/changelog.md` | Project changes and milestones |
 | `docs/adrs/ADR-*` | Architecture Decision Records (ADRs) |
 
