@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- Failures now exit with a code for each kind of problem (2–9, and 130 for Ctrl+C) instead of always 1. Scripts that tested for exactly 1 should test for any non-zero code, or use the codes listed in `docs/automation.md`.
+- Without a terminal (CI, git hooks, pipes), `diffsage commit` and `diffsage pr` stop at once with exit code 2 unless `--yes` or `--dry-run` is given. Before, they called the AI and then failed, or waited forever for an answer.
+- `diffsage doctor` exits with a non-zero code when a check fails (the code of the first failure), so it can be used as a CI check. Its output lists each check with how to fix it.
+- `diffsage auth` commands no longer stop when an unrelated configuration file is broken; the commands that use the configuration still report it.
+
+### Added
+
+- `--yes` (`-y`) and `--dry-run` for `diffsage commit` and `diffsage pr`, to accept the result without asking, or only show it.
+- `--json` for `commit`, `pr`, `config list`, `config get`, `auth list` and `doctor`: one JSON document on stdout, with messages for people on stderr. Failures are JSON too, with the exit code and its name.
+- `diffsage commit --check <file>` (or `-` for standard input) checks a commit message against Conventional Commits without calling the AI, so it needs no API key. It reads the message the way Git will commit it, accepts merge, revert, fixup and squash messages as written, and exits with code 9 when the message breaks the rules. It is made for the `commit-msg` git hook and CI.
+- Per-run configuration flags `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries` on `commit`, `pr` and `ask`, the top layer above `DIFFSAGE_*` variables. They are never saved. Add them to `config list` or `config get` to preview a run; `config list` shows them under Sources as "command line".
+- `diffsage doctor` checks that Git is installed, that you are inside a repository, that the configuration is valid, that an API key is available, that the credentials file is readable only by you, and that the GitHub CLI is installed and logged in.
+- `-V` as a version flag, alongside `-v` and `--version`.
+- `docs/automation.md`: the `--json` output of every command and the exit codes, documented as a stable contract for hooks, scripts and CI.
+
+### Changed
+
+- Ctrl+C is reported as "Interrupted." with exit code 130.
+- `diffsage doctor` no longer marks an inactive virtual environment as a problem; a pipx install never runs in one.
+
+### Fixed
+
+- Where the output is not UTF-8 (some minimal CI and Docker images), every error crashed with `UnicodeEncodeError` while printing its `✗` symbol. Symbols the output cannot show are now printed as `?`.
+
+### Development
+
+- Tests fail if they run the real GitHub CLI; they use the fake one.
+- A test requires every DiffSage error to have a deliberate exit code, and keeps the README's exit code table in step with the program.
+- A test keeps `docs/automation.md` in step with the real `--json` output, field by field, in both directions.
+
 
 ## [1.5.0] - 2026-10-30
 
