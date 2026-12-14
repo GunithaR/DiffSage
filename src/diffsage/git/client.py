@@ -2,7 +2,7 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from diffsage.exceptions import CommitFailedError, FetchFailedError
+from diffsage.exceptions import CommitFailedError
 from diffsage.models.git import GitCommit
 
 # hash, author, ISO date, subject. The subject goes last because it is the only field
@@ -31,6 +31,8 @@ class GitClient:
         # a failed read means origin could not be reached.
         self._remote_heads: dict[str, str] | None = None
         self._remote_heads_read = False
+        # Git's own explanation when origin could not be fetched.
+        self.remote_problem: str | None = None
 
     def _run_git_command(
         self, args: list[str], input_text: str | None = None
@@ -219,27 +221,54 @@ class GitClient:
     def remote_heads(self) -> dict[str, str] | None:
         """Every branch on origin with its commit, or None if origin could not be reached.
 
-        Read with a single `git ls-remote` and kept for the life of this client, so the
-        branch checks of one command cost one network round trip instead of one each.
+        One `git fetch` brings every branch of origin into origin/<branch>, so this costs a
+        single connection, and the commits are then available locally for every later
+        check. It runs once per client. Over SSH this is the one point where Git may ask
+        for a key's passphrase.
         """
 
         if not self._remote_heads_read:
             self._remote_heads_read = True
 
             try:
-                result = self._run_git_command(["ls-remote", "--heads", "origin"])
-            except subprocess.CalledProcessError:
+                self._run_git_command(
+                    [
+                        "fetch",
+                        "--quiet",
+                        "--prune",
+                        "--no-tags",
+                        "origin",
+                        # Every branch, even in a single-branch clone; "+" follows origin
+                        # exactly, also after a force-push.
+                        "+refs/heads/*:refs/remotes/origin/*",
+                    ]
+                )
+            except subprocess.CalledProcessError as error:
+                lines = [line.strip() for line in (error.stderr or "").splitlines() if line.strip()]
+                self.remote_problem = lines[-1] if lines else f"git exited with {error.returncode}"
                 self._remote_heads = None
             else:
+                result = self._run_git_command(
+                    [
+                        "for-each-ref",
+                        "--format=%(refname:lstrip=3)%09%(objectname)",
+                        "refs/remotes/origin/",
+                    ]
+                )
                 self._remote_heads = {
-                    ref.removeprefix("refs/heads/"): commit
-                    for commit, _tab, ref in (
+                    name: commit
+                    for name, _tab, commit in (
                         line.partition("\t") for line in result.stdout.splitlines()
                     )
-                    if ref.startswith("refs/heads/")
+                    if name != "HEAD"
                 }
 
         return self._remote_heads
+
+    def update_from_origin(self) -> None:
+        """Fetch origin now (see remote_heads); later remote checks need no connection."""
+
+        self.remote_heads()
 
     def remote_has_branch(self, branch: str) -> bool | None:
         """Whether origin has the branch, or None if origin could not be reached."""
@@ -251,24 +280,6 @@ class GitClient:
         """Return True if the branch exists on the origin remote."""
 
         return self.remote_has_branch(branch) is True
-
-    def fetch_branch(self, branch: str) -> None:
-        """Update the remote-tracking branch origin/<branch> from origin."""
-
-        try:
-            self._run_git_command(
-                [
-                    "fetch",
-                    "--quiet",
-                    "--no-tags",
-                    "origin",
-                    # "+": follow origin exactly, even if the branch was force-pushed.
-                    f"+refs/heads/{branch}:refs/remotes/origin/{branch}",
-                ]
-            )
-        except subprocess.CalledProcessError as error:
-            lines = [line.strip() for line in (error.stderr or "").splitlines() if line.strip()]
-            raise FetchFailedError(lines[-1] if lines else None) from error
 
     def list_files(self, ref: str, directory: str | None = None) -> list[str]:
         """Paths of the entries directly inside `directory` (default: the root) at `ref`."""

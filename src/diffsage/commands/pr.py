@@ -138,10 +138,14 @@ def pr(
         notices.append(message)
         view.show_warning(message)
 
-    # These checks talk to origin and GitHub, so they get a spinner that says which one
-    # is running; without it the command looks stuck for several seconds.
-    with view.checking() as status:
-        resolved_base_branch = git_service.resolve_base_branch(base_branch)
+    # One spinner for all the checks, updated as they go. Origin is contacted once, at
+    # the start, with the spinner paused: over SSH, Git may ask for a key's passphrase,
+    # and a running spinner would erase that question.
+    with view.checking("Checking your branch...") as status:
+        with view.paused(status):
+            git_service.update_from_origin()
+            resolved_base_branch = git_service.resolve_base_branch(base_branch)
+
         head_branch = git_service.current_branch()
 
         status.update(f"Checking that origin has {head_branch}...")
@@ -152,7 +156,7 @@ def pr(
         # Before the AI call: GitHub would refuse a second open pull request at the end.
         github_service.ensure_no_open_pull_request(head_branch, resolved_base_branch)
 
-        status.update(f"Fetching origin/{resolved_base_branch}...")
+        status.update(f"Comparing with origin/{resolved_base_branch}...")
         # Compare with the base as it is on origin, which is what GitHub will show.
         base_ref = git_service.base_comparison_ref(resolved_base_branch, on_notice=notice)
 

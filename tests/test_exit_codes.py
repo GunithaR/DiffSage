@@ -35,7 +35,6 @@ EXPECTED = {
     "RemoteAheadError": ExitCode.GIT,
     "BranchesDivergedError": ExitCode.GIT,
     "RemoteUnavailableError": ExitCode.GIT,
-    "FetchFailedError": ExitCode.GIT,
     "CommitFailedError": ExitCode.GIT,
     "DetachedHeadError": ExitCode.GIT,
     "SameBranchError": ExitCode.GIT,
