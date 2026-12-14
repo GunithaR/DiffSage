@@ -1,41 +1,32 @@
 import typer
 
 from diffsage.config.paths import get_log_file_path
-from diffsage.models.doctor import DoctorReport
+from diffsage.models.doctor import CheckStatus, DoctorReport
+
+ICONS = {CheckStatus.OK: "✓", CheckStatus.WARNING: "!", CheckStatus.ERROR: "✗"}
 
 
 class DoctorView:
-    def _status_icon(self, status: bool) -> str:
-        """Return a status icon for terminal output."""
-
-        return "✓" if status else "✗"
-
     def show_report(self, report: DoctorReport) -> None:
         typer.echo()
         typer.echo("DiffSage Doctor")
         typer.echo()
 
-        typer.echo(f"{self._status_icon(True)} Python Version : {report.python_version}")
+        width = max(len(check.name) for check in report.checks)
 
-        git_version = report.git_version or "Not Found"
-        typer.echo(f"{self._status_icon(report.git_installed)} Git Installed  : {git_version}")
+        for check in report.checks:
+            typer.echo(f"{ICONS[check.status]} {check.name:<{width}} : {check.detail}")
 
-        virtual_env_status = "Active" if report.virtual_environment else "Inactive"
-        typer.echo(
-            f"{self._status_icon(report.virtual_environment)} Virtual Env.   : {virtual_env_status}"
-        )
-
-        configuration_status = report.configuration_error or "Loaded"
-        typer.echo(
-            f"{self._status_icon(report.configuration_loaded)} "
-            f"Configuration  : {configuration_status}"
-        )
+            if check.fix and check.status is not CheckStatus.OK:
+                typer.echo(f"  {'':<{width}}   {check.fix}")
 
         typer.echo()
+        typer.echo(f"Python         : {report.python_version}")
+        typer.echo(f"Virtual Env.   : {'Active' if report.virtual_environment else 'Not active'}")
+        typer.echo()
 
-        if not report.configuration_loaded:
+        if report.configuration_error is not None:
             typer.echo("Built-in defaults are shown below because the configuration is invalid.")
-            typer.echo("Fix it with 'diffsage config set' or 'diffsage config unset'.")
             typer.echo()
 
         typer.echo(f"Provider       : {report.provider}")
@@ -45,3 +36,13 @@ class DoctorView:
         typer.echo(f"Max Retries    : {report.max_retries}")
         typer.echo(f"Log Level      : {report.log_level}")
         typer.echo(f"Diffsage Log   : {get_log_file_path()}")
+        typer.echo()
+
+        if report.ok:
+            typer.echo(
+                "No problems found."
+                if all(check.status is CheckStatus.OK for check in report.checks)
+                else "No problems that stop DiffSage; see the warnings above."
+            )
+        else:
+            typer.echo("DiffSage cannot work until the problems marked ✗ are fixed.")

@@ -11,7 +11,7 @@ from diffsage.config.paths import get_global_config_path, get_local_config_path
 from diffsage.config.schema import DiffSageConfig, PartialDiffSageConfig
 from diffsage.config.scope import ConfigScope
 from diffsage.config.settings import Settings
-from diffsage.exceptions import ConfigError, LocalConfigUnavailableError
+from diffsage.exceptions import ConfigError, LocalConfigUnavailableError, UsageError
 from diffsage.models.config import ConfigSources
 
 # Environment variable -> (config section, option)
@@ -25,6 +25,43 @@ ENVIRONMENT_VARIABLES: dict[str, tuple[str, str]] = {
     "DIFFSAGE_MAX_RETRIES": ("network", "max_retries"),
     "DIFFSAGE_LOG_LEVEL": ("logging", "level"),
 }
+
+
+# Command-line flag -> (config section, option). Values given for one run only.
+COMMAND_LINE_OPTIONS: dict[str, tuple[str, str]] = {
+    "--provider": ("ai", "provider"),
+    "--model": ("ai", "model"),
+    "--profile": ("ai", "credential_profile"),
+    "--timeout": ("network", "timeout"),
+    "--max-retries": ("network", "max_retries"),
+}
+
+
+def _command_line_overrides(command_line: dict[str, Any]) -> PartialDiffSageConfig:
+    """Validate flag values against the same schema as config files and variables.
+
+    A bad flag value means the command was called wrongly, so it is a usage error.
+    """
+
+    data: dict[str, dict[str, Any]] = {}
+
+    for flag, value in command_line.items():
+        section, option = COMMAND_LINE_OPTIONS[flag]
+        data.setdefault(section, {})[option] = value
+
+    try:
+        return PartialDiffSageConfig.model_validate(data)
+
+    except ValidationError as error:
+        flag_for = {location: flag for flag, location in COMMAND_LINE_OPTIONS.items()}
+        problems = []
+
+        for detail in error.errors():
+            location = tuple(str(part) for part in detail["loc"])
+            flag = flag_for.get((location[0], location[-1]), ".".join(location))
+            problems.append(f"{flag}: {detail['msg']} (got {detail['input']!r})")
+
+        raise UsageError(f"Invalid value for {'; '.join(problems)}") from error
 
 
 def _environment_overrides() -> PartialDiffSageConfig:
@@ -105,11 +142,12 @@ def default_settings() -> Settings:
     return _to_settings(DEFAULT_CONFIG)
 
 
-def resolve_settings() -> Settings:
+def resolve_settings(command_line: dict[str, Any] | None = None) -> Settings:
     """Resolve application settings from all configuration sources.
 
     Sources, later overriding earlier: built-in defaults, the global config file, the
-    repository's .diffsage.toml, then DIFFSAGE_* environment variables. `.env` files are
+    repository's .diffsage.toml, DIFFSAGE_* environment variables, then command-line
+    flags (`command_line`: flag -> value, for this run only). `.env` files are
     deliberately not read: loading one copies every variable in it, including unrelated
     secrets, into DiffSage's environment and every git/gh subprocess it starts.
     """
@@ -130,6 +168,9 @@ def resolve_settings() -> Settings:
 
     config = _merge_config(config, _environment_overrides())
 
+    if command_line:
+        config = _merge_config(config, _command_line_overrides(command_line))
+
     return _to_settings(config)
 
 
@@ -147,8 +188,8 @@ def resolve_config_path(scope: ConfigScope) -> Path:
     return local_path
 
 
-def configuration_sources() -> ConfigSources:
-    """Return the configuration files and environment variables that currently apply."""
+def configuration_sources(command_line: dict[str, Any] | None = None) -> ConfigSources:
+    """Return the configuration files, environment variables and flags that apply."""
 
     global_path = get_global_config_path()
     local_path = get_local_config_path()
@@ -157,4 +198,5 @@ def configuration_sources() -> ConfigSources:
         global_file=global_path if global_path.exists() else None,
         local_file=local_path if local_path is not None and local_path.exists() else None,
         environment=[name for name in ENVIRONMENT_VARIABLES if name in os.environ],
+        command_line=[flag for flag in COMMAND_LINE_OPTIONS if flag in (command_line or {})],
     )

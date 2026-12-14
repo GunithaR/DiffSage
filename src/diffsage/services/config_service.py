@@ -100,7 +100,7 @@ class ConfigService:
 
         value = getattr(self._settings, current_value)
 
-        return ConfigValueReport(key=key, value=str(value))
+        return ConfigValueReport(key=key, value=value)
 
     def set_value(self, key: str, value: str) -> ConfigReport:
         if key not in CONFIG_KEYS:

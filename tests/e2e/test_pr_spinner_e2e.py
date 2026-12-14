@@ -12,6 +12,7 @@ import pytest
 from typer.testing import CliRunner
 
 from diffsage.cli import app
+from diffsage.git.client import GitClient
 from diffsage.ui.pull_request_view import PullRequestView
 from tests.helpers import run_git
 
@@ -46,20 +47,43 @@ def recorded_statuses(monkeypatch) -> list[RecordingStatus]:
 
 
 @pytest.fixture
-def recorded_checks(monkeypatch) -> list[RecordingStatus]:
-    """Replace the spinner shown during the branch and GitHub checks."""
+def screen(monkeypatch) -> dict:
+    """What the checks spinner showed, and every git command with whether a spinner was
+    showing (not paused) while it ran."""
 
-    statuses: list[RecordingStatus] = []
+    record: dict = {"spinner_text": [], "git": [], "showing": False}
 
     @contextmanager
-    def recording_checking(_self):
+    def recording_checking(_self, message):
         status = RecordingStatus()
-        statuses.append(status)
-        yield status
+        status.messages.append(message)
+        record["spinner_text"] = status.messages
+        record["showing"] = True
+        try:
+            yield status
+        finally:
+            record["showing"] = False
+
+    @contextmanager
+    def recording_paused(_self, _status):
+        record["showing"] = False
+        try:
+            yield
+        finally:
+            record["showing"] = True
 
     monkeypatch.setattr(PullRequestView, "checking", recording_checking)
+    monkeypatch.setattr(PullRequestView, "paused", recording_paused)
 
-    return statuses
+    real_run = GitClient._run_git_command
+
+    def recording_run(self, args, input_text=None):
+        record["git"].append((args[0], record["showing"]))
+        return real_run(self, args, input_text)
+
+    monkeypatch.setattr(GitClient, "_run_git_command", recording_run)
+
+    return record
 
 
 @pytest.fixture
@@ -113,18 +137,35 @@ def test_pr_regenerate_reports_attempt_on_its_own_spinner(fake_provider, recorde
 
 
 @pytest.mark.usefixtures("pushed_feature_branch", "fake_gh")
-def test_pr_shows_a_spinner_naming_each_check(fake_provider, recorded_checks) -> None:
-    """Regression: the branch and GitHub checks talked to the network for several seconds
-    with nothing on screen, so the command looked stuck."""
+def test_pr_spinner_names_each_check_in_one_line(fake_provider, screen) -> None:
+    """One spinner, updated in place, so no progress lines are left behind."""
 
     fake_provider.queue(DRAFT)
 
     result = runner.invoke(app, ["pr"], input="n\n")
 
     assert result.exit_code == 0, result.output
-    assert len(recorded_checks) == 1
-    assert recorded_checks[0].messages == [
+    assert screen["spinner_text"] == [
+        "Checking your branch...",
         "Checking that origin has feature/spinner...",
         "Checking GitHub for an open pull request...",
-        "Fetching origin/main...",
+        "Comparing with origin/main...",
     ]
+
+
+@pytest.mark.usefixtures("pushed_feature_branch", "fake_gh")
+def test_origin_is_contacted_once_with_the_spinner_paused(fake_provider, screen) -> None:
+    """Regression: a spinner ran while Git contacted origin over SSH. SSH's "Enter
+    passphrase" question was erased by the spinner's redraws, so `diffsage pr` looked
+    frozen while SSH waited; and two connections meant two passphrase questions."""
+
+    fake_provider.queue(DRAFT)
+
+    runner.invoke(app, ["pr"], input="n\n")
+
+    network = [
+        (command, showing)
+        for command, showing in screen["git"]
+        if command in ("ls-remote", "fetch")
+    ]
+    assert network == [("fetch", False)]

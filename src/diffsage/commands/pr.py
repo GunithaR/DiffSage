@@ -1,8 +1,21 @@
 import json
+from collections.abc import Callable
 
 import typer
 
 from diffsage.commands.error_handler import handle_command_errors
+from diffsage.commands.options import (
+    DryRunOption,
+    JsonOption,
+    MaxRetriesOverride,
+    ModelOverride,
+    ProfileOverride,
+    ProviderOverride,
+    TimeoutOverride,
+    YesOption,
+    check_yes_and_dry_run,
+    command_line_overrides,
+)
 from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_credentials_path
 from diffsage.exceptions import InvalidPullRequestDraftError
@@ -22,6 +35,7 @@ from diffsage.services.pull_request_analysis_service import (
 )
 from diffsage.services.pull_request_service import PullRequestService
 from diffsage.storage.credentials_repository import CredentialsRepository
+from diffsage.ui.json_output import emit
 from diffsage.ui.pull_request_view import PullRequestView
 
 logger = get_logger(__name__)
@@ -32,6 +46,7 @@ def _generate_draft(
     pull_request_service: PullRequestService,
     base_branch: str,
     base_ref: str,
+    notice: Callable[[str], None],
 ) -> PullRequestDraft:
     """Generate a draft under its own spinner, which shows the current attempt.
 
@@ -45,9 +60,9 @@ def _generate_draft(
             on_attempt=lambda attempt, total: status.update(
                 f"Generating pull request draft... Attempt {attempt}/{total}"
             ),
-            on_notice=view.show_warning,
+            on_notice=notice,
             base_ref=base_ref,
-            on_info=view.show_info,
+            on_info=notice,
         )
 
 
@@ -57,14 +72,38 @@ def pr(
         None,
         help="Base branch to compare against. If omitted, DiffSage resolves it automatically.",
     ),
+    yes: YesOption = False,
+    dry_run: DryRunOption = False,
+    json_output: JsonOption = False,
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
 ) -> None:
     """Generate a pull request draft"""
+
+    check_yes_and_dry_run(
+        yes=yes,
+        dry_run=dry_run,
+        command="pr",
+        action="creating the pull request",
+        json_output=json_output,
+    )
 
     view = PullRequestView()
 
     git_client = GitClient()
     github_client = GitHubClient()
-    settings = load_settings()
+    settings = load_settings(
+        command_line_overrides(
+            provider=provider,
+            model=model,
+            profile=profile,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+    )
 
     credential_path = get_credentials_path()
     credential_repository = CredentialsRepository(credential_path)
@@ -92,10 +131,21 @@ def pr(
         max_diff_characters=settings.max_diff_characters,
     )
 
-    # These checks talk to origin and GitHub, so they get a spinner that says which one
-    # is running; without it the command looks stuck for several seconds.
-    with view.checking() as status:
-        resolved_base_branch = git_service.resolve_base_branch(base_branch)
+    # Notices are shown as they happen and, with --json, also returned in the result.
+    notices: list[str] = []
+
+    def notice(message: str) -> None:
+        notices.append(message)
+        view.show_warning(message)
+
+    # One spinner for all the checks, updated as they go. Origin is contacted once, at
+    # the start, with the spinner paused: over SSH, Git may ask for a key's passphrase,
+    # and a running spinner would erase that question.
+    with view.checking("Checking your branch...") as status:
+        with view.paused(status):
+            git_service.update_from_origin()
+            resolved_base_branch = git_service.resolve_base_branch(base_branch)
+
         head_branch = git_service.current_branch()
 
         status.update(f"Checking that origin has {head_branch}...")
@@ -106,35 +156,68 @@ def pr(
         # Before the AI call: GitHub would refuse a second open pull request at the end.
         github_service.ensure_no_open_pull_request(head_branch, resolved_base_branch)
 
-        status.update(f"Fetching origin/{resolved_base_branch}...")
+        status.update(f"Comparing with origin/{resolved_base_branch}...")
         # Compare with the base as it is on origin, which is what GitHub will show.
-        base_ref = git_service.base_comparison_ref(
-            resolved_base_branch, on_notice=view.show_warning
-        )
+        base_ref = git_service.base_comparison_ref(resolved_base_branch, on_notice=notice)
 
     view.show_branches(
         base_branch=resolved_base_branch,
         head_branch=head_branch,
     )
 
-    draft = _generate_draft(view, pull_request_service, resolved_base_branch, base_ref)
+    draft = _generate_draft(view, pull_request_service, resolved_base_branch, base_ref, notice)
 
     view.show_generated(draft)
+
+    def create_pull_request() -> str:
+        with view.creating():
+            pull_request_url = github_service.create_pull_request(
+                draft=draft,
+                base_branch=resolved_base_branch,
+                head_branch=head_branch,
+            )
+
+        view.show_created(pull_request_url)
+        return pull_request_url
+
+    def result(url: str | None) -> dict[str, object]:
+        """The --json result of `diffsage pr`."""
+
+        return {
+            "ok": True,
+            "created": url is not None,
+            "url": url,
+            "base": resolved_base_branch,
+            "head": head_branch,
+            "title": draft.title,
+            "body": github_service.pull_request_body(draft),
+            "notices": notices,
+        }
+
+    if dry_run:
+        logger.info("Dry run: pull request draft shown, nothing created.")
+        view.show_info("Dry run: no pull request was created.")
+
+        if json_output:
+            emit(result(None))
+
+        return
+
+    if yes:
+        logger.info("Creating the pull request without asking (--yes).")
+        url = create_pull_request()
+
+        if json_output:
+            emit(result(url))
+
+        return
 
     while True:
         choice = view.prompt_action()
 
         if choice in ("", "y"):
             logger.info("User accepted pull request draft.")
-
-            with view.creating():
-                pull_request_url = github_service.create_pull_request(
-                    draft=draft,
-                    base_branch=resolved_base_branch,
-                    head_branch=head_branch,
-                )
-
-            view.show_created(pull_request_url)
+            create_pull_request()
             break
 
         if choice == "e":
@@ -163,7 +246,9 @@ def pr(
         if choice == "r":
             logger.info("User selected regenerate.")
 
-            draft = _generate_draft(view, pull_request_service, resolved_base_branch, base_ref)
+            draft = _generate_draft(
+                view, pull_request_service, resolved_base_branch, base_ref, notice
+            )
 
             view.show_generated(draft)
             continue

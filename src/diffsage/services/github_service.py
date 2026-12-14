@@ -31,10 +31,12 @@ class GitHubService:
 
         return f"## {title}\n{items}"
 
-    def _build_pull_request_body(
-        self,
-        draft: PullRequestDraft,
-    ) -> str:
+    def pull_request_body(self, draft: PullRequestDraft) -> str:
+        """The Markdown body posted to GitHub for `draft`."""
+
+        if draft.body is not None:
+            return draft.body
+
         sections = [
             f"## Summary\n{draft.summary}",
             f"## Why\n{draft.why}",
@@ -102,7 +104,7 @@ class GitHubService:
     ) -> str:
         """Create a GitHub pull request from a generated draft."""
 
-        body = draft.body if draft.body is not None else self._build_pull_request_body(draft)
+        body = self.pull_request_body(draft)
 
         try:
             return self._github_client.create_pull_request(

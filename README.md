@@ -231,6 +231,18 @@ diffsage config set provider gemini
 diffsage config unset provider
 ```
 
+Settings are resolved in layers, each overriding the ones before it: built-in defaults,
+your global config file, the repository's `.diffsage.toml`, `DIFFSAGE_*` environment
+variables, and finally command-line flags for a single run. `commit`, `pr` and `ask`
+accept `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries`; they are
+never saved. Add the same flags to `config list` or `config get` to preview what a run
+would use:
+
+```bash
+diffsage commit --model gemini-2.5-pro --timeout 90
+diffsage config list --model gemini-2.5-pro
+```
+
 `max_output_tokens` (default `1000`, allowed 1–65536) caps how long an AI reply may be.
 If a reply is cut off, DiffSage stops with an error instead of using a half-written
 message; raise the limit for large pull requests or for models that spend output on
@@ -478,6 +490,67 @@ for that section, so clear comments give better drafts:
 
 ---
 
+# Checking Commit Messages
+
+`diffsage commit --check <file>` checks a commit message against Conventional Commits
+without calling the AI, so it needs no API key or configuration. It reads the message the
+way Git will commit it (comment lines and the `git commit -v` diff are ignored), accepts
+messages Git writes itself (merges, reverts, `fixup!` and `squash!` commits) as they are,
+and exits with code 9 when the message does not follow the rules:
+
+- the first line is `<type>[(scope)][!]: <subject>`, with a Conventional Commits type
+- a blank line separates the first line from the body
+
+To check every commit, add a `commit-msg` hook to the repository (`.git/hooks/commit-msg`,
+made executable with `chmod +x`):
+
+```sh
+#!/bin/sh
+exec diffsage commit --check "$1"
+```
+
+In CI, check the latest commit through standard input:
+
+```bash
+git log -1 --format=%B | diffsage commit --check -
+```
+
+---
+
+# Exit Codes
+
+DiffSage exits with a code that says what kind of problem stopped it, so scripts, git
+hooks and CI can react without reading the message. These codes are stable: new ones may
+be added, but existing ones keep their meaning. [docs/automation.md](docs/automation.md)
+documents them together with every `--json` result.
+
+| Code | Meaning | Examples |
+|------|---------|----------|
+| 0 | Success | Committed or created; also `--dry-run`, and answering `N` |
+| 1 | Unexpected error, or a problem in no group below | An editor that cannot be started |
+| 2 | Command used wrongly | Unknown or clashing options; no terminal without `--yes` or `--dry-run` |
+| 3 | Configuration | Invalid config file, unknown key or value, `--local` outside a repository |
+| 4 | Credentials and logins | No API key, a key the provider rejects, a broken credentials file, `gh` not logged in |
+| 5 | Git or repository state | Not a repository, nothing staged, detached HEAD, branch not pushed or behind origin, a hook rejected the commit |
+| 6 | AI provider | Outage, rate limit, blocked, empty or truncated reply, unknown model |
+| 7 | Unusable AI output | A commit message or pull request draft that cannot be parsed |
+| 8 | GitHub | GitHub CLI not installed, a pull request already open, `gh pr create` failed |
+| 9 | Check failed | `diffsage commit --check` found a message that does not follow Conventional Commits |
+| 130 | Interrupted | Ctrl+C |
+
+For example, in a git hook:
+
+```bash
+diffsage commit --yes
+case $? in
+  0) ;;
+  6) echo "AI provider unavailable; commit manually." ;;
+  *) exit 1 ;;
+esac
+```
+
+---
+
 # Architecture Overview
 
 DiffSage follows a layered architecture to separate responsibilities and improve maintainability.
@@ -571,6 +644,7 @@ Additional project documentation is available within the repository.
 | `docs/architecture.md` | High-level architecture |
 | `docs/conventions.md` | Coding conventions and project standards |
 | `docs/vision.md` | Project vision and scope |
+| `docs/automation.md` | `--json` output and exit codes: the contract for hooks, scripts and CI |
 | `docs/changelog.md` | Project changes and milestones |
 | `docs/adrs/ADR-*` | Architecture Decision Records (ADRs) |
 

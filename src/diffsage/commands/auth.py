@@ -3,12 +3,15 @@ import sys
 import typer
 
 from diffsage.commands.error_handler import handle_command_errors
+from diffsage.commands.options import JsonOption
 from diffsage.config.paths import get_credentials_path
 from diffsage.exceptions import CredentialNotFoundError, InvalidCredentialError
 from diffsage.logging.logger import get_logger
 from diffsage.services.credentials_service import API_KEY_ENVIRONMENT_VARIABLE, CredentialService
 from diffsage.storage.credentials_repository import CredentialsRepository
+from diffsage.terminal import is_interactive
 from diffsage.ui.auth_view import AuthView
+from diffsage.ui.json_output import emit
 
 logger = get_logger(__name__)
 
@@ -19,7 +22,7 @@ app = typer.Typer(
 
 
 def _stdin_is_terminal() -> bool:
-    return sys.stdin.isatty()
+    return is_interactive(sys.stdin)
 
 
 def _read_api_key(provider: str) -> str:
@@ -111,7 +114,7 @@ def get_credential(
 
 @app.command("list")
 @handle_command_errors("auth list")
-def list_credentials() -> None:
+def list_credentials(json_output: JsonOption = False) -> None:
     """List configured DiffSage credentials."""
 
     view = AuthView()
@@ -119,6 +122,21 @@ def list_credentials() -> None:
     credentials = _credential_service().list_credentials()
 
     _warn_if_environment_key_is_set(view)
+
+    if json_output:
+        # Never any part of a key, not even the masked form shown to people.
+        emit(
+            {
+                "ok": True,
+                "credentials": [
+                    {"provider": credential.provider, "name": credential.name}
+                    for credential in credentials
+                ],
+                "environment_key": CredentialService.environment_api_key() is not None,
+            }
+        )
+        return
+
     view.show_credentials(credentials)
 
 

@@ -1,12 +1,30 @@
+import sys
 from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated
+
+import typer
 
 from diffsage.commands.error_handler import handle_command_errors
+from diffsage.commands.options import (
+    DryRunOption,
+    JsonOption,
+    MaxRetriesOverride,
+    ModelOverride,
+    ProfileOverride,
+    ProviderOverride,
+    TimeoutOverride,
+    YesOption,
+    check_yes_and_dry_run,
+    command_line_overrides,
+)
 from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_credentials_path
-from diffsage.exceptions import InvalidCommitMessageError
+from diffsage.exceptions import CommitMessageCheckError, InvalidCommitMessageError, UsageError
 from diffsage.git.client import GitClient
 from diffsage.logging.logger import get_logger
-from diffsage.parsers.commit_message_parser import CommitMessageParser
+from diffsage.models.commit_message import CommitMessage
+from diffsage.parsers.commit_message_parser import CommitMessageParser, check_commit_message
 from diffsage.services.ai_service import AIService
 from diffsage.services.commit_service import CommitService
 from diffsage.services.credentials_service import CredentialService
@@ -15,6 +33,7 @@ from diffsage.services.git_service import GitService
 from diffsage.services.prompt_service import PromptService
 from diffsage.storage.credentials_repository import CredentialsRepository
 from diffsage.ui.commit_view import CommitView
+from diffsage.ui.json_output import emit
 
 logger = get_logger(__name__)
 
@@ -30,15 +49,151 @@ def generate_message(
     )
 
 
+def _create_commit(git_client: GitClient, view: CommitView, commit_message: CommitMessage) -> None:
+    # Commit the cleaned message: no code fences or preamble from the AI reply.
+    message_text = commit_message.to_text()
+    git_client.commit(message_text)
+    view.show_success(message_text)
+
+
+def _message_json(commit_message: CommitMessage) -> dict[str, object]:
+    return {
+        "text": commit_message.to_text(),
+        "header": commit_message.header,
+        "type": commit_message.type,
+        "scope": commit_message.scope,
+        "subject": commit_message.subject,
+        "body": "\n".join(commit_message.body),
+        "breaking": commit_message.breaking,
+    }
+
+
+def _commit_result(
+    commit_message: CommitMessage, commit: str | None, notices: list[str]
+) -> dict[str, object]:
+    """The --json result of `diffsage commit`."""
+
+    return {
+        "ok": True,
+        "committed": commit is not None,
+        "commit": commit,
+        "message": _message_json(commit_message),
+        "notices": notices,
+    }
+
+
+def _check_file_name(ctx: typer.Context, value: str | None) -> str | None:
+    """--check takes the next word as its file name, whatever it is: catch an option
+    there, such as `--check --help`, instead of trying to read a file named --help."""
+
+    if value is None or value == "-" or not value.startswith("-"):
+        return value
+
+    if value == "--help":
+        typer.echo(ctx.get_help())
+        raise typer.Exit()
+
+    raise typer.BadParameter(
+        f"needs a commit message file, or - for standard input (got '{value}'). To check "
+        "a file whose name starts with -, write it as ./" + value + "."
+    )
+
+
+CheckOption = Annotated[
+    str | None,
+    typer.Option(
+        "--check",
+        metavar="FILE",
+        help="Check a commit message file (- for stdin) against Conventional Commits, "
+        "without the AI: for the commit-msg git hook and CI.",
+        callback=_check_file_name,
+    ),
+]
+
+
+def _read_message(source: str) -> str:
+    if source == "-":
+        return sys.stdin.read()
+
+    try:
+        return Path(source).read_text(encoding="utf-8", errors="replace")
+    except OSError as error:
+        raise UsageError(
+            f"Cannot read the commit message file '{source}': {error.strerror}."
+        ) from error
+
+
+def _check_message(source: str, view: CommitView, json_output: bool) -> None:
+    """`diffsage commit --check`: validate a message without generating one."""
+
+    try:
+        result = check_commit_message(_read_message(source))
+    except CommitMessageCheckError as error:
+        raise CommitMessageCheckError(
+            f"The commit message does not follow Conventional Commits. {error.message}"
+        ) from error
+
+    if json_output:
+        emit(
+            {
+                "ok": True,
+                "valid": True,
+                "skipped": result.skipped,
+                "message": _message_json(result.message) if result.message else None,
+            }
+        )
+
+    if result.skipped is not None:
+        view.show_info(f"✓ Commit message accepted as written: {result.skipped}.")
+    else:
+        view.show_info("✓ Commit message follows Conventional Commits.")
+
+
 @handle_command_errors("commit")
-def commit() -> None:
+def commit(
+    yes: YesOption = False,
+    dry_run: DryRunOption = False,
+    json_output: JsonOption = False,
+    check: CheckOption = None,
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
+) -> None:
     """Generate a conventional commit message"""
+
+    # First: a commit-msg hook or CI job needs no terminal, configuration or API key.
+    if check is not None:
+        if (
+            yes
+            or dry_run
+            or any(value is not None for value in (provider, model, profile, timeout, max_retries))
+        ):
+            raise UsageError(
+                "--check cannot be combined with --yes, --dry-run or configuration overrides."
+            )
+
+        _check_message(check, CommitView(), json_output)
+        return
+
+    check_yes_and_dry_run(
+        yes=yes, dry_run=dry_run, command="commit", action="committing", json_output=json_output
+    )
 
     git_client = GitClient()
     view = CommitView()
     editor = EditorService()
 
-    settings = load_settings()
+    settings = load_settings(
+        command_line_overrides(
+            provider=provider,
+            model=model,
+            profile=profile,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+    )
 
     credential_path = get_credentials_path()
     credential_repository = CredentialsRepository(credential_path)
@@ -59,18 +214,43 @@ def commit() -> None:
         max_diff_characters=settings.max_diff_characters,
     )
 
+    # Notices are shown as they happen and, with --json, also returned in the result.
+    notices: list[str] = []
+
+    def notice(message: str) -> None:
+        notices.append(message)
+        view.show_warning(message)
+
     with view.generating() as status:
         raw_message = generate_message(
             commit_service,
             on_attempt=lambda attempt, total: status.update(
                 f"Generating commit message... Attempt {attempt}/{total}"
             ),
-            on_notice=view.show_warning,
+            on_notice=notice,
         )
         commit_message = CommitMessageParser.parse(raw_message)
 
     view.show_generated()
     view.show_commit(commit_message)
+
+    if dry_run:
+        logger.info("Dry run: commit message shown, nothing committed.")
+        view.show_info("Dry run: nothing was committed.")
+
+        if json_output:
+            emit(_commit_result(commit_message, None, notices))
+
+        return
+
+    if yes:
+        logger.info("Committing without asking (--yes).")
+        _create_commit(git_client, view, commit_message)
+
+        if json_output:
+            emit(_commit_result(commit_message, git_client.current_commit(), notices))
+
+        return
 
     # Text of an edit that did not parse; the next E reopens it so nothing typed is lost.
     pending_edit: str | None = None
@@ -80,10 +260,7 @@ def commit() -> None:
 
         if choice in ("", "y"):
             logger.info("User selected commit.")
-            # Commit the cleaned message: no code fences or preamble from the AI reply.
-            message_text = commit_message.to_text()
-            git_client.commit(message_text)
-            view.show_success(message_text)
+            _create_commit(git_client, view, commit_message)
             break
 
         if choice == "e":

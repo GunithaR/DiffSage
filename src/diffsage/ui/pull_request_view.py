@@ -25,11 +25,28 @@ class PullRequestView(BaseView):
             text.append("None\n", style="dim")
 
     @contextmanager
-    def checking(self):
-        """Spinner shown while the branch and GitHub are checked, before drafting."""
+    def checking(self, message: str):
+        """Spinner for the checks before drafting; its text is updated as they go."""
 
-        with self._console.status("Checking your branch...") as status:
+        with self._console.status(message) as status:
             yield status
+
+    @contextmanager
+    def paused(self, status):
+        """Hide the spinner while Git contacts origin, and bring it back afterwards.
+
+        SSH may ask for a key's passphrase directly on the terminal. A running spinner
+        redraws its line many times a second and would erase the question, so the command
+        would look frozen while SSH waits. Stopping the spinner clears its line, so the
+        question appears on a clean line.
+        """
+
+        status.stop()
+
+        try:
+            yield
+        finally:
+            status.start()
 
     @contextmanager
     def generating(self):

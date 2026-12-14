@@ -40,6 +40,21 @@ class GitHubClient:
         except FileNotFoundError:
             return False
 
+    def login_problem(self) -> str | None:
+        """None if gh is logged in to GitHub, otherwise gh's own explanation.
+
+        Used only by `diffsage doctor`; `diffsage pr` learns about a missing login from
+        the request it has to make anyway.
+        """
+
+        try:
+            self._run_gh_command(["auth", "status"])
+        except subprocess.CalledProcessError as error:
+            lines = [line.strip() for line in (error.stderr or "").splitlines() if line.strip()]
+            return lines[-1] if lines else f"gh exited with status {error.returncode}."
+
+        return None
+
     def open_pull_request_url(self, head_branch: str, base_branch: str) -> str | None:
         """URL of the open pull request from `head_branch` into `base_branch`, if any."""
 

@@ -68,6 +68,9 @@ class ConfigView(BaseView):
         if sources.environment:
             table.add_row("environment", ", ".join(sources.environment))
 
+        if sources.command_line:
+            table.add_row("command line", ", ".join(sources.command_line))
+
         self._console.print("[dim]Sources (later entries override earlier ones):[/]")
         self._console.print(table)
         self._console.print()

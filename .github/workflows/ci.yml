@@ -35,6 +35,11 @@ jobs:
       - name: Run type checker
         run: mypy
 
+      # Code behind `sys.platform == "win32"` is skipped when checking as Linux;
+      # check it as on Windows too.
+      - name: Run type checker (as on Windows)
+        run: mypy --platform win32
+
       - name: Audit dependencies
         run: pip-audit
 

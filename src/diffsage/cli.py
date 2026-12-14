@@ -1,4 +1,5 @@
 import logging
+import sys
 from importlib.metadata import version
 
 import typer
@@ -16,10 +17,6 @@ from diffsage.logging.logger import configure_logging
 
 app = typer.Typer(help="DiffSage: AI-aware Git workflow toolkit")
 
-# Commands that must run even when the configuration is invalid, so it can be
-# repaired (`config`) or diagnosed (`doctor`).
-CONFIG_TOLERANT_COMMANDS = {"config", "doctor"}
-
 
 def version_callback(value: bool) -> None:
     if value:
@@ -27,33 +24,52 @@ def version_callback(value: bool) -> None:
         raise typer.Exit()
 
 
+def _replace_unprintable_output() -> None:
+    """Print characters the output cannot encode as "?" instead of crashing.
+
+    DiffSage's messages use symbols such as ✗ and ✓. Where the output is not UTF-8 (an
+    ASCII locale, as in some minimal CI and Docker images), printing them raised
+    UnicodeEncodeError, so every error became a traceback.
+    """
+
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+
+        if reconfigure is not None:
+            reconfigure(errors="replace")
+
+
 @app.callback()
 @handle_command_errors("diffsage")
 def main(
-    ctx: typer.Context,
     _version: bool = typer.Option(
         False,
         "--version",
+        # -v as in `git -v`; -V as in `pip -V` and `python -V`. On commit and pr, -v is
+        # kept free for --verbose, as in `git commit -v`.
         "-v",
+        "-V",
         callback=version_callback,
         is_eager=True,
-        help="Show the Diffsage version.",
+        help="Show the DiffSage version.",
     ),
 ) -> None:
     """
     Initialize DiffSage.
     """
+    # First, so even an error found while loading the configuration can be printed.
+    _replace_unprintable_output()
+
     try:
         settings = load_settings()
     except ConfigError:
-        # Start the log file at the default level so the error handler's warning is
-        # written there, instead of to stderr through Python's last-resort handler.
+        # Start the log file at the default level so the command's error is written there.
+        # The error itself is reported by the command: commit, pr and ask load the
+        # configuration again inside their own error handling, which honours --json;
+        # config and doctor are built to work with a broken configuration, and auth does
+        # not use it.
         configure_logging()
-
-        if ctx.invoked_subcommand in CONFIG_TOLERANT_COMMANDS:
-            return
-
-        raise
+        return
 
     configure_logging(
         getattr(

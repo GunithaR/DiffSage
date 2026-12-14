@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from diffsage.exceptions import CommitFailedError, FetchFailedError
+from diffsage.exceptions import CommitFailedError
 from diffsage.git.client import GitClient
 from diffsage.models.git import GitCommit
 from tests.helpers import (
@@ -641,7 +641,7 @@ def test_remote_has_branch_tells_missing_apart_from_unreachable(tmp_path: Path) 
 
 
 def test_remote_has_branch_matches_the_whole_branch_name(tmp_path: Path) -> None:
-    """`ls-remote origin main` also matches refs/heads/release/main."""
+    """A branch is matched by its whole name, not as the end of another (release/main)."""
 
     repo, _remote = repo_with_origin(tmp_path)
     run_git(["push", "origin", "main:release/candidate"], repo)
@@ -649,25 +649,34 @@ def test_remote_has_branch_matches_the_whole_branch_name(tmp_path: Path) -> None
     assert GitClient(repo).remote_has_branch("candidate") is False
 
 
-def test_fetch_branch_updates_the_remote_tracking_branch(tmp_path: Path) -> None:
+def test_remote_heads_fetch_every_branch_of_origin_in_one_connection(tmp_path: Path) -> None:
     repo, remote = repo_with_origin(tmp_path)
     run_git(["push", "origin", "main:develop"], repo)
-    # Pushing records origin/develop locally; remove it so only a fetch can bring it back.
+    # Pushing records origin/develop locally; remove it so only the fetch can bring it back.
     run_git(["update-ref", "-d", "refs/remotes/origin/develop"], repo)
     client = GitClient(repo)
 
-    assert client.ref_exists("refs/remotes/origin/develop") is False
+    heads = client.remote_heads()
 
-    client.fetch_branch("develop")
-
+    assert set(heads) == {"main", "develop"}
     assert client.ref_exists("refs/remotes/origin/develop") is True
 
 
-def test_fetch_branch_failure_reports_gits_reason(tmp_path: Path) -> None:
-    repo, _remote = repo_with_origin(tmp_path)
+def test_remote_heads_drop_branches_deleted_on_origin(tmp_path: Path) -> None:
+    repo, remote = repo_with_origin(tmp_path)
+    run_git(["push", "origin", "main:old"], repo)
+    run_git(["branch", "-D", "old"], remote)
 
-    with pytest.raises(FetchFailedError, match="missing"):
-        GitClient(repo).fetch_branch("missing")
+    assert "old" not in GitClient(repo).remote_heads()
+
+
+def test_remote_heads_report_gits_reason_when_origin_is_unreachable(tmp_path: Path) -> None:
+    repo, _remote = repo_with_origin(tmp_path)
+    run_git(["remote", "set-url", "origin", str(tmp_path / "gone.git")], repo)
+    client = GitClient(repo)
+
+    assert client.remote_heads() is None
+    assert client.remote_problem
 
 
 def test_is_ancestor_answers_yes_no_or_unknown(tmp_path: Path) -> None:
@@ -685,7 +694,8 @@ def test_is_ancestor_answers_yes_no_or_unknown(tmp_path: Path) -> None:
 
 
 def test_remote_heads_are_read_from_origin_once_per_client(tmp_path: Path) -> None:
-    """One ls-remote answers every branch question of a command, instead of one each."""
+    """One fetch answers every branch question of a command, instead of one connection
+    each: over SSH, each connection may ask for a key's passphrase."""
 
     repo, _remote = repo_with_origin(tmp_path)
     client = GitClient(repo)
@@ -695,4 +705,6 @@ def test_remote_heads_are_read_from_origin_once_per_client(tmp_path: Path) -> No
         assert client.remote_branch_commit("main") == client.current_commit()
         assert client.remote_has_branch("missing") is False
 
-    assert [call.args[0][0] for call in run.call_args_list].count("ls-remote") == 1
+    commands = [call.args[0][0] for call in run.call_args_list]
+    assert commands.count("fetch") == 1
+    assert "ls-remote" not in commands

@@ -4,7 +4,6 @@ from diffsage.exceptions import (
     BaseBranchNotFoundError,
     BranchesDivergedError,
     DetachedHeadError,
-    FetchFailedError,
     RemoteAheadError,
     RemoteBranchNotFoundError,
     RemoteUnavailableError,
@@ -141,6 +140,7 @@ class GitService:
         origin/<base> (or, failing that, the local branch) is used with a notice.
         """
 
+        # Fetches every branch of origin, once (see GitClient.remote_heads).
         on_origin = self._git_client.remote_has_branch(base_branch)
 
         if on_origin is False:
@@ -149,14 +149,10 @@ class GitService:
                 "a pull request against it. Push it first, or choose another base branch."
             )
 
-        reason = "origin could not be reached"
-
         if on_origin:
-            try:
-                self._git_client.fetch_branch(base_branch)
-                return _remote_tracking_ref(base_branch)
-            except FetchFailedError as error:
-                reason = error.message
+            return _remote_tracking_ref(base_branch)
+
+        reason = self._git_client.remote_problem or "origin could not be reached"
 
         def notify(message: str) -> None:
             if on_notice is not None:
@@ -200,6 +196,11 @@ class GitService:
 
         return None
 
+    def update_from_origin(self) -> None:
+        """Fetch origin once, so the remote checks that follow need no connection."""
+
+        self._git_client.update_from_origin()
+
     def current_branch(self) -> str:
         branch = self._git_client.current_branch()
 
@@ -220,9 +221,11 @@ class GitService:
 
         if remote_head is None:
             if self._git_client.remote_has_branch(branch) is None:
+                reason = self._git_client.remote_problem
                 raise RemoteUnavailableError(
                     f"Could not reach origin to check branch '{branch}'. Check your network "
                     "connection and access to the repository, then try again."
+                    + (f" Git said: {reason}" if reason else "")
                 )
 
             raise RemoteBranchNotFoundError(
@@ -239,14 +242,8 @@ class GitService:
                 "Push them first: git push"
             )
 
-        # Origin's commit is not part of the local branch. If it was never fetched,
-        # fetch it so we can tell "behind" from "diverged".
-        if not self._git_client.ref_exists(remote_head):
-            try:
-                self._git_client.fetch_branch(branch)
-            except FetchFailedError:
-                pass
-
+        # Origin's commit was fetched with the rest of origin, so this can tell "behind"
+        # from "diverged".
         behind = self._git_client.is_ancestor(local_head, remote_head)
 
         if behind is False:

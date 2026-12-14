@@ -1,4 +1,5 @@
 from .base import (
+    CommitMessageCheckError,
     ConfigError,
     DetachedHeadError,
     DiffSageError,
@@ -8,9 +9,11 @@ from .base import (
     InvalidConfigurationValueError,
     InvalidPullRequestDraftError,
     LocalConfigUnavailableError,
+    NoTerminalError,
     ProviderError,
     SameBranchError,
     UnknownConfigurationKeyError,
+    UsageError,
 )
 from .credentials import (
     CredentialNotFoundError,
@@ -21,7 +24,6 @@ from .git import (
     BaseBranchNotFoundError,
     BranchesDivergedError,
     CommitFailedError,
-    FetchFailedError,
     NoStagedChangesError,
     NotGitRepositoryError,
     RemoteAheadError,
@@ -47,6 +49,7 @@ from .provider import (
 )
 
 __all__ = [
+    "CommitMessageCheckError",
     "ConfigError",
     "DetachedHeadError",
     "DiffSageError",
@@ -56,16 +59,17 @@ __all__ = [
     "InvalidConfigurationValueError",
     "InvalidPullRequestDraftError",
     "LocalConfigUnavailableError",
+    "NoTerminalError",
     "ProviderError",
     "SameBranchError",
     "UnknownConfigurationKeyError",
+    "UsageError",
     "CredentialNotFoundError",
     "InvalidCredentialError",
     "InvalidCredentialsFileError",
     "BaseBranchNotFoundError",
     "BranchesDivergedError",
     "CommitFailedError",
-    "FetchFailedError",
     "NoStagedChangesError",
     "NotGitRepositoryError",
     "RemoteAheadError",

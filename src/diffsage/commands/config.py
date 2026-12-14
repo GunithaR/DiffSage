@@ -1,18 +1,31 @@
 import re
+from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 import typer
 from typer.core import TyperCommand
 
 from diffsage.commands.error_handler import handle_command_errors
+from diffsage.commands.options import (
+    JsonOption,
+    MaxRetriesOverride,
+    ModelOverride,
+    ProfileOverride,
+    ProviderOverride,
+    TimeoutOverride,
+    command_line_overrides,
+)
 from diffsage.config.loader import load_settings, load_settings_or_defaults
 from diffsage.config.resolver import configuration_sources, resolve_config_path
 from diffsage.config.scope import ConfigScope
-from diffsage.exceptions import ConfigError
+from diffsage.exceptions import ConfigError, UsageError
 from diffsage.logging.logger import get_logger
+from diffsage.models.config import ConfigSources
 from diffsage.services.config_service import ConfigService
 from diffsage.storage.config_repository import ConfigRepository
 from diffsage.ui.config_view import ConfigView
+from diffsage.ui.json_output import emit
 
 logger = get_logger(__name__)
 
@@ -47,6 +60,29 @@ class _AcceptsNegativeNumbers(TyperCommand):
         return super().parse_args(ctx, args)
 
 
+def _path(path: Path | None) -> str | None:
+    return str(path) if path is not None else None
+
+
+def _sources_json(sources: ConfigSources) -> dict[str, object]:
+    """Where the resolved values came from, for --json (full paths, not ~-shortened)."""
+
+    return {
+        "global": _path(sources.global_file),
+        "local": _path(sources.local_file),
+        "environment": sources.environment,
+        "command_line": sources.command_line,
+    }
+
+
+def _check_overrides(command_line: dict[str, Any], *, local: bool, global_: bool) -> None:
+    if command_line and (local or global_):
+        raise UsageError(
+            "Configuration overrides preview the resolved configuration; they cannot be "
+            "combined with --local or --global."
+        )
+
+
 def _resolve_scope(*, local: bool, global_: bool) -> ConfigScope:
     if local and global_:
         raise ConfigError("Cannot specify both --local and --global.")
@@ -62,13 +98,24 @@ def _resolve_scope(*, local: bool, global_: bool) -> ConfigScope:
 def list_config(
     local: bool = typer.Option(False, "--local", help=READ_LOCAL_HELP),
     global_: bool = typer.Option(False, "--global", help=READ_GLOBAL_HELP),
+    json_output: JsonOption = False,
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
 ) -> None:
     """List the current DiffSage configuration."""
+
+    command_line = command_line_overrides(
+        provider=provider, model=model, profile=profile, timeout=timeout, max_retries=max_retries
+    )
+    _check_overrides(command_line, local=local, global_=global_)
 
     view = ConfigView()
 
     # Reading a file directly must work even when the configuration is broken.
-    settings = load_settings_or_defaults() if local or global_ else load_settings()
+    settings = load_settings_or_defaults() if local or global_ else load_settings(command_line)
     scope = _resolve_scope(
         local=local,
         global_=global_,
@@ -79,15 +126,33 @@ def list_config(
 
         repository = ConfigRepository(path)
         service = ConfigService(settings, repository)
+        raw = service.get_configuration_raw()
+
+        if json_output:
+            emit({"ok": True, "scope": scope.value, "path": str(path), "values": asdict(raw)})
+            return
 
         view.show_path(path)
-        view.show_configuration(service.get_configuration_raw())
+        view.show_configuration(raw)
         return
 
     service = ConfigService(settings)
+    sources = configuration_sources(command_line)
+    report = service.get_configuration()
 
-    view.show_sources(configuration_sources())
-    view.show_configuration(service.get_configuration())
+    if json_output:
+        emit(
+            {
+                "ok": True,
+                "scope": "resolved",
+                "values": asdict(report),
+                "sources": _sources_json(sources),
+            }
+        )
+        return
+
+    view.show_sources(sources)
+    view.show_configuration(report)
 
 
 @app.command("get")
@@ -96,13 +161,24 @@ def get_config(
     key: str,
     local: bool = typer.Option(False, "--local", help=READ_LOCAL_HELP),
     global_: bool = typer.Option(False, "--global", help=READ_GLOBAL_HELP),
+    json_output: JsonOption = False,
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
 ) -> None:
     """Get the value of a DiffSage configuration."""
+
+    command_line = command_line_overrides(
+        provider=provider, model=model, profile=profile, timeout=timeout, max_retries=max_retries
+    )
+    _check_overrides(command_line, local=local, global_=global_)
 
     view = ConfigView()
 
     # Reading a file directly must work even when the configuration is broken.
-    settings = load_settings_or_defaults() if local or global_ else load_settings()
+    settings = load_settings_or_defaults() if local or global_ else load_settings(command_line)
 
     if local or global_:
         scope = _resolve_scope(
@@ -116,14 +192,39 @@ def get_config(
 
         report = service.get_configuration_value_raw(key.strip().lower())
 
+        if json_output:
+            emit(
+                {
+                    "ok": True,
+                    "scope": scope.value,
+                    "path": str(path),
+                    "key": report.key,
+                    "value": report.value,
+                }
+            )
+            return
+
         view.show_path(path)
         view.show_value(report)
         return
 
     service = ConfigService(settings)
     report = service.get_value(key.strip().lower())
+    sources = configuration_sources(command_line)
 
-    view.show_sources(configuration_sources())
+    if json_output:
+        emit(
+            {
+                "ok": True,
+                "scope": "resolved",
+                "key": report.key,
+                "value": report.value,
+                "sources": _sources_json(sources),
+            }
+        )
+        return
+
+    view.show_sources(sources)
     view.show_value(report)
 
 
