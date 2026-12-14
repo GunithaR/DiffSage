@@ -767,7 +767,6 @@ src/diffsage/
 ├── logging/
 ├── models/
 ├── parsers/
-├── prompts/
 ├── providers/
 ├── services/
 ├── storage/
