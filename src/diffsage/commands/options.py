@@ -6,6 +6,7 @@ from typing import Annotated, Any
 import typer
 
 from diffsage.exceptions import NoTerminalError, UsageError
+from diffsage.terminal import is_interactive
 
 YES_HELP = "Accept the generated result without asking (for scripts and CI)."
 DRY_RUN_HELP = "Show the generated result without applying it, and without asking."
@@ -74,7 +75,7 @@ def command_line_overrides(
 
 
 def stdin_is_terminal() -> bool:
-    return sys.stdin.isatty()
+    return is_interactive(sys.stdin)
 
 
 def check_yes_and_dry_run(

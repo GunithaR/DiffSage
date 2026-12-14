@@ -9,6 +9,7 @@ from diffsage.exceptions import CredentialNotFoundError, InvalidCredentialError
 from diffsage.logging.logger import get_logger
 from diffsage.services.credentials_service import API_KEY_ENVIRONMENT_VARIABLE, CredentialService
 from diffsage.storage.credentials_repository import CredentialsRepository
+from diffsage.terminal import is_interactive
 from diffsage.ui.auth_view import AuthView
 from diffsage.ui.json_output import emit
 
@@ -21,7 +22,7 @@ app = typer.Typer(
 
 
 def _stdin_is_terminal() -> bool:
-    return sys.stdin.isatty()
+    return is_interactive(sys.stdin)
 
 
 def _read_api_key(provider: str) -> str:
