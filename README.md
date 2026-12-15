@@ -134,7 +134,7 @@ engineering practices.
 
 DiffSage is published on PyPI and can be installed using `pipx`.
 
-DiffSage currently requires Python 3.12.
+DiffSage requires Python 3.12 or newer.
 
 ```bash
 pipx install diffsage
