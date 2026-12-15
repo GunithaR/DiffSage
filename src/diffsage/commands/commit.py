@@ -14,11 +14,12 @@ from diffsage.commands.options import (
     ProfileOverride,
     ProviderOverride,
     TimeoutOverride,
+    VerboseOption,
     YesOption,
     check_yes_and_dry_run,
     command_line_overrides,
+    load_run_settings,
 )
-from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_credentials_path
 from diffsage.exceptions import CommitMessageCheckError, InvalidCommitMessageError, UsageError
 from diffsage.git.client import GitClient
@@ -154,6 +155,7 @@ def commit(
     yes: YesOption = False,
     dry_run: DryRunOption = False,
     json_output: JsonOption = False,
+    verbose: VerboseOption = False,  # noqa: ARG001 (used by handle_command_errors)
     check: CheckOption = None,
     provider: ProviderOverride = None,
     model: ModelOverride = None,
@@ -185,7 +187,7 @@ def commit(
     view = CommitView()
     editor = EditorService()
 
-    settings = load_settings(
+    settings = load_run_settings(
         command_line_overrides(
             provider=provider,
             model=model,

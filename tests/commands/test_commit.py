@@ -30,7 +30,7 @@ def test_commit_calls_git_commit_on_confirmation():
     with (
         patch("diffsage.commands.commit.GitClient") as mock_git,
         patch("diffsage.commands.commit.CommitService") as mock_commit_service,
-        patch("diffsage.commands.commit.load_settings") as mock_load_settings,
+        patch("diffsage.commands.commit.load_run_settings") as mock_load_settings,
         patch("diffsage.commands.commit.AIService") as mock_ai_service,
         patch("diffsage.commands.commit.get_credentials_path") as mock_get_path,
         patch("diffsage.commands.commit.CredentialsRepository") as mock_repository,
@@ -75,7 +75,7 @@ def test_commit_cancels_when_user_declines():
     with (
         patch("diffsage.commands.commit.GitClient") as mock_git,
         patch("diffsage.commands.commit.CommitService") as mock_commit_service,
-        patch("diffsage.commands.commit.load_settings"),
+        patch("diffsage.commands.commit.load_run_settings"),
         patch("diffsage.commands.commit.AIService"),
         patch("diffsage.commands.commit.get_credentials_path"),
         patch("diffsage.commands.commit.CredentialsRepository"),
@@ -107,7 +107,7 @@ def test_commit_regenerates_when_user_chooses():
     with (
         patch("diffsage.commands.commit.GitClient") as mock_git,
         patch("diffsage.commands.commit.CommitService") as mock_commit_service,
-        patch("diffsage.commands.commit.load_settings"),
+        patch("diffsage.commands.commit.load_run_settings"),
         patch("diffsage.commands.commit.AIService"),
         patch("diffsage.commands.commit.get_credentials_path"),
         patch("diffsage.commands.commit.CredentialsRepository"),
@@ -137,7 +137,7 @@ def test_commit_reprompts_after_invalid_choice():
     with (
         patch("diffsage.commands.commit.GitClient") as mock_git,
         patch("diffsage.commands.commit.CommitService") as mock_commit_service,
-        patch("diffsage.commands.commit.load_settings"),
+        patch("diffsage.commands.commit.load_run_settings"),
         patch("diffsage.commands.commit.AIService"),
         patch("diffsage.commands.commit.get_credentials_path"),
         patch("diffsage.commands.commit.CredentialsRepository"),
@@ -170,7 +170,7 @@ def test_commit_uses_edited_message():
         patch("diffsage.commands.commit.GitClient") as mock_git,
         patch("diffsage.commands.commit.CommitService") as mock_commit_service,
         patch("diffsage.commands.commit.EditorService") as mock_editor,
-        patch("diffsage.commands.commit.load_settings"),
+        patch("diffsage.commands.commit.load_run_settings"),
         patch("diffsage.commands.commit.AIService"),
         patch("diffsage.commands.commit.get_credentials_path"),
         patch("diffsage.commands.commit.CredentialsRepository"),

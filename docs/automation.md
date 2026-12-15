@@ -30,7 +30,8 @@ terminal (CI, git hooks, pipes) they stop with exit code 2 unless you choose:
 Add `--json` to `commit`, `pr`, `config list`, `config get`, `auth list` or `doctor`.
 
 - **stdout** holds exactly one JSON document, and nothing else.
-- **stderr** holds everything meant for people: progress, notices and messages.
+- **stderr** holds everything meant for people: progress, notices and messages, and the
+  `--verbose` lines of `commit` and `pr`.
 - Every document has `ok`: `true` when the command did what was asked.
 - The JSON is ASCII-escaped, so it stays valid whatever the output encoding.
 - `commit --json` and `pr --json` need `--yes` or `--dry-run`.

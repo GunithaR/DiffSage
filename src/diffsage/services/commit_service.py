@@ -5,7 +5,12 @@ from diffsage.exceptions import NoStagedChangesError, NotGitRepositoryError
 from diffsage.git.client import GitClient
 from diffsage.logging.logger import get_logger
 from diffsage.services.ai_service import AIService
-from diffsage.services.diff_sanitizer import MAX_DIFF_CHARACTERS, RAISE_LIMIT_HINT, sanitize
+from diffsage.services.diff_sanitizer import (
+    MAX_DIFF_CHARACTERS,
+    RAISE_LIMIT_HINT,
+    describe,
+    sanitize,
+)
 from diffsage.services.git_service import GitService
 from diffsage.services.prompt_service import PromptService
 
@@ -41,6 +46,10 @@ class CommitService:
         context = self._git_service.build_commit_context()
 
         staged = sanitize(context.staged_diff, max_characters=self._max_diff_characters)
+
+        for line in describe("Staged diff", context.staged_diff, staged, self._max_diff_characters):
+            logger.debug(line)
+
         context = replace(context, staged_diff=staged.text)
         notes = staged.notices()
 

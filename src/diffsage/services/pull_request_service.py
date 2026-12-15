@@ -9,7 +9,12 @@ from diffsage.parsers.pull_request_parser import (
     PullRequestParser,
 )
 from diffsage.services.ai_service import AIService
-from diffsage.services.diff_sanitizer import MAX_DIFF_CHARACTERS, RAISE_LIMIT_HINT, sanitize
+from diffsage.services.diff_sanitizer import (
+    MAX_DIFF_CHARACTERS,
+    RAISE_LIMIT_HINT,
+    describe,
+    sanitize,
+)
 from diffsage.services.git_service import GitService
 from diffsage.services.prompt_service import PromptService
 from diffsage.services.pull_request_analysis_service import PullRequestAnalysisService
@@ -45,7 +50,9 @@ class PullRequestService:
         context = self._git_service.build_pull_request_context(base_branch, base_ref)
         template = self._git_service.pull_request_template(base_ref or base_branch)
 
-        if template is not None:
+        if template is None:
+            logger.debug("No pull request template in the repository.")
+        else:
             logger.info("Using pull request template %s", template[0])
 
             if on_info is not None:
@@ -54,6 +61,15 @@ class PullRequestService:
         analysis = self._analysis_service.analyze(context)
 
         sanitized = sanitize(context.diff, max_characters=self._max_diff_characters)
+
+        for line in describe(
+            f"Diff against {(base_ref or base_branch).removeprefix('refs/remotes/')}",
+            context.diff,
+            sanitized,
+            self._max_diff_characters,
+        ):
+            logger.debug(line)
+
         context = replace(context, diff=sanitized.text)
         notes = sanitized.notices()
 

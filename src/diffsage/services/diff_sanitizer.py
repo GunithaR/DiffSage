@@ -141,6 +141,27 @@ class SanitizedDiff:
         return notes
 
 
+def describe(label: str, original: str, sanitized: SanitizedDiff, limit: int) -> list[str]:
+    """--verbose lines about a diff: sizes, counts and file names, never its contents."""
+
+    files = sum(1 for line in original.splitlines() if line.startswith("diff --git "))
+    left_out = [*sanitized.secret_files, *sanitized.lockfiles, *sanitized.truncated_files]
+
+    lines = [
+        f"{label}: {files} file(s), {len(original):,} characters.",
+        f"Diff sent to the AI: {len(sanitized.text):,} characters (limit {limit:,}), "
+        f"{sanitized.redactions} secret value(s) redacted.",
+    ]
+
+    if left_out:
+        lines.append("Files whose contents were not sent: " + ", ".join(left_out) + ".")
+
+    if sanitized.shortened_file:
+        lines.append(f"File cut short to fit the limit: {sanitized.shortened_file}.")
+
+    return lines
+
+
 def _file_path(header: str) -> str:
     match = _FILE_HEADER.match(header)
     return match.group("new") if match else header
