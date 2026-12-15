@@ -89,13 +89,3 @@ files = ["src"]
 warn_unused_configs = true
 warn_redundant_casts = true
 warn_unused_ignores = true
-
-# Temporary baseline: these modules have known type errors that are fixed by
-# later remediation branches. Each branch removes its modules from this list.
-[[tool.mypy.overrides]]
-module = [
-    # chore/cleanup
-    "diffsage.ui.auth_view",
-    "diffsage.ui.config_view",
-]
-ignore_errors = true
