@@ -16,13 +16,10 @@ from tests.helpers import assert_error_shown
 
 def test_set_credential_command_orchestrates() -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
         patch("diffsage.commands.auth._read_api_key", return_value="test-api-key"),
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -36,9 +33,7 @@ def test_set_credential_command_orchestrates() -> None:
         "test-api-key",
         "default",
     )
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     view.show_success.assert_called_once()
     view.show_credential.assert_not_called()
@@ -47,13 +42,10 @@ def test_set_credential_command_orchestrates() -> None:
 
 def test_set_credential_command_handles_value_error(capsys) -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
         patch("diffsage.commands.auth._read_api_key", return_value="test-api-key"),
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -67,9 +59,7 @@ def test_set_credential_command_handles_value_error(capsys) -> None:
 
     assert exception_info.value.code == ExitCode.CREDENTIALS
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.set_credential.assert_called_once_with(
         "gemini",
@@ -88,12 +78,9 @@ def test_get_credential_command_uses_default_profile() -> None:
     )
 
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -104,9 +91,7 @@ def test_get_credential_command_uses_default_profile() -> None:
             name="default",
         )
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.get_credential.assert_called_once_with(
         " Gemini ",
@@ -123,12 +108,9 @@ def test_get_credential_command_uses_named_profile() -> None:
     )
 
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -143,20 +125,15 @@ def test_get_credential_command_uses_named_profile() -> None:
         "gemini",
         "paid",
     )
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
     view.show_credential.assert_called_once_with(credential)
 
 
 def test_get_credential_command_handles_missing_credential(capsys) -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -170,9 +147,7 @@ def test_get_credential_command_handles_missing_credential(capsys) -> None:
 
     assert exception_info.value.code == ExitCode.CREDENTIALS
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.get_credential.assert_called_once_with(
         "gemini",
@@ -185,12 +160,9 @@ def test_get_credential_command_handles_missing_credential(capsys) -> None:
 
 def test_get_credential_command_handles_value_error(capsys) -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -204,9 +176,7 @@ def test_get_credential_command_handles_value_error(capsys) -> None:
 
     assert exception_info.value.code == ExitCode.CREDENTIALS
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.get_credential.assert_called_once_with(
         "",
@@ -219,12 +189,9 @@ def test_get_credential_command_handles_value_error(capsys) -> None:
 
 def test_get_credential_command_handles_unexpected_error(capsys) -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -238,9 +205,7 @@ def test_get_credential_command_handles_unexpected_error(capsys) -> None:
 
     assert exception_info.value.code == 1
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.get_credential.assert_called_once_with(
         "gemini",
@@ -268,12 +233,9 @@ def test_list_credentials_command_orchestrates() -> None:
     ]
 
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -281,9 +243,7 @@ def test_list_credentials_command_orchestrates() -> None:
 
         list_credentials()
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.list_credentials.assert_called_once_with()
     view.show_credentials.assert_called_once_with(credentials)
@@ -291,12 +251,9 @@ def test_list_credentials_command_orchestrates() -> None:
 
 def test_list_credentials_command_handles_empty_list() -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -304,9 +261,7 @@ def test_list_credentials_command_handles_empty_list() -> None:
 
         list_credentials()
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.list_credentials.assert_called_once_with()
     view.show_credentials.assert_called_once_with([])
@@ -315,12 +270,9 @@ def test_list_credentials_command_handles_empty_list() -> None:
 
 def test_unset_credential_command_uses_default_profile() -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -329,9 +281,7 @@ def test_unset_credential_command_uses_default_profile() -> None:
             name="default",
         )
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.delete_credential.assert_called_once_with(
         " Gemini ",
@@ -342,12 +292,9 @@ def test_unset_credential_command_uses_default_profile() -> None:
 
 def test_unset_credential_command_uses_named_profile() -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -360,20 +307,15 @@ def test_unset_credential_command_uses_named_profile() -> None:
         "gemini",
         "paid",
     )
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
     view.show_success.assert_called_once_with("Credential removed.")
 
 
 def test_unset_credential_command_handles_missing_credential(capsys) -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -387,9 +329,7 @@ def test_unset_credential_command_handles_missing_credential(capsys) -> None:
 
     assert exception_info.value.code == ExitCode.CREDENTIALS
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.delete_credential.assert_called_once_with(
         "gemini",
@@ -402,12 +342,9 @@ def test_unset_credential_command_handles_missing_credential(capsys) -> None:
 
 def test_unset_credential_command_handles_value_error(capsys) -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -423,9 +360,7 @@ def test_unset_credential_command_handles_value_error(capsys) -> None:
 
     assert exception_info.value.code == ExitCode.CREDENTIALS
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.delete_credential.assert_called_once_with(
         "gemini",
@@ -438,12 +373,9 @@ def test_unset_credential_command_handles_value_error(capsys) -> None:
 
 def test_unset_credential_command_handles_unexpected_error(capsys) -> None:
     with (
-        patch("diffsage.commands.auth.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.auth.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.auth.CredentialService") as mock_service,
+        patch("diffsage.commands.auth.credential_service") as mock_service,
         patch("diffsage.commands.auth.AuthView") as mock_view,
     ):
-        repository = mock_repository.return_value
         service = mock_service.return_value
         view = mock_view.return_value
 
@@ -457,9 +389,7 @@ def test_unset_credential_command_handles_unexpected_error(capsys) -> None:
 
     assert exception_info.value.code == 1
 
-    mock_get_path.assert_called_once()
-    mock_repository.assert_called_once_with(mock_get_path.return_value)
-    mock_service.assert_called_once_with(repository)
+    mock_service.assert_called_once_with()
 
     service.delete_credential.assert_called_once_with(
         "gemini",

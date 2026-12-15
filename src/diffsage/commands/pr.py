@@ -18,24 +18,11 @@ from diffsage.commands.options import (
     command_line_overrides,
     load_run_settings,
 )
-from diffsage.config.paths import get_credentials_path
+from diffsage.commands.wiring import pull_request_workflow
 from diffsage.exceptions import InvalidPullRequestDraftError
-from diffsage.git.client import GitClient
-from diffsage.github.client import GitHubClient
 from diffsage.logging.logger import get_logger
 from diffsage.models.pull_request import PullRequestDraft
-from diffsage.parsers.pull_request_parser import PullRequestParser
-from diffsage.services.ai_service import AIService
-from diffsage.services.credentials_service import CredentialService
-from diffsage.services.editor_service import EditorService
-from diffsage.services.git_service import GitService
-from diffsage.services.github_service import GitHubService
-from diffsage.services.prompt_service import PromptService
-from diffsage.services.pull_request_analysis_service import (
-    PullRequestAnalysisService,
-)
 from diffsage.services.pull_request_service import PullRequestService
-from diffsage.storage.credentials_repository import CredentialsRepository
 from diffsage.ui.json_output import emit
 from diffsage.ui.pull_request_view import PullRequestView
 
@@ -95,8 +82,6 @@ def pr(
 
     view = PullRequestView()
 
-    git_client = GitClient()
-    github_client = GitHubClient()
     settings = load_run_settings(
         command_line_overrides(
             provider=provider,
@@ -107,31 +92,12 @@ def pr(
         )
     )
 
-    credential_path = get_credentials_path()
-    credential_repository = CredentialsRepository(credential_path)
-    credential_service = CredentialService(credential_repository)
-
-    git_service = GitService(git_client)
-    github_service = GitHubService(github_client)
-    analysis_service = PullRequestAnalysisService()
-    prompt_service = PromptService()
-    editor_service = EditorService()
-
-    ai_service = AIService(
-        settings,
-        credential_service,
-    )
-
-    parser = PullRequestParser()
-
-    pull_request_service = PullRequestService(
-        git_service=git_service,
-        analysis_service=analysis_service,
-        prompt_service=prompt_service,
-        ai_service=ai_service,
-        parser=parser,
-        max_diff_characters=settings.max_diff_characters,
-    )
+    workflow = pull_request_workflow(settings)
+    git_service = workflow.git_service
+    github_service = workflow.github_service
+    pull_request_service = workflow.pull_request_service
+    parser = workflow.parser
+    editor_service = workflow.editor
 
     # Notices are shown as they happen and, with --json, also returned in the result.
     notices: list[str] = []

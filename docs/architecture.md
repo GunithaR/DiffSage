@@ -59,12 +59,16 @@ Responsible for:
 
 - Receiving user input
 - Validating command arguments
-- Composing application dependencies
 - Calling services
 - Handling domain exceptions
 - Displaying terminal output through Views
 
-Commands should not implement business logic.
+Commands should not implement business logic, and they do not build their own
+dependencies. `commands/wiring.py` is the composition root: `commit_workflow()` and
+`pull_request_workflow()` build the clients, repositories and services a command uses,
+and `credential_service()` the credential store. A command loads its settings, asks for
+its workflow, and drives it. Tests replace that one function instead of patching each
+class.
 
 ---
 

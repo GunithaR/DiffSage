@@ -4,11 +4,10 @@ import typer
 
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import JsonOption
-from diffsage.config.paths import get_credentials_path
+from diffsage.commands.wiring import credential_service
 from diffsage.exceptions import CredentialNotFoundError, InvalidCredentialError
 from diffsage.logging.logger import get_logger
 from diffsage.services.credentials_service import API_KEY_ENVIRONMENT_VARIABLE, CredentialService
-from diffsage.storage.credentials_repository import CredentialsRepository
 from diffsage.terminal import is_interactive
 from diffsage.ui.auth_view import AuthView
 from diffsage.ui.json_output import emit
@@ -49,12 +48,6 @@ def _warn_if_environment_key_is_set(view: AuthView) -> None:
         )
 
 
-def _credential_service() -> CredentialService:
-    path = get_credentials_path()
-    repository = CredentialsRepository(path)
-    return CredentialService(repository)
-
-
 @app.command("set")
 @handle_command_errors("auth set")
 def set_credential(
@@ -76,7 +69,7 @@ def set_credential(
 
     api_key = _read_api_key(provider)
 
-    _credential_service().set_credential(
+    credential_service().set_credential(
         provider,
         api_key,
         name,
@@ -99,7 +92,7 @@ def get_credential(
 
     view = AuthView()
 
-    credential = _credential_service().get_credential(
+    credential = credential_service().get_credential(
         provider,
         name,
     )
@@ -119,7 +112,7 @@ def list_credentials(json_output: JsonOption = False) -> None:
 
     view = AuthView()
 
-    credentials = _credential_service().list_credentials()
+    credentials = credential_service().list_credentials()
 
     _warn_if_environment_key_is_set(view)
 
@@ -154,7 +147,7 @@ def unset_credential(
 
     view = AuthView()
 
-    deleted = _credential_service().delete_credential(
+    deleted = credential_service().delete_credential(
         provider,
         name,
     )
