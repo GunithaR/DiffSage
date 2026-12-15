@@ -8,6 +8,7 @@ from typer.testing import CliRunner
 from diffsage.cli import app
 from diffsage.exit_codes import ExitCode
 from tests.fakes import FakeProvider
+from tests.helpers import run_git
 
 runner = CliRunner()
 
@@ -124,13 +125,27 @@ def test_auth_set_with_empty_pipe_saves_nothing(isolated_env) -> None:
     assert stored_key(isolated_env) is None
 
 
+# The AI command these tests run: it loads the configuration, picks the credential
+# and calls the provider, without creating a commit.
+AI_COMMAND = ["commit", "--dry-run"]
+
+
+@pytest.fixture
+def staged_repo(git_repo):
+    """A repository with a staged change, so the AI command has something to send."""
+
+    (git_repo / "greeting.py").write_text("print('hello')\n")
+    run_git(["add", "greeting.py"], git_repo)
+    return git_repo
+
+
 @pytest.fixture
 def captured_credentials(monkeypatch) -> list:
     """Record the credential each AIService builds its provider with."""
 
     used: list = []
     provider = FakeProvider()
-    provider.queue("answer")
+    provider.queue("feat: add greeting script")
 
     def create(_settings, credential):
         used.append(credential)
@@ -140,39 +155,43 @@ def captured_credentials(monkeypatch) -> list:
     return used
 
 
-def test_ask_uses_environment_key_without_any_stored_credential(
+@pytest.mark.usefixtures("staged_repo")
+def test_ai_command_uses_environment_key_without_any_stored_credential(
     captured_credentials, monkeypatch
 ) -> None:
     monkeypatch.setenv("DIFFSAGE_API_KEY", "env-key")
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, AI_COMMAND)
 
     assert result.exit_code == 0, result.output
     assert [credential.api_key for credential in captured_credentials] == ["env-key"]
 
 
+@pytest.mark.usefixtures("staged_repo")
 def test_environment_key_overrides_stored_key(captured_credentials, monkeypatch) -> None:
     runner.invoke(app, ["auth", "set", "gemini"], input="stored-key\n")
     monkeypatch.setenv("DIFFSAGE_API_KEY", "env-key")
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, AI_COMMAND)
 
     assert result.exit_code == 0, result.output
     assert captured_credentials[0].api_key == "env-key"
 
 
+@pytest.mark.usefixtures("staged_repo")
 def test_empty_environment_key_is_reported(monkeypatch) -> None:
     runner.invoke(app, ["auth", "set", "gemini"], input="stored-key\n")
     monkeypatch.setenv("DIFFSAGE_API_KEY", "")
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, AI_COMMAND)
 
     assert result.exit_code == ExitCode.CREDENTIALS
     assert "✗ DIFFSAGE_API_KEY is set but empty." in flat(result.output)
 
 
+@pytest.mark.usefixtures("staged_repo")
 def test_missing_key_suggests_auth_set_or_environment_variable() -> None:
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, AI_COMMAND)
 
     assert result.exit_code == ExitCode.CREDENTIALS
     assert "Run 'diffsage auth set gemini', or set DIFFSAGE_API_KEY." in flat(result.output)
@@ -207,45 +226,48 @@ def store_profiles() -> None:
     runner.invoke(app, ["auth", "set", "gemini", "--name", "paid"], input="paid-key\n")
 
 
+@pytest.mark.usefixtures("staged_repo")
 def test_ai_commands_use_the_default_profile_unless_configured(captured_credentials) -> None:
     store_profiles()
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, AI_COMMAND)
 
     assert result.exit_code == 0, result.output
     assert captured_credentials[0].api_key == "default-key"
 
 
-@pytest.mark.usefixtures("git_repo")
+@pytest.mark.usefixtures("staged_repo")
 def test_configured_credential_profile_selects_the_stored_key(captured_credentials) -> None:
     """Regression: profiles could be stored with --name but were never used."""
 
     store_profiles()
     runner.invoke(app, ["config", "set", "credential_profile", "Paid", "--local"])
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, AI_COMMAND)
 
     assert result.exit_code == 0, result.output
     assert captured_credentials[0].api_key == "paid-key"
 
 
+@pytest.mark.usefixtures("staged_repo")
 def test_environment_variable_selects_a_profile_for_one_run(
     captured_credentials, monkeypatch
 ) -> None:
     store_profiles()
     monkeypatch.setenv("DIFFSAGE_CREDENTIAL_PROFILE", "paid")
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, AI_COMMAND)
 
     assert result.exit_code == 0, result.output
     assert captured_credentials[0].api_key == "paid-key"
 
 
+@pytest.mark.usefixtures("staged_repo")
 def test_missing_profile_explains_how_to_create_it(monkeypatch) -> None:
     store_profiles()
     monkeypatch.setenv("DIFFSAGE_CREDENTIAL_PROFILE", "work")
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, AI_COMMAND)
 
     assert result.exit_code == ExitCode.CREDENTIALS
     assert (
@@ -262,7 +284,8 @@ def test_config_list_shows_the_credential_profile() -> None:
     assert "default" in result.output
 
 
-@pytest.mark.parametrize("command", [["auth", "list"], ["auth", "get", "gemini"], ["ask", "hi"]])
+@pytest.mark.parametrize("command", [["auth", "list"], ["auth", "get", "gemini"], AI_COMMAND])
+@pytest.mark.usefixtures("staged_repo")
 def test_malformed_credentials_file_is_reported_by_every_command(isolated_env, command) -> None:
     isolated_env.config_dir.mkdir(parents=True, exist_ok=True)
     (isolated_env.config_dir / "credentials.toml").write_text('[credentials]\ngemini = "my-key"\n')

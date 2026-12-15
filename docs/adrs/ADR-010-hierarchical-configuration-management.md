@@ -136,7 +136,7 @@ This preserves compatibility with existing workflows while enabling modern deplo
 # Command Line Configuration
 
 Command-line options override all other configuration sources for a single invocation.
-They are available on `commit`, `pr` and `ask`, and on `config list` / `config get` to
+They are available on `commit` and `pr`, and on `config list` / `config get` to
 preview what a run with them would use:
 
 ```bash

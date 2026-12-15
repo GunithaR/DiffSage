@@ -233,7 +233,7 @@ diffsage config unset provider
 
 Settings are resolved in layers, each overriding the ones before it: built-in defaults,
 your global config file, the repository's `.diffsage.toml`, `DIFFSAGE_*` environment
-variables, and finally command-line flags for a single run. `commit`, `pr` and `ask`
+variables, and finally command-line flags for a single run. `commit` and `pr`
 accept `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries`; they are
 never saved. Add the same flags to `config list` or `config get` to preview what a run
 would use:
@@ -314,12 +314,6 @@ View the current configuration:
 
 ```bash
 diffsage config list
-```
-
-Ask the configured AI provider a question:
-
-```bash
-diffsage ask "Explain the current staged changes"
 ```
 
 Generate a commit message:
@@ -417,7 +411,6 @@ diffsage auth unset gemini
 | `diffsage auth get` | Display a credential with the API key masked |
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
-| `diffsage ask` | Ask the configured AI provider a question |
 
 ---
 

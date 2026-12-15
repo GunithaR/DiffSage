@@ -84,13 +84,8 @@ def test_profile_flag_picks_the_stored_profile(git_repo, provider) -> None:
 
 
 @pytest.mark.usefixtures("stored_keys")
-def test_ask_and_pr_take_the_flags_too(git_repo, git_remote, provider, fake_gh) -> None:  # noqa: ARG001
+def test_pr_takes_the_flags_too(git_repo, git_remote, provider, fake_gh) -> None:  # noqa: ARG001
     fake, used = provider
-    fake.queue("An answer.")
-
-    runner.invoke(app, ["ask", "hi", "--model", "ask-model"])
-
-    assert fake.requests[-1].model == "ask-model"
 
     run_git(["switch", "-c", "feature/x"], git_repo)
     stage_file(git_repo)
