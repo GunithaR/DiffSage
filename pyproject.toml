@@ -76,6 +76,20 @@ package-dir = { "" = "src" }
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# Coverage counts lines and branches (both sides of every if). CI fails below
+# fail_under; README's coverage badge shows the same number (a test keeps them equal).
+# Each operating system skips a little code meant for the others, so the threshold
+# stays a few points under the full-suite figure (97.9% when this was set).
+# Run it as CI does: pytest --cov=diffsage --cov-branch
+[tool.coverage.run]
+source = ["diffsage"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

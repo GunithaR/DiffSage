@@ -107,5 +107,9 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -e ".[dev]"
 
+      # Fails the job if coverage drops below fail_under in pyproject.toml.
+      # --cov=diffsage and --cov-branch are given here, not only in pyproject.toml,
+      # because subprocesses started by tests (diffsage itself, the fake gh) only get
+      # coverage settings passed on the command line.
       - name: Run tests with coverage
-        run: pytest --cov=diffsage --cov-report=term-missing
+        run: pytest --cov=diffsage --cov-branch --cov-report=term-missing

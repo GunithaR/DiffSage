@@ -1,5 +1,8 @@
 # DiffSage
 
+[![CI](https://github.com/GunithaR/Diffsage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GunithaR/Diffsage/actions/workflows/ci.yml)
+[![Coverage at least 95%](https://img.shields.io/badge/coverage-%E2%89%A595%25-brightgreen)](pyproject.toml)
+
 > **An AI-aware Git workflow toolkit for developers, automation, and AI agents.**
 
 DiffSage is a modern command-line toolkit that enhances Git workflows with AI while keeping **Git as the single source of truth**. Rather than replacing Git or competing with AI coding assistants, DiffSage provides a reliable, structured interface that helps developers and automation execute Git workflows consistently.
@@ -178,6 +181,13 @@ Install the project:
 
 ```bash
 python -m pip install -e ".[dev]"
+```
+
+Run the tests with coverage, as CI does. The run fails if coverage drops below the
+threshold set in `pyproject.toml` (`fail_under`):
+
+```bash
+pytest --cov=diffsage --cov-branch
 ```
 
 ---
