@@ -224,44 +224,65 @@ python scripts/release_notes.py v1.7.0 --notes release-notes.md
 
 # Configuration
 
-DiffSage supports layered configuration through global and repository-local TOML files.
+DiffSage works with no configuration at all: every setting has a default. Change a
+setting in one of these places; each one overrides those above it:
 
-Application configuration controls how DiffSage behaves and can be managed through global, repository-local, and environment-based configuration.
+1. **Built-in defaults.**
+2. **Your global config file**, for every repository:
+   `~/Library/Application Support/DiffSage/config.toml` on macOS,
+   `~/.config/DiffSage/config.toml` on Linux, and
+   `%LOCALAPPDATA%\DiffSage\DiffSage\config.toml` on Windows.
+   `diffsage config list --global` shows its location.
+3. **The repository's `.diffsage.toml`**, at the root of the repository, so a team can
+   share settings by committing it.
+4. **`DIFFSAGE_*` environment variables**, for one shell or one CI job.
+5. **Command-line flags** on `commit` and `pr`, for one run. They are never saved.
 
-Provider credentials are managed separately from application configuration and are not part of the Settings configuration model.
+`diffsage config list` shows the resolved values and which of these places were used;
+add the same flags to preview a run, for example `diffsage config list --model gemini-2.5-pro`.
 
-```env
-DIFFSAGE_PROVIDER=gemini
-DIFFSAGE_AI_MODEL=<provider-supported-model>
-DIFFSAGE_LOG_LEVEL=INFO
-DIFFSAGE_TIMEOUT=60
-DIFFSAGE_MAX_RETRIES=3
-DIFFSAGE_MAX_OUTPUT_TOKENS=1000
-DIFFSAGE_MAX_DIFF_CHARACTERS=100000
+| Setting | Config file | Environment variable | Flag | Default | Allowed |
+|---------|-------------|----------------------|------|---------|---------|
+| `provider` | `[ai] provider` | `DIFFSAGE_PROVIDER` | `--provider` | `gemini` | `gemini` |
+| `model` | `[ai] model` | `DIFFSAGE_AI_MODEL` | `--model` | `gemini-3.5-flash-lite` | any model the provider offers |
+| `credential_profile` | `[ai] credential_profile` | `DIFFSAGE_CREDENTIAL_PROFILE` | `--profile` | `default` | a profile stored with `auth set --name` |
+| `max_output_tokens` | `[ai] max_output_tokens` | `DIFFSAGE_MAX_OUTPUT_TOKENS` | | `1000` | 1–65536 |
+| `max_diff_characters` | `[ai] max_diff_characters` | `DIFFSAGE_MAX_DIFF_CHARACTERS` | | `100000` | 1000–1000000 |
+| `timeout` | `[network] timeout` | `DIFFSAGE_TIMEOUT` | `--timeout` | `30` (seconds) | 1–600 |
+| `max_retries` | `[network] max_retries` | `DIFFSAGE_MAX_RETRIES` | `--max-retries` | `3` | 0–10 |
+| `log_level` | `[logging] level` | `DIFFSAGE_LOG_LEVEL` | | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+
+A config file uses the sections from the table. A misspelled section or key is reported
+as an error rather than ignored:
+
+```toml
+# .diffsage.toml
+[ai]
+model = "gemini-2.5-pro"
+max_diff_characters = 300000
+
+[network]
+timeout = 90
 ```
 
-The configured model must be supported by the selected AI provider.
-
-Configuration can also be managed directly from the CLI:
+Change files from the command line with `config set` (repository file with `--local`,
+global file with `--global`), and remove a value with `config unset`:
 
 ```bash
-diffsage config list
-diffsage config get provider
-diffsage config set provider gemini
-diffsage config unset provider
+diffsage config get model
+diffsage config set timeout 90 --local
+diffsage config unset timeout --local
 ```
 
-Settings are resolved in layers, each overriding the ones before it: built-in defaults,
-your global config file, the repository's `.diffsage.toml`, `DIFFSAGE_*` environment
-variables, and finally command-line flags for a single run. `commit` and `pr`
-accept `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries`; they are
-never saved. Add the same flags to `config list` or `config get` to preview what a run
-would use:
+## API Keys
 
-```bash
-diffsage commit --model gemini-2.5-pro --timeout 90
-diffsage config list --model gemini-2.5-pro
-```
+API keys are not settings: they are never read from `config.toml` or `.diffsage.toml`, so
+a committed config file cannot leak one. DiffSage uses, in this order:
+
+1. **`DIFFSAGE_API_KEY`**, if set. Use this in CI, from the CI system's secrets.
+2. **The stored key** for the provider and `credential_profile`, saved with
+   `diffsage auth set gemini` (or `--name work` for another profile) in a file readable
+   only by you.
 
 `max_output_tokens` (default `1000`, allowed 1–65536) caps how long an AI reply may be.
 If a reply is cut off, DiffSage stops with an error instead of using a half-written
@@ -432,6 +453,20 @@ diffsage auth unset gemini
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
 
+`commit` and `pr` take the same options:
+
+| Option | What it does |
+|--------|--------------|
+| `--yes`, `-y` | Accept the result without asking: commit, or create the pull request |
+| `--dry-run` | Show the result, change nothing, and do not ask |
+| `--json` | Print the result as one JSON document on stdout ([docs/automation.md](docs/automation.md)) |
+| `--verbose`, `-v` | Show on stderr what DiffSage decided and how long each step took |
+| `--provider`, `--model`, `--profile`, `--timeout`, `--max-retries` | Override a setting for this run only (see [Configuration](#configuration)) |
+| `--check FILE` | `commit` only: check a commit message without the AI (see [Checking Commit Messages](#checking-commit-messages)) |
+
+`diffsage --version` (or `-v`, `-V`) prints the version; `diffsage <command> --help` lists
+every option.
+
 ---
 
 ## Pull Request Workflow
@@ -528,6 +563,45 @@ In CI, check the latest commit through standard input:
 ```bash
 git log -1 --format=%B | diffsage commit --check -
 ```
+
+---
+
+# Using DiffSage in Scripts and CI
+
+Where nobody can answer a question (CI, git hooks, scripts with piped input), `commit`
+and `pr` stop at once with exit code 2 unless they are told what to do:
+
+- `--yes` accepts the result, `--dry-run` only shows it.
+- `--json` prints one JSON document on stdout for the script to read; messages for people
+  go to stderr. It needs `--yes` or `--dry-run`.
+- The exit code says what went wrong (see [Exit Codes](#exit-codes)), so a script can
+  react without reading messages.
+- Give the API key as `DIFFSAGE_API_KEY` from the CI system's secrets, and any setting as
+  a `DIFFSAGE_*` variable (see [Configuration](#configuration)).
+
+For example, in GitHub Actions, check that every commit of a pull request follows
+Conventional Commits. This needs no API key:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- run: pipx install diffsage
+- name: Check commit messages
+  run: |
+    for commit in $(git rev-list --no-merges "origin/$GITHUB_BASE_REF..HEAD"); do
+      git log -1 --format=%B "$commit" | diffsage commit --check -
+    done
+```
+
+And from a script, generate a commit message without committing, and read it:
+
+```bash
+DIFFSAGE_API_KEY="$GEMINI_KEY" diffsage commit --dry-run --json
+```
+
+`diffsage doctor --json` checks the whole setup (Git, configuration, API key, GitHub CLI)
+and exits with the code of the first failed check, so it works as a first CI step.
 
 ---
 
