@@ -2,6 +2,36 @@
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- The `ask` command was removed. It sent any question to the AI, which made DiffSage a chat tool, and chat is out of scope for a Git workflow tool (ADR-009). `diffsage ask` now fails with "No such command 'ask'" (exit code 2); `commit` and `pr` are unchanged.
+
+### Added
+
+- `--verbose` (`-v`) for `diffsage commit` and `diffsage pr` shows on stderr what DiffSage decided and how long each step took: where the settings came from, which API key profile was used, the diff size and how many secrets were redacted, the AI request size, each attempt with its time and tokens, and for `pr` the base branch and the Git and GitHub checks. It never shows the diff, the prompt, the AI's reply or a key, and it leaves stdout unchanged, so it works with `--json`. `diffsage -v` is still the version.
+- Python 3.13, 3.14 and 3.15 are supported. Before, `pipx install diffsage` refused any Python newer than 3.12.
+
+### Changed
+
+- The log file is rotated at about 1 MB, keeping three older files, instead of growing forever. With `log_level` set to `DEBUG`, it also keeps the `--verbose` details.
+- `httpx` and `PyYAML` are no longer installed as DiffSage's own dependencies; DiffSage never used them directly (`google-genai` still brings in `httpx` for itself).
+
+### Fixed
+
+- On Windows, the log file was written in the system's ANSI code page instead of UTF-8.
+- A problem writing the log file (for example, Windows rotating it while another DiffSage run holds it) no longer prints a logging traceback in the middle of a command.
+
+### Development
+
+- A changelog-only, ADR-only or other docs-only change no longer runs CI, and a new push to a pull request cancels its outdated run. `README.md` and `docs/automation.md` still run CI, because tests read them.
+- CI tests Python 3.12 to 3.15 on Linux, and 3.12 and 3.15 on macOS and Windows.
+- CI fails when branch coverage drops below 95% (97.9% now); the README shows CI and coverage badges, and a test keeps the coverage badge equal to the enforced threshold.
+- Pushing a version tag now also creates the GitHub Release, with notes from `docs/releases/<tag>.md` or the version's changelog section (Overview, its sections, Compatibility). The release stops before PyPI when the changelog has no section for the version, and every pull request checks that the current version has one.
+- Commands get their objects from one composition root (`commands/wiring.py`) instead of building them each time; their unit tests replace one function instead of patching up to 13 classes.
+- mypy checks every module: the exemption list for the `auth` and `config` views is gone, and `scripts/` is checked too.
+- Package metadata uses an SPDX license expression (`license = "MIT"`), which setuptools will require from February 2027.
+- Removed empty modules (`logging/formatter.py`, `storage/base.py`, the `prompts` package) and commented-out logging code.
+
 
 ## [1.6.0] - 2026-12-14
 
@@ -24,7 +54,7 @@ everything DiffSage needs, all documented as a stable contract.
 - `diffsage commit --check <file>` (or `-` for standard input) checks a commit message against Conventional Commits without calling the AI, so it needs no API key. It reads the message the way Git will commit it, accepts merge, revert, fixup and squash messages as written, and exits with code 9 when the message breaks the rules. It is made for the `commit-msg` git hook and CI.
 - Per-run configuration flags `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries` on `commit`, `pr` and `ask`, the top layer above `DIFFSAGE_*` variables. They are never saved. Add them to `config list` or `config get` to preview a run; `config list` shows them under Sources as "command line".
 - `diffsage doctor` checks that Git is installed, that you are inside a repository, that the configuration is valid, that an API key is available, that the credentials file is readable only by you, and that the GitHub CLI is installed and logged in.
-- `-V` as a version flag, alongsgide `-v` and `--version`.
+- `-V` as a version flag, alongside `-v` and `--version`.
 - `docs/automation.md`: the `--json` output of every command and the exit codes, documented as a stable contract for hooks, scripts and CI.
 
 ### Changed
