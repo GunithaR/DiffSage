@@ -153,8 +153,8 @@ diffsage doctor
 Clone the repository:
 
 ```bash
-git clone <repository-url>
-cd DiffSage
+git clone https://github.com/GunithaR/Diffsage.git
+cd Diffsage
 ```
 
 Create a virtual environment:
@@ -202,10 +202,11 @@ Released package versions can be installed directly with:
 pipx install diffsage
 ```
 
-A specific version can be installed with:
+A specific version can be installed with (versions are listed on
+[PyPI](https://pypi.org/project/diffsage/#history)):
 
 ```bash
-pipx install diffsage==1.6.0
+pipx install diffsage==<version>
 ```
 
 Release builds, PyPI publishing and the GitHub Release are automated through GitHub
@@ -437,39 +438,40 @@ diffsage auth unset gemini
 
 The `diffsage pr` command analyzes the current Git branch against a resolved base branch and generates a structured pull request draft.
 
-The workflow is interactive:
+The workflow is interactive. Every check runs before the AI is called, so a problem
+is reported in seconds and costs no tokens:
 
 ```text
-Analyze Git repository
+Fetch origin (once)
         │
         ▼
 Resolve base branch
         │
         ▼
-Generate PR draft
+Check your branch is on origin, at the same commit
+        │
+        ▼
+Check GitHub CLI: installed, logged in, no open PR for this branch
         │
         ▼
 Display base/head branches
         │
         ▼
-Review PR draft
+Generate PR draft
         │
- ┌──────┼──────────────┐
- ▼      ▼              ▼
-Edit  Regenerate      Cancel
- │      │
- └──────┴───────┐
-                ▼
-             Accept
-                │
-                ▼
-        Validate GitHub access
-                │
-                ▼
-        Create GitHub pull request
-                │
-                ▼
-        Display pull request URL
+        ▼
+Review PR draft ◄─────────────┐
+        │                     │
+ ┌──────┼───────┬─────────┐   │
+ ▼      ▼       ▼         ▼   │
+Accept Edit  Regenerate Cancel│
+ │      │       │             │
+ │      └───────┴─────────────┘
+ ▼
+Create GitHub pull request
+        │
+        ▼
+Display pull request URL
 ```
 
 Your branch is compared with the base branch as it is on origin (DiffSage fetches it
@@ -690,14 +692,15 @@ Additional project documentation is available within the repository.
 
 The long-term roadmap focuses on strengthening Git workflows rather than expanding into unrelated developer tooling.
 
+Already shipped: commit message generation, pull request generation, and
+machine-readable output for automation (`--json`, exit codes, `commit --check`).
+
 Planned capabilities include:
 
-- Pull request generation
 - Branch naming assistance
 - Merge assistance
 - Repository summaries
 - Git workflow automation
-- Machine-readable output for automation
 - Additional AI provider integrations
 
 Every planned feature must satisfy the project's mission:
