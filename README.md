@@ -208,7 +208,16 @@ A specific version can be installed with:
 pipx install diffsage==1.6.0
 ```
 
-Release builds and PyPI publishing are automated through GitHub Actions.
+Release builds, PyPI publishing and the GitHub Release are automated through GitHub
+Actions. Pushing a tag such as `v1.7.0` checks that it matches the version in
+`pyproject.toml` and that `docs/changelog.md` has a `## [1.7.0]` section, then tests,
+builds and publishes. The GitHub Release notes come from that section (Overview, the
+changelog's sections, Compatibility), or from `docs/releases/v1.7.0.md` if it exists,
+whose first line `# <title>` is the release title. Preview them with:
+
+```bash
+python scripts/release_notes.py v1.7.0 --notes release-notes.md
+```
 
 ---
 
