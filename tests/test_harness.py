@@ -140,12 +140,15 @@ def test_creating_a_real_gemini_client_fails_the_test() -> None:
 
 
 @pytest.mark.usefixtures("credential")
-def test_a_real_gemini_client_cannot_hide_behind_the_cli_error_handler() -> None:
+def test_a_real_gemini_client_cannot_hide_behind_the_cli_error_handler(git_repo) -> None:
     """The guard must not be reported as "unexpected error" and pass a test that
     expects the command to fail."""
 
+    (git_repo / "greeting.py").write_text("print('hello')\n")
+    subprocess.run(["git", "add", "greeting.py"], cwd=git_repo, check=True)
+
     with pytest.raises(RealServiceAccessError):
-        CliRunner().invoke(app, ["ask", "hello"], catch_exceptions=True)
+        CliRunner().invoke(app, ["commit", "--dry-run"], catch_exceptions=True)
 
 
 @pytest.mark.parametrize(

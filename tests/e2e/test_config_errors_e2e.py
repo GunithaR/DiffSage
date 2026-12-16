@@ -23,11 +23,11 @@ def broken_global_config(isolated_env):
     return path
 
 
-@pytest.mark.usefixtures("broken_global_config")
+@pytest.mark.usefixtures("broken_global_config", "git_repo")
 def test_invalid_value_is_reported_without_traceback() -> None:
     """Regression: a wrong-typed value crashed every command with a pydantic traceback."""
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, ["commit", "--dry-run"])
 
     assert result.exit_code == ExitCode.CONFIGURATION
     assert "✗ Invalid configuration in" in flat(result.output)
@@ -36,12 +36,13 @@ def test_invalid_value_is_reported_without_traceback() -> None:
     assert "ValidationError" not in result.output
 
 
+@pytest.mark.usefixtures("git_repo")
 def test_invalid_toml_is_reported_with_position(broken_global_config) -> None:
     """Regression: a TOML syntax error escaped the startup callback as a traceback."""
 
     broken_global_config.write_text("[network\ntimeout = 5\n")
 
-    result = runner.invoke(app, ["ask", "hello"])
+    result = runner.invoke(app, ["commit", "--dry-run"])
 
     assert result.exit_code == ExitCode.CONFIGURATION
     assert "✗ Invalid TOML syntax in" in flat(result.output)

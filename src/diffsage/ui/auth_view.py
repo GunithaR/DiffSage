@@ -12,7 +12,7 @@ class AuthView(BaseView):
         self._console.print(f"[bold green]✓ {message}[bold green]")
 
     def show_credential(self, credential: Credential) -> None:
-        table = Table(show_header=False, box=False, expand=False)
+        table = Table(show_header=False, box=None, expand=False)
 
         table.add_row("Provider", credential.provider)
         table.add_row("Profile", credential.name)
@@ -27,7 +27,7 @@ class AuthView(BaseView):
         )
 
     def show_credentials(self, credentials: list[Credential]) -> None:
-        table = Table(show_header=False, box=False, expand=False)
+        table = Table(show_header=False, box=None, expand=False)
 
         for credential in credentials:
             table.add_row(

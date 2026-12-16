@@ -4,7 +4,6 @@ from importlib.metadata import version
 
 import typer
 
-from diffsage.commands.ask import ask
 from diffsage.commands.auth import app as auth_app
 from diffsage.commands.commit import commit
 from diffsage.commands.config import app as config_app
@@ -64,7 +63,7 @@ def main(
         settings = load_settings()
     except ConfigError:
         # Start the log file at the default level so the command's error is written there.
-        # The error itself is reported by the command: commit, pr and ask load the
+        # The error itself is reported by the command: commit and pr load the
         # configuration again inside their own error handling, which honours --json;
         # config and doctor are built to work with a broken configuration, and auth does
         # not use it.
@@ -81,7 +80,6 @@ def main(
 
 
 app.command()(doctor)
-app.command()(ask)
 app.command()(commit)
 app.command()(pr)
 

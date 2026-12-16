@@ -9,6 +9,12 @@ from typer.testing import CliRunner
 
 from diffsage.cli import app
 from diffsage.commands.error_handler import UNEXPECTED_ERROR_MESSAGE
+from diffsage.exceptions import (
+    InvalidRequestError,
+    ProviderError,
+    RateLimitError,
+    ResponseTruncatedError,
+)
 from diffsage.exit_codes import ExitCode
 from tests.helpers import install_failing_pre_commit_hook, run_git
 
@@ -503,3 +509,50 @@ def test_commit_rejects_yes_with_dry_run(git_repo, fake_provider) -> None:
     assert "--yes and --dry-run cannot be used together." in flat(result.output)
     assert fake_provider.requests == []
     assert commit_count(git_repo) == 1
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        # Not retried: the wait asked for is longer than DiffSage is willing to wait.
+        RateLimitError("Gemini API rate limit exceeded.", retry_after=3600),
+        ProviderError("Gemini API request failed: 500 INTERNAL."),
+        InvalidRequestError("Gemini rejected the request: The input token count is too large."),
+        ResponseTruncatedError("Gemini's reply was cut off at the output limit of 1000 tokens."),
+    ],
+)
+def test_commit_reports_provider_errors_instead_of_unexpected_error(
+    git_repo, fake_provider, error
+) -> None:
+    """Regression: before the shared handler, AI errors were reported as unexpected errors."""
+
+    stage_file(git_repo, "greeting.py", "print('hello')\n")
+    fake_provider.queue(error)
+
+    result = runner.invoke(app, ["commit", "--dry-run"])
+
+    assert result.exit_code == ExitCode.AI_PROVIDER
+    assert f"✗ {error}" in flat(result.output)
+    assert UNEXPECTED_ERROR_MESSAGE not in result.output
+
+
+def test_commit_recovers_from_a_rate_limit_by_retrying(git_repo, fake_provider) -> None:
+    stage_file(git_repo, "greeting.py", "print('hello')\n")
+    fake_provider.queue(RateLimitError("Gemini API rate limit exceeded."), "feat: add greeting")
+
+    result = runner.invoke(app, ["commit", "--dry-run"])
+
+    assert result.exit_code == 0, result.output
+    assert "add greeting" in result.output
+    assert len(fake_provider.prompts) == 2
+    assert fake_provider.prompts[0] == fake_provider.prompts[1]
+
+
+def test_truncated_reply_says_how_to_raise_the_limit(git_repo, fake_provider) -> None:
+    stage_file(git_repo, "greeting.py", "print('hello')\n")
+    fake_provider.queue(ResponseTruncatedError("The reply was cut off at 1000 tokens."))
+
+    result = runner.invoke(app, ["commit", "--dry-run"])
+
+    assert result.exit_code == ExitCode.AI_PROVIDER
+    assert "diffsage config set max_output_tokens <tokens>" in flat(result.output)

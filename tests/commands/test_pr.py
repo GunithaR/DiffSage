@@ -1,10 +1,15 @@
-from unittest.mock import patch
+"""Unit tests for the `diffsage pr` command's checks and choices, with its workflow replaced.
+
+The command gets its objects from one place, commands.wiring.pull_request_workflow, so
+the tests replace that function instead of patching each class the command used to build.
+"""
+
+from unittest.mock import MagicMock
 
 import pytest
 from typer.testing import CliRunner
 
 from diffsage.cli import app
-from diffsage.commands.pr import pr
 from diffsage.exceptions import (
     BaseBranchNotFoundError,
     ConfigError,
@@ -25,631 +30,300 @@ from tests.helpers import assert_error_shown
 
 runner = CliRunner()
 
+PR_URL = "https://github.com/example/repo/pull/42"
 
-def create_pull_request_draft() -> PullRequestDraft:
+
+def create_pull_request_draft(title: str = "Add pull request generation") -> PullRequestDraft:
     return PullRequestDraft(
-        title="Add pull request generation",
+        title=title,
         summary="Adds pull request generation.",
         why="Provides structured pull request drafts.",
-        changes=[
-            "Add pull request generation.",
-        ],
-        testing=[
-            "Added unit tests.",
-        ],
+        changes=["Add pull request generation."],
+        testing=["Added unit tests."],
         risks=[],
         reviewer_focus=[],
         breaking_changes=[],
     )
 
 
-def test_pr_generates_and_accepts_draft():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings") as mock_load_settings,
-        patch("diffsage.commands.pr.AIService") as mock_ai_service,
-        patch("diffsage.commands.pr.get_credentials_path") as mock_get_path,
-        patch("diffsage.commands.pr.CredentialsRepository") as mock_repository,
-        patch("diffsage.commands.pr.CredentialService") as mock_credential_service,
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        settings = mock_load_settings.return_value
-        repository = mock_repository.return_value
-        credential_service = mock_credential_service.return_value
-
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-        mock_git_service.return_value.current_branch.return_value = "feature/pr-generation"
-        mock_git_service.return_value.validate_remote_head.return_value = None
-        mock_github_service.return_value.validate.return_value = None
-        mock_github_service.return_value.create_pull_request.return_value = (
-            "https://github.com/example/repo/pull/42"
-        )
-
-        draft = create_pull_request_draft()
-        mock_pr_service.return_value.generate_draft.return_value = draft
-        mock_view.return_value.prompt_action.return_value = "y"
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == 0
-
-        mock_git_service.return_value.resolve_base_branch.assert_called_once_with(None)
-        mock_github_service.return_value.validate.assert_called_once()
-        mock_git_service.return_value.validate_remote_head.assert_called_once_with(
-            "feature/pr-generation"
-        )
-        mock_github_service.return_value.create_pull_request.assert_called_once_with(
-            draft=draft,
-            base_branch="main",
-            head_branch="feature/pr-generation",
-        )
-
-        call = mock_pr_service.return_value.generate_draft.call_args
-
-        assert call.args == ("main",)
-        assert "on_attempt" in call.kwargs
-        assert callable(call.kwargs["on_attempt"])
-
-        mock_view.return_value.show_generated.assert_called_once_with(draft)
-        mock_view.return_value.prompt_action.assert_called_once()
-
-        mock_get_path.assert_called_once()
-        mock_repository.assert_called_once_with(mock_get_path.return_value)
-        mock_credential_service.assert_called_once_with(repository)
-        mock_ai_service.assert_called_once_with(
-            settings,
-            credential_service,
-        )
+@pytest.fixture
+def settings_loader(monkeypatch) -> MagicMock:
+    load = MagicMock()
+    monkeypatch.setattr("diffsage.commands.pr.load_run_settings", load)
+    return load
 
 
-def test_pr_uses_explicit_base_branch():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "develop"
-        mock_git_service.return_value.current_branch.return_value = "feature/pr-generation"
-        mock_github_service.return_value.validate.return_value = None
-        mock_github_service.return_value.create_pull_request.return_value = (
-            "https://github.com/example/repo/pull/42"
-        )
+@pytest.fixture
+def build_workflow(monkeypatch, settings_loader) -> MagicMock:  # noqa: ARG001
+    """The replaced commands.wiring.pull_request_workflow; its return_value is the workflow."""
 
-        draft = create_pull_request_draft()
-        mock_pr_service.return_value.generate_draft.return_value = draft
-        mock_view.return_value.prompt_action.return_value = "y"
-
-        result = runner.invoke(app, ["pr", "develop"])
-
-        assert result.exit_code == 0
-
-        mock_git_service.return_value.resolve_base_branch.assert_called_once_with("develop")
-        mock_github_service.return_value.validate.assert_called_once()
-        mock_github_service.return_value.create_pull_request.assert_called_once_with(
-            draft=draft,
-            base_branch="develop",
-            head_branch="feature/pr-generation",
-        )
-
-        call = mock_pr_service.return_value.generate_draft.call_args
-
-        assert call.args == ("develop",)
-        assert "on_attempt" in call.kwargs
-        assert callable(call.kwargs["on_attempt"])
-
-        mock_view.return_value.show_generated.assert_called_once_with(draft)
+    build = MagicMock()
+    workflow = build.return_value
+    workflow.git_service.resolve_base_branch.return_value = "main"
+    workflow.git_service.current_branch.return_value = "feature/pr-generation"
+    workflow.github_service.create_pull_request.return_value = PR_URL
+    workflow.pull_request_service.generate_draft.return_value = create_pull_request_draft()
+    monkeypatch.setattr("diffsage.commands.pr.pull_request_workflow", build)
+    return build
 
 
-def test_pr_edits_draft():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.EditorService") as mock_editor,
-        patch("diffsage.commands.pr.PullRequestParser") as mock_parser,
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-        mock_github_service.return_value.create_pull_request.return_value = (
-            "https://github.com/example/repo/pull/42"
-        )
+@pytest.fixture
+def workflow(build_workflow) -> MagicMock:
+    return build_workflow.return_value
 
-        original_draft = create_pull_request_draft()
 
-        edited_draft = PullRequestDraft(
-            title="Improve pull request generation",
-            summary="Improves generated pull request drafts.",
-            why="Makes PR generation more useful.",
-            changes=["Improve PR generation."],
-            testing=["Run unit tests."],
-            risks=[],
-            reviewer_focus=[],
-            breaking_changes=[],
-        )
+@pytest.fixture
+def view(monkeypatch) -> MagicMock:
+    view = MagicMock()
+    monkeypatch.setattr("diffsage.commands.pr.PullRequestView", MagicMock(return_value=view))
+    return view
 
-        mock_pr_service.return_value.generate_draft.return_value = original_draft
 
-        edited_json = '{"title": "Improve pull request generation"}'
+def generate_calls(workflow: MagicMock) -> list:
+    return workflow.pull_request_service.generate_draft.call_args_list
 
-        mock_editor.return_value.edit.return_value = edited_json
-        mock_parser.return_value.parse.return_value = edited_draft
 
-        mock_view.return_value.prompt_action.side_effect = ["e", "y"]
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == 0
-
-        mock_editor.return_value.edit.assert_called_once()
-        mock_parser.return_value.parse.assert_called_once_with(edited_json)
-
-        assert mock_view.return_value.show_generated.call_count == 2
-
-        call = mock_pr_service.return_value.generate_draft.call_args
-
-        assert call.args == ("main",)
-        assert "on_attempt" in call.kwargs
+def assert_generated_against(workflow: MagicMock, base: str) -> None:
+    for call in generate_calls(workflow):
+        assert call.args == (base,)
         assert callable(call.kwargs["on_attempt"])
 
 
-def test_pr_regenerates_draft():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-        mock_git_service.return_value.current_branch.return_value = "feature/pr-generation"
-        mock_git_service.return_value.validate_remote_head.return_value = None
-        mock_github_service.return_value.validate.return_value = None
-        mock_github_service.return_value.create_pull_request.return_value = (
-            "https://github.com/example/repo/pull/42"
-        )
-
-        first_draft = create_pull_request_draft()
-
-        second_draft = PullRequestDraft(
-            title="Improve PR generation",
-            summary="Improves PR generation.",
-            why="Improves generated drafts.",
-            changes=["Improve generation."],
-            testing=["Run tests."],
-            risks=[],
-            reviewer_focus=[],
-            breaking_changes=[],
-        )
-
-        mock_pr_service.return_value.generate_draft.side_effect = [
-            first_draft,
-            second_draft,
-        ]
-
-        mock_view.return_value.prompt_action.side_effect = ["r", "y"]
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == 0
-
-        assert mock_pr_service.return_value.generate_draft.call_count == 2
-
-        for call in mock_pr_service.return_value.generate_draft.call_args_list:
-            assert call.args == ("main",)
-            assert "on_attempt" in call.kwargs
-            assert callable(call.kwargs["on_attempt"])
-
-        assert mock_view.return_value.show_generated.call_count == 2
-
-
-def test_pr_cancels_draft():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService"),
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-
-        draft = create_pull_request_draft()
-        mock_pr_service.return_value.generate_draft.return_value = draft
-        mock_view.return_value.prompt_action.return_value = "n"
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == 0
-
-        call = mock_pr_service.return_value.generate_draft.call_args
-
-        assert call.args == ("main",)
-        assert "on_attempt" in call.kwargs
-        assert callable(call.kwargs["on_attempt"])
-
-        mock_view.return_value.show_cancelled.assert_called_once()
-
-
-def test_pr_reprompts_after_invalid_choice():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-        mock_github_service.return_value.create_pull_request.return_value = (
-            "https://github.com/example/repo/pull/42"
-        )
-
-        draft = create_pull_request_draft()
-        mock_pr_service.return_value.generate_draft.return_value = draft
-        mock_view.return_value.prompt_action.side_effect = ["x", "y"]
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == 0
-
-        assert mock_view.return_value.prompt_action.call_count == 2
-        mock_view.return_value.show_invalid_option.assert_called_once()
-
-        call = mock_pr_service.return_value.generate_draft.call_args
-
-        assert call.args == ("main",)
-        assert "on_attempt" in call.kwargs
-        assert callable(call.kwargs["on_attempt"])
-
-
-def test_pr_exits_when_not_in_git_repository(capsys):
-    with (
-        patch("diffsage.commands.pr.GitClient") as mock_git,
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_git.side_effect = NotGitRepositoryError("Not a Git repository.")
-
-        with pytest.raises(SystemExit):
-            pr()
-
-        assert_error_shown(capsys, "Not a Git repository.")
-
-
-def test_pr_exits_when_head_is_detached(capsys):
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_git_service.return_value.resolve_base_branch.side_effect = DetachedHeadError(
-            "Cannot generate a pull request from detached HEAD."
-        )
-
-        with pytest.raises(SystemExit):
-            pr()
-
-        assert_error_shown(capsys, "Cannot generate a pull request from detached HEAD.")
-
-
-def test_pr_exits_when_base_branch_cannot_be_resolved(capsys):
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_git_service.return_value.resolve_base_branch.side_effect = BaseBranchNotFoundError(
-            "Could not determine a base branch."
-        )
-
-        with pytest.raises(SystemExit):
-            pr()
-
-        assert_error_shown(capsys, "Could not determine a base branch.")
-
-
-def test_pr_exits_when_base_branch_is_current_branch(capsys):
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_git_service.return_value.resolve_base_branch.side_effect = SameBranchError(
-            "Current branch and base branch are the same."
-        )
-
-        with pytest.raises(SystemExit):
-            pr()
-
-        assert_error_shown(capsys, "Current branch and base branch are the same.")
-
-
-def test_pr_exits_when_credential_is_missing(capsys):
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.AIService") as mock_ai_service,
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_ai_service.side_effect = CredentialNotFoundError("Credential not found.")
-
-        with pytest.raises(SystemExit):
-            pr()
-
-        assert_error_shown(capsys)
-
-
-def test_pr_exits_on_provider_error(capsys):
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.AIService") as mock_ai_service,
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_ai_service.side_effect = ProviderError("Provider unavailable.")
-
-        with pytest.raises(SystemExit):
-            pr()
-
-        assert_error_shown(capsys, "Provider unavailable.")
-
-
-def test_pr_exits_on_configuration_error(capsys):
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.load_settings") as mock_load_settings,
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_load_settings.side_effect = ConfigError("Invalid configuration.")
-
-        with pytest.raises(SystemExit):
-            pr()
-
-        assert_error_shown(capsys, "Invalid configuration.")
-
-
-def test_pr_handles_invalid_edited_draft():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService"),
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.EditorService") as mock_editor,
-        patch("diffsage.commands.pr.PullRequestParser") as mock_parser,
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-
-        draft = create_pull_request_draft()
-
-        mock_pr_service.return_value.generate_draft.return_value = draft
-        mock_view.return_value.prompt_action.side_effect = ["e", "n"]
-
-        mock_editor.return_value.edit.return_value = "invalid json"
-
-        mock_parser.return_value.parse.side_effect = InvalidPullRequestDraftError(
-            "Invalid pull request draft."
-        )
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == 0
-
-        mock_parser.return_value.parse.assert_called_once_with("invalid json")
-        mock_view.return_value.show_error.assert_called_once_with("Invalid pull request draft.")
-        mock_view.return_value.show_cancelled.assert_called_once()
-
-
-def test_pr_handles_unexpected_error(capsys):
-    with (
-        patch("diffsage.commands.pr.GitClient") as mock_git,
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_git.side_effect = RuntimeError("Unexpected failure")
-
-        with pytest.raises(SystemExit):
-            pr()
-
-        assert_error_shown(
-            capsys, "An unexpected error occurred. Please check the log file for more details."
-        )
-
-
-def test_pr_exits_when_github_cli_is_unavailable():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-
-        mock_pr_service.return_value.generate_draft.return_value = create_pull_request_draft()
-
-        mock_view.return_value.prompt_action.return_value = "y"
-
-        mock_github_service.return_value.validate.side_effect = GitHubCLIUnavailableError(
-            "GitHub CLI is not installed. Install GitHub CLI and try again."
-        )
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == ExitCode.GITHUB
-
-        mock_pr_service.return_value.generate_draft.assert_not_called()
-        mock_github_service.return_value.create_pull_request.assert_not_called()
-        assert_error_shown(
-            result.output, "GitHub CLI is not installed. Install GitHub CLI and try again."
-        )
-
-
-def test_pr_exits_when_github_cli_is_not_authenticated():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView") as mock_view,
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-
-        mock_pr_service.return_value.generate_draft.return_value = create_pull_request_draft()
-
-        mock_view.return_value.prompt_action.return_value = "y"
-
-        mock_github_service.return_value.validate.side_effect = GitHubAuthenticationError(
-            "GitHub CLI is not authenticated. Run 'gh auth login' and try again."
-        )
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == ExitCode.CREDENTIALS
-
-        mock_pr_service.return_value.generate_draft.assert_not_called()
-        mock_github_service.return_value.create_pull_request.assert_not_called()
-        assert_error_shown(
-            result.output, "GitHub CLI is not authenticated. Run 'gh auth login' and try again."
-        )
-
-
-def test_pr_exits_when_remote_branch_does_not_exist():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-        mock_git_service.return_value.current_branch.return_value = "feature/pr-generation"
-
-        mock_git_service.return_value.validate_remote_head.side_effect = RemoteBranchNotFoundError(
+def test_pr_builds_its_workflow_from_the_run_settings(
+    settings_loader, build_workflow, view
+) -> None:
+    view.prompt_action.return_value = "n"
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == 0, result.output
+    build_workflow.assert_called_once_with(settings_loader.return_value)
+
+
+def test_pr_generates_and_accepts_draft(workflow, view) -> None:
+    view.prompt_action.return_value = "y"
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == 0, result.output
+    workflow.git_service.resolve_base_branch.assert_called_once_with(None)
+    workflow.git_service.validate_remote_head.assert_called_once_with("feature/pr-generation")
+    workflow.github_service.validate.assert_called_once()
+    draft = workflow.pull_request_service.generate_draft.return_value
+    workflow.github_service.create_pull_request.assert_called_once_with(
+        draft=draft,
+        base_branch="main",
+        head_branch="feature/pr-generation",
+    )
+    assert len(generate_calls(workflow)) == 1
+    assert_generated_against(workflow, "main")
+    view.show_generated.assert_called_once_with(draft)
+    view.prompt_action.assert_called_once()
+
+
+def test_pr_uses_explicit_base_branch(workflow, view) -> None:
+    workflow.git_service.resolve_base_branch.return_value = "develop"
+    view.prompt_action.return_value = "y"
+
+    result = runner.invoke(app, ["pr", "develop"])
+
+    assert result.exit_code == 0, result.output
+    workflow.git_service.resolve_base_branch.assert_called_once_with("develop")
+    workflow.github_service.create_pull_request.assert_called_once_with(
+        draft=workflow.pull_request_service.generate_draft.return_value,
+        base_branch="develop",
+        head_branch="feature/pr-generation",
+    )
+    assert_generated_against(workflow, "develop")
+
+
+def test_pr_edits_draft(workflow, view) -> None:
+    edited_json = '{"title": "Improve pull request generation"}'
+    edited_draft = create_pull_request_draft("Improve pull request generation")
+    workflow.editor.edit.return_value = edited_json
+    workflow.parser.parse.return_value = edited_draft
+    view.prompt_action.side_effect = ["e", "y"]
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == 0, result.output
+    workflow.editor.edit.assert_called_once()
+    workflow.parser.parse.assert_called_once_with(edited_json)
+    assert view.show_generated.call_count == 2
+    assert workflow.github_service.create_pull_request.call_args.kwargs["draft"] == edited_draft
+
+
+def test_pr_regenerates_draft(workflow, view) -> None:
+    second_draft = create_pull_request_draft("Improve PR generation")
+    workflow.pull_request_service.generate_draft.side_effect = [
+        create_pull_request_draft(),
+        second_draft,
+    ]
+    view.prompt_action.side_effect = ["r", "y"]
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == 0, result.output
+    assert len(generate_calls(workflow)) == 2
+    assert_generated_against(workflow, "main")
+    assert view.show_generated.call_count == 2
+    assert workflow.github_service.create_pull_request.call_args.kwargs["draft"] == second_draft
+
+
+def test_pr_cancels_draft(workflow, view) -> None:
+    view.prompt_action.return_value = "n"
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == 0, result.output
+    assert_generated_against(workflow, "main")
+    view.show_cancelled.assert_called_once()
+    workflow.github_service.create_pull_request.assert_not_called()
+
+
+def test_pr_reprompts_after_invalid_choice(workflow, view) -> None:
+    view.prompt_action.side_effect = ["x", "y"]
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == 0, result.output
+    assert view.prompt_action.call_count == 2
+    view.show_invalid_option.assert_called_once()
+    workflow.github_service.create_pull_request.assert_called_once()
+
+
+def test_pr_handles_invalid_edited_draft(workflow, view) -> None:
+    workflow.editor.edit.return_value = "invalid json"
+    workflow.parser.parse.side_effect = InvalidPullRequestDraftError("Invalid pull request draft.")
+    view.prompt_action.side_effect = ["e", "n"]
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == 0, result.output
+    workflow.parser.parse.assert_called_once_with("invalid json")
+    view.show_error.assert_called_once_with("Invalid pull request draft.")
+    view.show_cancelled.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("method", "error"),
+    [
+        ("update_from_origin", NotGitRepositoryError("Not a Git repository.")),
+        (
+            "resolve_base_branch",
+            DetachedHeadError("Cannot generate a pull request from detached HEAD."),
+        ),
+        ("resolve_base_branch", BaseBranchNotFoundError("Could not determine a base branch.")),
+        ("resolve_base_branch", SameBranchError("Current branch and base branch are the same.")),
+    ],
+    ids=["not-a-repository", "detached-head", "no-base-branch", "base-is-current-branch"],
+)
+def test_pr_exits_when_the_branch_cannot_be_used(workflow, method, error) -> None:
+    getattr(workflow.git_service, method).side_effect = error
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == ExitCode.GIT
+    assert_error_shown(result.output, error.message)
+    workflow.pull_request_service.generate_draft.assert_not_called()
+
+
+def test_pr_exits_when_credential_is_missing(build_workflow) -> None:
+    build_workflow.side_effect = CredentialNotFoundError("Credential not found.")
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == ExitCode.CREDENTIALS
+    assert_error_shown(result.output)
+
+
+def test_pr_exits_on_provider_error(workflow) -> None:
+    workflow.pull_request_service.generate_draft.side_effect = ProviderError(
+        "Provider unavailable."
+    )
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == ExitCode.AI_PROVIDER
+    assert_error_shown(result.output, "Provider unavailable.")
+    workflow.github_service.create_pull_request.assert_not_called()
+
+
+def test_pr_exits_on_configuration_error(settings_loader, build_workflow) -> None:
+    settings_loader.side_effect = ConfigError("Invalid configuration.")
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == ExitCode.CONFIGURATION
+    assert_error_shown(result.output, "Invalid configuration.")
+    build_workflow.assert_not_called()
+
+
+def test_pr_handles_unexpected_error(build_workflow) -> None:
+    build_workflow.side_effect = RuntimeError("Unexpected failure")
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == ExitCode.ERROR
+    assert_error_shown(
+        result.output,
+        "An unexpected error occurred. Please check the log file for more details.",
+    )
+
+
+@pytest.mark.parametrize(
+    ("error", "exit_code"),
+    [
+        (
+            GitHubCLIUnavailableError(
+                "GitHub CLI is not installed. Install GitHub CLI and try again."
+            ),
+            ExitCode.GITHUB,
+        ),
+        (
+            GitHubAuthenticationError(
+                "GitHub CLI is not authenticated. Run 'gh auth login' and try again."
+            ),
+            ExitCode.CREDENTIALS,
+        ),
+    ],
+    ids=["gh-not-installed", "gh-not-logged-in"],
+)
+def test_pr_stops_before_drafting_when_github_cli_cannot_be_used(
+    workflow, view, error, exit_code
+) -> None:
+    view.prompt_action.return_value = "y"
+    workflow.github_service.validate.side_effect = error
+
+    result = runner.invoke(app, ["pr"])
+
+    assert result.exit_code == exit_code
+    assert_error_shown(result.output, error.message)
+    workflow.pull_request_service.generate_draft.assert_not_called()
+    workflow.github_service.create_pull_request.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        RemoteBranchNotFoundError(
             "Remote branch 'feature/pr-generation' does not exist on origin."
-        )
-
-        result = runner.invoke(app, ["pr"])
-
-        assert result.exit_code == ExitCode.GIT
-
-        mock_git_service.return_value.validate_remote_head.assert_called_once_with(
-            "feature/pr-generation"
-        )
-        mock_pr_service.return_value.generate_draft.assert_not_called()
-        mock_github_service.return_value.validate.assert_not_called()
-        mock_github_service.return_value.create_pull_request.assert_not_called()
-        assert_error_shown(result.output)
-
-
-def test_pr_exits_when_branch_has_unpushed_commits():
-    with (
-        patch("diffsage.commands.pr.GitClient"),
-        patch("diffsage.commands.pr.GitHubClient"),
-        patch("diffsage.commands.pr.GitService") as mock_git_service,
-        patch("diffsage.commands.pr.GitHubService") as mock_github_service,
-        patch("diffsage.commands.pr.PullRequestService") as mock_pr_service,
-        patch("diffsage.commands.pr.load_settings"),
-        patch("diffsage.commands.pr.AIService"),
-        patch("diffsage.commands.pr.get_credentials_path"),
-        patch("diffsage.commands.pr.CredentialsRepository"),
-        patch("diffsage.commands.pr.CredentialService"),
-        patch("diffsage.commands.pr.PullRequestView"),
-    ):
-        mock_git_service.return_value.resolve_base_branch.return_value = "main"
-        mock_git_service.return_value.current_branch.return_value = "feature/pr-generation"
-
-        mock_git_service.return_value.validate_remote_head.side_effect = UnpushedChangesError(
+        ),
+        UnpushedChangesError(
             "Local branch 'feature/pr-generation' contains commits "
             "that have not been pushed to origin."
-        )
+        ),
+    ],
+    ids=["not-on-origin", "unpushed-commits"],
+)
+def test_pr_stops_before_github_when_origin_does_not_match(workflow, error) -> None:
+    workflow.git_service.validate_remote_head.side_effect = error
 
-        result = runner.invoke(app, ["pr"])
+    result = runner.invoke(app, ["pr"])
 
-        assert result.exit_code == ExitCode.GIT
-
-        mock_git_service.return_value.validate_remote_head.assert_called_once_with(
-            "feature/pr-generation"
-        )
-        mock_pr_service.return_value.generate_draft.assert_not_called()
-        mock_github_service.return_value.validate.assert_not_called()
-        mock_github_service.return_value.create_pull_request.assert_not_called()
-        assert_error_shown(result.output)
+    assert result.exit_code == ExitCode.GIT
+    assert_error_shown(result.output, error.message)
+    workflow.git_service.validate_remote_head.assert_called_once_with("feature/pr-generation")
+    workflow.pull_request_service.generate_draft.assert_not_called()
+    workflow.github_service.validate.assert_not_called()
+    workflow.github_service.create_pull_request.assert_not_called()

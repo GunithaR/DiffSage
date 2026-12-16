@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,8 +7,9 @@ name = "diffsage"
 version = "1.6.0"
 description = "AI-powered Git workflow assistant"
 readme = "README.md"
-requires-python = ">=3.12,<3.13"
-license = { text = "MIT" }
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Gunitha Rathnayake" }
 ]
@@ -16,8 +17,10 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Operating System :: OS Independent",
     "Topic :: Software Development :: Version Control :: Git",
 ]
@@ -39,8 +42,6 @@ dependencies = [
     "pydantic>=2.11,<3",
     "platformdirs>=4.0.0",
     "tomlkit>=0.13,<1",
-    "httpx>=0.28,<0.29",
-    "PyYAML>=6.0,<7",
     "google-genai>=1,<2",
 ]
 
@@ -75,6 +76,20 @@ package-dir = { "" = "src" }
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# Coverage counts lines and branches (both sides of every if). CI fails below
+# fail_under; README's coverage badge shows the same number (a test keeps them equal).
+# Each operating system skips a little code meant for the others, so the threshold
+# stays a few points under the full-suite figure (97.9% when this was set).
+# Run it as CI does: pytest --cov=diffsage --cov-branch
+[tool.coverage.run]
+source = ["diffsage"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
@@ -84,17 +99,7 @@ select = ["E", "F", "I", "UP", "B", "ARG"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src"]
+files = ["src", "scripts"]
 warn_unused_configs = true
 warn_redundant_casts = true
 warn_unused_ignores = true
-
-# Temporary baseline: these modules have known type errors that are fixed by
-# later remediation branches. Each branch removes its modules from this list.
-[[tool.mypy.overrides]]
-module = [
-    # chore/cleanup
-    "diffsage.ui.auth_view",
-    "diffsage.ui.config_view",
-]
-ignore_errors = true

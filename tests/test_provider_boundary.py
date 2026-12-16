@@ -69,18 +69,21 @@ def local_provider(monkeypatch) -> FakeProvider:
 
 
 def test_a_provider_registered_only_in_the_factory_works_end_to_end(
-    local_provider, monkeypatch
+    local_provider, git_repo, monkeypatch
 ) -> None:
     monkeypatch.setenv("DIFFSAGE_API_KEY", "local-key")
-    local_provider.queue("Hello from the local model.")
+    local_provider.queue("feat: add greeting from the local model")
+    (git_repo / "greeting.py").write_text("print('hello')\n")
+    subprocess.run(["git", "add", "greeting.py"], cwd=git_repo, check=True)
 
     configured = runner.invoke(app, ["config", "set", "provider", "local", "--global"])
-    answered = runner.invoke(app, ["ask", "hi"])
+    answered = runner.invoke(app, ["commit", "--dry-run"])
 
     assert configured.exit_code == 0, configured.output
     assert answered.exit_code == 0, answered.output
-    assert "Hello from the local model." in answered.output
-    assert local_provider.prompts == ["hi"]
+    assert "add greeting from the local model" in answered.output
+    assert len(local_provider.prompts) == 1
+    assert "print('hello')" in local_provider.prompts[0]
 
 
 @pytest.mark.usefixtures("local_provider")

@@ -40,6 +40,13 @@ jobs:
           print(f"Tag '{tag}' matches pyproject.toml version.")
           EOF
 
+      # Before anything is published: a tag whose version has no changelog section
+      # stops here, not after PyPI already has the package.
+      - name: Check release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python scripts/release_notes.py "$TAG" --notes release-notes.md
+
       - name: Install dependencies
         run: python -m pip install -e ".[dev]"
 
@@ -105,3 +112,45 @@ jobs:
 
       - name: Publish package to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: Create GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # docs/releases/<tag>.md if it exists, otherwise the version's changelog section,
+      # in the release-notes format: Overview, the changelog's sections, Compatibility.
+      - name: Write release notes
+        id: notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          title=$(python scripts/release_notes.py "$TAG" --notes release-notes.md)
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+
+      # Updated instead of created when the release already exists, so the job can be
+      # re-run, and a release made by hand first gets the same notes.
+      - name: Create or update the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          TITLE: ${{ steps.notes.outputs.title }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
+          else
+            gh release create "$TAG" --verify-tag --latest --title "$TITLE" \
+              --notes-file release-notes.md
+          fi

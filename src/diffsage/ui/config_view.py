@@ -18,7 +18,7 @@ class ConfigView(BaseView):
         return str(value)
 
     def show_configuration(self, report: ConfigReport | RawConfigReport) -> None:
-        table = Table(show_header=False, box=False, expand=False)
+        table = Table(show_header=False, box=None, expand=False)
 
         table.add_row("Provider", self._display_value(report.provider))
         table.add_row("Model", self._display_value(report.model))

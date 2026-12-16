@@ -5,7 +5,7 @@ import typer
 
 from diffsage.exceptions import DiffSageError
 from diffsage.exit_codes import ExitCode
-from diffsage.logging.logger import get_logger
+from diffsage.logging.logger import get_logger, verbose_output
 from diffsage.ui.base import BaseView
 from diffsage.ui.json_output import emit, is_json_mode, json_mode
 
@@ -46,7 +46,8 @@ def handle_command_errors[**P, R](
 
     A command called with --json (a `json_output` argument) runs in JSON mode: people's
     output goes to stderr, and a failure is also written to stdout as
-    {"ok": false, "error": {"code", "kind", "message"}}.
+    {"ok": false, "error": {"code", "kind", "message"}}. One called with --verbose (a
+    `verbose` argument) also shows its log records on stderr, its failure included.
     """
 
     def _run(func: Callable[P, R], *args: P.args, **kwargs: P.kwargs) -> R:
@@ -79,7 +80,10 @@ def handle_command_errors[**P, R](
     def decorator(func: Callable[P, R]) -> Callable[P, R]:
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            with json_mode(bool(kwargs.get("json_output", False))):
+            with (
+                json_mode(bool(kwargs.get("json_output", False))),
+                verbose_output(bool(kwargs.get("verbose", False))),
+            ):
                 return _run(func, *args, **kwargs)
 
         return wrapper

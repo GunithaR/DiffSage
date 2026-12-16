@@ -67,6 +67,8 @@ class GitHubService:
                 "GitHub CLI is not installed. Install it and try again."
             )
 
+        logger.debug("GitHub CLI (gh) is installed.")
+
     def ensure_no_open_pull_request(self, head_branch: str, base_branch: str) -> None:
         """Stop before drafting if gh is not logged in, or if the branch already has an
         open pull request.
@@ -90,6 +92,13 @@ class GitHubService:
         except ValueError as error:
             logger.warning("Could not check for an open pull request: %s", error)
             return
+
+        if not url:
+            logger.debug(
+                "GitHub: logged in; no open pull request from %s into %s.",
+                head_branch,
+                base_branch,
+            )
 
         if url:
             raise PullRequestExistsError(

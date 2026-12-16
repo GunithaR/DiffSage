@@ -5,8 +5,15 @@ from typing import Annotated, Any
 
 import typer
 
+from diffsage.config.loader import load_settings
+from diffsage.config.paths import display_path
+from diffsage.config.resolver import configuration_sources
+from diffsage.config.settings import Settings
 from diffsage.exceptions import NoTerminalError, UsageError
+from diffsage.logging.logger import get_logger
 from diffsage.terminal import is_interactive
+
+logger = get_logger(__name__)
 
 YES_HELP = "Accept the generated result without asking (for scripts and CI)."
 DRY_RUN_HELP = "Show the generated result without applying it, and without asking."
@@ -20,6 +27,19 @@ JsonOption = Annotated[
     typer.Option(
         "--json",
         help="Print the result as JSON on stdout; messages for people go to stderr.",
+    ),
+]
+
+# -v as in `git commit -v`; on `diffsage` itself, -v is the version.
+VerboseOption = Annotated[
+    bool,
+    typer.Option(
+        "--verbose",
+        "-v",
+        help=(
+            "Show on stderr what DiffSage decided and how long each step took. "
+            "Never shows the diff, the prompt or keys."
+        ),
     ),
 ]
 
@@ -72,6 +92,39 @@ def command_line_overrides(
     }
 
     return {flag: value for flag, value in given.items() if value is not None}
+
+
+def load_run_settings(overrides: dict[str, Any]) -> Settings:
+    """Load the settings for this run, and say (under --verbose) where they came from."""
+
+    settings = load_settings(overrides)
+    sources = configuration_sources(overrides)
+
+    described = ["built-in defaults"]
+
+    if sources.global_file is not None:
+        described.append(f"global file {display_path(sources.global_file)}")
+    if sources.local_file is not None:
+        described.append(f"local file {display_path(sources.local_file)}")
+    if sources.environment:
+        described.append("environment " + ", ".join(sources.environment))
+    if sources.command_line:
+        described.append("command line " + ", ".join(sources.command_line))
+
+    logger.debug("Configuration from: %s (later ones win).", "; ".join(described))
+    logger.debug(
+        "Settings: provider %s, model %s, credential profile '%s', timeout %d s, "
+        "%d retries, output limit %d tokens, diff limit %s characters.",
+        settings.provider,
+        settings.ai_model,
+        settings.credential_profile,
+        settings.timeout,
+        settings.max_retries,
+        settings.max_output_tokens,
+        f"{settings.max_diff_characters:,}",
+    )
+
+    return settings
 
 
 def stdin_is_terminal() -> bool:

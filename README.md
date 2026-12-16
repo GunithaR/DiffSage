@@ -1,5 +1,8 @@
 # DiffSage
 
+[![CI](https://github.com/GunithaR/Diffsage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GunithaR/Diffsage/actions/workflows/ci.yml)
+[![Coverage at least 95%](https://img.shields.io/badge/coverage-%E2%89%A595%25-brightgreen)](pyproject.toml)
+
 > **An AI-aware Git workflow toolkit for developers, automation, and AI agents.**
 
 DiffSage is a modern command-line toolkit that enhances Git workflows with AI while keeping **Git as the single source of truth**. Rather than replacing Git or competing with AI coding assistants, DiffSage provides a reliable, structured interface that helps developers and automation execute Git workflows consistently.
@@ -134,7 +137,7 @@ engineering practices.
 
 DiffSage is published on PyPI and can be installed using `pipx`.
 
-DiffSage currently requires Python 3.12.
+DiffSage requires Python 3.12 or newer.
 
 ```bash
 pipx install diffsage
@@ -180,6 +183,13 @@ Install the project:
 python -m pip install -e ".[dev]"
 ```
 
+Run the tests with coverage, as CI does. The run fails if coverage drops below the
+threshold set in `pyproject.toml` (`fail_under`):
+
+```bash
+pytest --cov=diffsage --cov-branch
+```
+
 ---
 
 # Releases
@@ -198,7 +208,16 @@ A specific version can be installed with:
 pipx install diffsage==1.6.0
 ```
 
-Release builds and PyPI publishing are automated through GitHub Actions.
+Release builds, PyPI publishing and the GitHub Release are automated through GitHub
+Actions. Pushing a tag such as `v1.7.0` checks that it matches the version in
+`pyproject.toml` and that `docs/changelog.md` has a `## [1.7.0]` section, then tests,
+builds and publishes. The GitHub Release notes come from that section (Overview, the
+changelog's sections, Compatibility), or from `docs/releases/v1.7.0.md` if it exists,
+whose first line `# <title>` is the release title. Preview them with:
+
+```bash
+python scripts/release_notes.py v1.7.0 --notes release-notes.md
+```
 
 ---
 
@@ -233,7 +252,7 @@ diffsage config unset provider
 
 Settings are resolved in layers, each overriding the ones before it: built-in defaults,
 your global config file, the repository's `.diffsage.toml`, `DIFFSAGE_*` environment
-variables, and finally command-line flags for a single run. `commit`, `pr` and `ask`
+variables, and finally command-line flags for a single run. `commit` and `pr`
 accept `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries`; they are
 never saved. Add the same flags to `config list` or `config get` to preview what a run
 would use:
@@ -314,12 +333,6 @@ View the current configuration:
 
 ```bash
 diffsage config list
-```
-
-Ask the configured AI provider a question:
-
-```bash
-diffsage ask "Explain the current staged changes"
 ```
 
 Generate a commit message:
@@ -417,7 +430,6 @@ diffsage auth unset gemini
 | `diffsage auth get` | Display a credential with the API key masked |
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
-| `diffsage ask` | Ask the configured AI provider a question |
 
 ---
 
@@ -517,6 +529,31 @@ git log -1 --format=%B | diffsage commit --check -
 
 ---
 
+# Seeing What DiffSage Did
+
+Add `--verbose` (or `-v`) to `commit` or `pr` to see, on stderr, what DiffSage decided
+and how long each step took: where the settings came from, which API key profile was
+used, the diff size and what was redacted, the AI request size, each attempt with its
+time and tokens, and for `pr` the base branch and the Git and GitHub checks.
+
+```text
+$ diffsage commit -v
+[  0.01s] Configuration from: built-in defaults; local file ./.diffsage.toml (later ones win).
+[  0.01s] API key: stored profile 'default' for gemini.
+[  0.06s] Staged diff: 1 file(s), 120 characters.
+[  0.06s] Diff sent to the AI: 120 characters (limit 500,000), 0 secret value(s) redacted.
+[  1.56s] AI reply: attempt 1/4, 1,500 ms, 310 input tokens, 12 output tokens, finish reason STOP.
+```
+
+It never shows the diff, the prompt, the AI's reply or a key, and it never changes
+stdout, so it can be combined with `--json`.
+
+Everything DiffSage does is also written to a log file; `diffsage doctor` shows where.
+The file is rotated at about 1 MB, keeping three older files. Set `log_level` to `DEBUG`
+to keep the `--verbose` details in the file as well.
+
+---
+
 # Exit Codes
 
 DiffSage exits with a code that says what kind of problem stopped it, so scripts, git
@@ -610,7 +647,6 @@ src/
     ├── logging/
     ├── models/
     ├── parsers/
-    ├── prompts/
     ├── providers/
     ├── services/
     ├── storage/

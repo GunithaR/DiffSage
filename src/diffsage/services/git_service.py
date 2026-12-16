@@ -11,7 +11,10 @@ from diffsage.exceptions import (
     UnpushedChangesError,
 )
 from diffsage.git.client import GitClient
+from diffsage.logging.logger import get_logger
 from diffsage.models.git import CommitContext, PullRequestContext
+
+logger = get_logger(__name__)
 
 PULL_REQUEST_TEMPLATE_NAME = "pull_request_template.md"
 # Where GitHub looks for a single pull request template, in this order.
@@ -103,16 +106,20 @@ class GitService:
                 )
 
             resolved_base = base_branch
+            how = "given on the command line"
 
         else:
             default_branch = self._git_client.default_branch()
 
             if default_branch is not None:
                 resolved_base = default_branch
+                how = "origin's default branch"
             elif exists("main"):
                 resolved_base = "main"
+                how = "no default branch known on origin; 'main' exists"
             elif exists("master"):
                 resolved_base = "master"
+                how = "no default branch known on origin; 'master' exists"
             else:
                 raise BaseBranchNotFoundError(
                     "Could not determine a base branch automatically. "
@@ -125,6 +132,8 @@ class GitService:
                 "the branch you want to open a pull request for, or name another base branch: "
                 "diffsage pr <base-branch>"
             )
+
+        logger.debug("Base branch: %s (%s).", resolved_base, how)
 
         return resolved_base
 
@@ -150,6 +159,7 @@ class GitService:
             )
 
         if on_origin:
+            logger.debug("Comparing with origin/%s, fetched just now.", base_branch)
             return _remote_tracking_ref(base_branch)
 
         reason = self._git_client.remote_problem or "origin could not be reached"
@@ -201,6 +211,11 @@ class GitService:
 
         self._git_client.update_from_origin()
 
+        if self._git_client.remote_problem is None:
+            logger.debug("Fetched origin.")
+        else:
+            logger.debug("Could not fetch origin: %s", self._git_client.remote_problem)
+
     def current_branch(self) -> str:
         branch = self._git_client.current_branch()
 
@@ -234,6 +249,7 @@ class GitService:
             )
 
         if local_head == remote_head:
+            logger.debug("origin/%s is at the same commit as your branch.", branch)
             return
 
         if self._git_client.is_ancestor(remote_head, local_head):
