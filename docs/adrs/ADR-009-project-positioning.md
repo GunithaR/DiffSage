@@ -1,7 +1,8 @@
 # ADR-009: Project Positioning
 
-- **Status:** Accepted
-- **Date:** 2026-07-26
+## Status
+
+Accepted on 2026-07-26.
 
 ---
 

@@ -1,7 +1,8 @@
 # ADR-011: Git-First Pull Request Generation and Creation
 
-- **Status:** Accepted
-- **Date:** 2026-08-14
+## Status
+
+Accepted on 2026-08-14.
 
 ---
 

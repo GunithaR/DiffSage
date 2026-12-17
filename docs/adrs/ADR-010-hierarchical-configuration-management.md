@@ -1,7 +1,10 @@
 # ADR-010: Hierarchical Configuration Management
 
-- **Status:** Accepted
-- **Date:** 2026-07-30
+## Status
+
+Accepted on 2026-07-30.
+
+Implemented: all five layers since v1.6.0 (command-line flags were the last).
 
 ---
 
@@ -35,7 +38,7 @@ DiffSage will adopt a hierarchical configuration system with multiple configurat
 Configuration values will ultimately be resolved according to the following precedence order (highest priority first):
 
 ```
-Configuration resolution (current + planned)
+Configuration resolution
     CLI overrides
         ↓
     Environment variables
@@ -47,18 +50,21 @@ Configuration resolution (current + planned)
     Application defaults
 
 
-Authentication
+Authentication (API key for the configured provider and credential profile)
+    DIFFSAGE_API_KEY, if set
+        ↓ otherwise
     CredentialService
         ↓
     CredentialsRepository
         ↓
-    credentials.toml
+    credentials.toml (readable only by its owner)
         ↓
     Provider
 ```
 
-The initial implementation introduces application defaults, global configuration,
-repository-local configuration, and environment variable overrides.
+All five layers are implemented. The first implementation introduced application
+defaults, global configuration, repository-local configuration, and environment variable
+overrides; command-line flags followed in v1.6.0.
 
 Configuration values are resolved by merging each layer in precedence order,
 allowing later sources to override earlier ones while preserving unspecified defaults.
@@ -243,6 +249,7 @@ Configuration includes:
 
 Authentication uses:
 
+- `DIFFSAGE_API_KEY`, when set
 - DiffSage credential profiles
 - credentials.toml
 - CredentialService
@@ -309,6 +316,10 @@ Configuration files should never contain API keys.
 
 The credential management system:
 
+- Keeps the credentials file readable and writable only by its owner: mode 0600 on
+  macOS and Linux, where it is created that way, tightened when it is read, and
+  reported by `diffsage doctor` when it is not; on Windows, it lives in the user's own
+  profile folder, which Windows restricts to that user.
 - Avoids printing full credentials in terminal output.
 - Masks API keys when credentials are displayed.
 - Keeps provider credentials outside the application configuration model.
@@ -351,7 +362,8 @@ Authentication commands allow users to create, retrieve, list, and remove
 provider credential profiles while keeping API keys separate from application
 configuration.
 
-Configuration files will reference providers and profiles rather than storing API keys directly.
+Configuration files name the provider and the credential profile (`credential_profile`,
+`--profile`, `DIFFSAGE_CREDENTIAL_PROFILE`), never the key itself.
 
 Example conceptual model:
 
@@ -370,7 +382,14 @@ This separation allows multiple accounts for the same provider while keeping cre
 
 # Backward Compatibility
 
-Existing environment-variable-based configuration workflows remain supported. Provider API keys are no longer resolved from DIFFSAGE_API_KEY; provider credentials are managed through DiffSage’s credential management system.
+Existing environment-variable-based configuration workflows remain supported.
+
+`DIFFSAGE_API_KEY` remains supported for the API key, and it takes precedence over the
+stored credential, the same way `DIFFSAGE_*` variables override config files. It is
+meant for CI and other automated environments, where the key comes from the system's
+secrets; on a developer's machine, `diffsage auth set` stores it. A variable that is set
+but empty is an error rather than silently falling back to the stored key, and `diffsage
+auth list` and `auth get` warn when the variable overrides a stored key.
 
 The hierarchical configuration system extends the existing behavior rather than replacing it.
 
