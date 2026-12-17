@@ -3,131 +3,103 @@
 [![CI](https://github.com/GunithaR/Diffsage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GunithaR/Diffsage/actions/workflows/ci.yml)
 [![Coverage at least 95%](https://img.shields.io/badge/coverage-%E2%89%A595%25-brightgreen)](pyproject.toml)
 
-> **An AI-aware Git workflow toolkit for developers, automation, and AI agents.**
+> **A Git workflow policy layer with AI drafting, for teams.**
 
-DiffSage is a modern command-line toolkit that enhances Git workflows with AI while keeping **Git as the single source of truth**. Rather than replacing Git or competing with AI coding assistants, DiffSage provides a reliable, structured interface that helps developers and automation execute Git workflows consistently.
+DiffSage drafts commit messages and pull requests with AI, inside a fixed workflow: the
+same steps and format on every run, secrets redacted before anything leaves your machine,
+and nothing committed or created until you confirm it. It builds on Git and the GitHub
+CLI, and Git stays the single source of truth.
 
----
-
-## Why DiffSage?
-
-AI coding assistants have dramatically improved code generation, but Git workflows still require reliable execution, proper validation, and consistent handling of repository state.
-
-Today, developers often rely on:
-
-- Manual Git commands
-- Shell scripts
-- AI-generated terminal commands
-- Ad-hoc automation
-
-Each approach solves part of the problem but leaves Git workflow logic scattered across tools.
-
-DiffSage centralizes that logic into a single toolkit.
-
-Instead of reinventing Git operations in every script or AI workflow, developers and automation can invoke DiffSage commands that handle repository validation, Git interactions, AI integration, and workflow execution through a consistent interface.
+It is for teams that want every commit and pull request to follow the same rules and keep
+secrets out of AI requests, using cheap models, inside the normal `git commit` and CI
+flow.
 
 ---
 
-# Philosophy
+## Why DiffSage Instead of a Coding Agent?
 
-DiffSage is built around several core principles.
+If you are one developer who already uses a coding agent such as Claude Code, you may not
+need DiffSage: an agent can read your diff, write a good commit message and open a pull
+request, with your whole codebase as context.
 
-### Git remains the source of truth
+What an agent does not promise is the same outcome every time, for every developer, with
+tight permissions and a predictable cost. That is what DiffSage is for:
 
-DiffSage builds on top of Git.
+| | Coding agent | DiffSage |
+|---|---|---|
+| Same result every time | Depends on how each person prompts | Same steps and format on every run |
+| Guardrails | Only what the prompt asks for | Built in: secret redaction, staged changes only, Conventional Commits check, you confirm every commit and pull request |
+| Permissions | A general agent with shell and file access | Reads Git, writes one commit or pull request, nothing else |
+| Cost and speed | A full agent session on a large model | One small request to a cheap model |
+| Without AI | — | `diffsage commit --check` enforces the commit format in a git hook or CI, with no API key |
+| Team rules | Each developer's own prompts | Shared settings in the repository's `.diffsage.toml` today; team rules planned |
+| Where it runs | Inside the agent's session | Your terminal, git hooks and CI |
+| Model choice | The vendor's models | Gemini today; local models planned |
 
-It never replaces Git.
-
-Every operation ultimately delegates to Git while providing a safer and more consistent developer experience.
-
-### AI assists — it doesn't control
-
-Artificial intelligence enhances Git workflows by generating suggestions, summaries, and explanations.
-
-The developer always retains the final decision.
-
-### Reliability over cleverness
-
-Predictable workflows are more valuable than overly complex automation.
-
-Every feature should prioritize correctness, validation, and graceful failure.
-
-### Designed for automation
-
-DiffSage is designed to be consumed by:
-
-- Developers
-- Automation scripts
-- AI agents
-
-Each consumer interacts through the same consistent interface.
+No single row is unique; together they are the point. DiffSage also works *with* agents:
+an agent can call it through `--json` and exit codes, and gets your team's rules applied.
+The reasoning is recorded in
+[ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md).
 
 ---
 
 # Features
 
-Current capabilities include:
+**Commits**
 
-- AI-assisted Conventional Commit generation
-- Interactive commit workflow
-- Commit message editing using the user's preferred editor
-- Commit message regeneration
-- Global, local, and resolved configuration management
-- Git repository validation
-- Environment diagnostics via `diffsage doctor`
-- Provider abstraction for AI integrations
-- Provider credential management with named profiles
-- AI provider authentication and error handling
-- Layered architecture
-- Comprehensive automated test suite
-- Add AI-assisted PR generation
-- Interactive PR draft review/edit/regeneration
-- GitHub PR creation
-- Branch synchronization validation
+- Conventional Commit messages drafted from your staged changes only
+- Review, edit in your own editor, or regenerate before anything is committed
+- `diffsage commit --check` validates any message without the AI, for a `commit-msg`
+  git hook or CI
 
----
+**Pull requests**
 
-# What DiffSage Is
+- A draft from your branch compared with the base branch on origin, as GitHub shows it
+- Fills in the repository's own pull request template
+- Checks first that the branch is pushed, the GitHub CLI is logged in and no pull request
+  is open, before any AI request
+- Review, edit or regenerate, then create it through the GitHub CLI
 
-DiffSage is:
+**Safety**
 
-- An AI-aware Git workflow toolkit
-- A command-line application
-- Git-first
-- Automation-friendly
-- Extensible through a layered architecture
-- Designed for both developers and AI-driven workflows
+- Secrets in the diff are redacted, files that hold secrets and lockfiles are left out,
+  and a size limit caps what is sent (see
+  [What Is Sent to the AI Provider](#what-is-sent-to-the-ai-provider))
+- API keys live in a file only you can read, or come from `DIFFSAGE_API_KEY`; never from
+  config files
+- `--verbose` explains every decision without ever showing your code or keys
+
+**Automation**
+
+- Runs without a terminal with `--yes` or `--dry-run`, and stops at once otherwise
+- `--json` output and an exit code for each kind of failure, documented as a stable
+  contract in [docs/automation.md](docs/automation.md)
+- `diffsage doctor` checks the whole setup
+
+**Configuration**
+
+- Layered settings: global file, the repository's `.diffsage.toml`, `DIFFSAGE_*`
+  variables and per-run flags
+- Named credential profiles for several keys
 
 ---
 
 # What DiffSage Is Not
 
-DiffSage is **not**:
-
-- A Git replacement
-- A code editor
-- A chatbot
-- A code generation platform
-- A project management tool
-- An IDE replacement
-- A general-purpose AI assistant
-
-Its scope is intentionally focused on improving Git workflows.
+- A coding agent: it drafts commits and pull requests, and does not change your code
+- A chatbot or a general-purpose AI assistant
+- A Git replacement: every operation is a normal Git or GitHub CLI command
+- A code review, code generation or project management tool
 
 ---
 
 # Project Status
 
-> **Current Stage:** Alpha
+> **Current stage:** Alpha, published on [PyPI](https://pypi.org/project/diffsage/).
 
-DiffSage is an actively developed open-source project.
-
-The project is published on PyPI and distributed as a Python package for
-developers, automation, and AI agents.
-
-The current focus is on expanding Git workflow capabilities while maintaining
-a stable architecture, clear documentation, reliable automation, and strong
-engineering practices.
+The commit, pull request, check and automation features above work today, with one AI
+provider (Gemini). The team features that complete the positioning, Git hooks, team
+rules, a GitHub Action and local models, are next; see the [Roadmap](#roadmap).
 
 ---
 
@@ -759,62 +731,63 @@ Additional project documentation is available within the repository.
 | `docs/automation.md` | `--json` output and exit codes: the contract for hooks, scripts and CI |
 | `docs/changelog.md` | Project changes and milestones |
 | `docs/adrs/ADR-*` | Architecture Decision Records (ADRs) |
+| `CONTRIBUTING.md` | Setting up, the checks, and how changes are merged |
+| `SECURITY.md` | Reporting a vulnerability privately |
 
 ---
 
 # Roadmap
 
-The long-term roadmap focuses on strengthening Git workflows rather than expanding into unrelated developer tooling.
+Planned, in this order:
 
-Already shipped: commit message generation, pull request generation, and
-machine-readable output for automation (`--json`, exit codes, `commit --check`).
+1. **Git hooks**: `prepare-commit-msg` drafts the message inside plain `git commit`, from
+   any IDE or terminal, and `commit-msg` checks it.
+2. **Team policy** in `.diffsage.toml`: allowed types and scopes, maximum subject length,
+   and an issue ID taken from the branch name.
+3. **A GitHub Action** that checks every commit of a pull request.
+4. **Local models (Ollama)**, so your code never has to leave your machine.
+5. **Release notes** from Conventional Commits, between two tags.
 
-Planned capabilities include:
+Not planned: merge and conflict assistance, repository summaries and branch naming. Coding
+agents do these better with the whole codebase as context ([ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md)).
 
-- Branch naming assistance
-- Merge assistance
-- Repository summaries
-- Git workflow automation
-- Additional AI provider integrations
+Every feature must serve the project's purpose:
 
-Every planned feature must satisfy the project's mission:
-
-> **Improve Git workflows while making them more reliable and easier to automate.**
+> **Make every commit and pull request follow the same rules, reliably and cheaply,
+> inside the normal Git workflow.**
 
 ---
 
-# AI-Agent Compatibility
+# Using DiffSage from AI Agents and Tools
 
-DiffSage is designed to work equally well for humans and automation.
+An agent or tool that commits or opens pull requests can call DiffSage instead of
+re-implementing those steps, and the team's rules then apply to its work too:
 
-Instead of requiring every automation tool or AI agent to implement Git workflow logic independently, DiffSage provides a reusable interface that encapsulates:
+- `--yes` or `--dry-run`, so it never waits for an answer
+- `--json`, for one result to read, with messages on stderr
+- exit codes that say what failed, so it can react without parsing messages
 
-- Repository validation
-- Git operations
-- GitHub integration
-- AI integration
-- Workflow execution
-- Error handling
-
-This allows developers, scripts, and AI-driven workflows to interact with Git through a consistent, well-defined toolkit.
-
-DiffSage does **not** replace AI coding assistants.
-
-Instead, it complements them by providing reliable Git workflow capabilities.
+See [Using DiffSage in Scripts and CI](#using-diffsage-in-scripts-and-ci) and
+[docs/automation.md](docs/automation.md).
 
 ---
 
 # Design Principles
 
-Every feature in DiffSage should satisfy the following principles:
+- **Git stays the source of truth.** Every change is made by a normal Git or GitHub CLI
+  command; DiffSage never edits the repository behind Git's back.
+- **AI drafts, people decide.** Nothing is committed or created until you confirm it, or
+  ask for it explicitly with `--yes`.
+- **The same result every time.** Fixed steps and a strict output format, so a team gets
+  consistent commits and pull requests whoever runs it.
+- **Secrets stay home.** Only what a draft needs is sent, after redaction, and keys never
+  appear in output or logs.
+- **Reliability over cleverness.** Check before acting, fail early with a clear message
+  and an exit code, and never leave a half-finished change.
+- **People and automation alike.** Every command works the same at a terminal, in a git
+  hook and in CI.
 
-- Strengthen Git workflows
-- Improve workflow reliability
-- Simplify automation
-- Preserve human control
-- Maintain architectural consistency
-
-Features that fall outside these principles intentionally remain out of scope.
+Features that do not serve these principles are out of scope.
 
 ---
 

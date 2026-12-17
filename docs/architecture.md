@@ -2,9 +2,9 @@
 
 ## Overview
 
-DiffSage is a terminal-first AI-powered Git workflow toolkit that helps
-developers with AI-assisted Git workflows while providing configuration,
-authentication, diagnostics, and extensible provider integrations.
+DiffSage is a Git workflow policy layer with AI drafting, for teams (ADR-015): it drafts
+commit messages and pull requests inside a fixed workflow, and provides configuration,
+authentication, diagnostics, and extensible provider integrations around it.
 
 The architecture follows a layered design to separate user interaction,
 business logic, and infrastructure while keeping Git workflow operations

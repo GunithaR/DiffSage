@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted on 2026-07-26.
+Accepted on 2026-07-26. Refined by ADR-015 (2026-10-05): DiffSage is a Git workflow
+policy layer with AI drafting, for teams. The Git workflow focus below stays; the
+audience and the scope list changed, as marked.
 
 ---
 
@@ -83,15 +85,18 @@ By focusing on Git workflows, DiffSage maintains a clear and sustainable project
 ## In Scope
 
 - Commit workflows
-- Branch workflows
 - Pull request assistance
-- Merge assistance
-- Repository analysis
+- Team rules for commits and pull requests (added by ADR-015)
+- Git hooks and CI checks (added by ADR-015)
 - Git diagnostics
 - AI-assisted Git operations
 - Workflow automation
 - Machine-readable outputs for automation
-- AI provider integrations that improve Git workflows
+- AI provider integrations that improve Git workflows, including local models
+
+Removed by ADR-015, because coding agents do them better with the whole codebase as
+context: merge assistance, repository analysis and summaries, and branch workflows such
+as branch naming.
 
 ---
 
@@ -155,3 +160,4 @@ This option best aligns with the project's architecture, long-term maintainabili
 - `docs/vision.md`
 - `docs/architecture.md`
 - ADR-001 through ADR-008
+- ADR-015: A Git Workflow Policy Layer with AI Drafting, for Teams
