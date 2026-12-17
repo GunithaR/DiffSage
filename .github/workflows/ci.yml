@@ -16,6 +16,11 @@ on:
       - "docs/architecture.md"
       - "docs/conventions.md"
       - "docs/vision.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - "CODE_OF_CONDUCT.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
   pull_request:
     branches:
       - main

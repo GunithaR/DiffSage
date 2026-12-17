@@ -820,11 +820,11 @@ Features that fall outside these principles intentionally remain out of scope.
 
 # Contributing
 
-DiffSage is an open-source project and contributions are welcome.
-
-Before contributing, review the project architecture, coding conventions, and architectural decision records in the `docs/` directory.
-
-Additional contribution guidelines will be documented as the project evolves.
+DiffSage is an open-source project and contributions are welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) for setting up, the checks a change must pass, and how
+pull requests are merged. Everyone taking part follows the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in
+[SECURITY.md](SECURITY.md).
 
 ---
 

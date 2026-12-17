@@ -31,6 +31,12 @@ DOCS_NOT_READ = (
     "docs/architecture.md",
     "docs/conventions.md",
     "docs/vision.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md",
+    ".github/ISSUE_TEMPLATE/**",
+    # Read by `diffsage pr` when it drafts a pull request for this repository, not by tests.
+    ".github/pull_request_template.md",
 )
 
 # A git SHA of zeros: GitHub's "before" for a push that created the branch.
