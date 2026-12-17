@@ -15,11 +15,17 @@
 
 - The log file is rotated at about 1 MB, keeping three older files, instead of growing forever. With `log_level` set to `DEBUG`, it also keeps the `--verbose` details.
 - `httpx` and `PyYAML` are no longer installed as DiffSage's own dependencies; DiffSage never used them directly (`google-genai` still brings in `httpx` for itself).
+- DiffSage is now described as a Git workflow policy layer with AI drafting, for teams (ADR-015): the README, the package summary on PyPI, `docs/vision.md` and ADR-009 say so, and the README answers "Why DiffSage instead of a coding agent?". The roadmap now lists Git hooks, team policy, a GitHub Action, local models and release notes; merge assistance, repository summaries and branch naming were dropped.
+- The README documents every setting in one table (config file key, environment variable, flag, default, allowed values), the API key order, the options of `commit` and `pr`, and using DiffSage in scripts and CI, with a GitHub Actions example that checks every commit of a pull request.
 
 ### Fixed
 
 - On Windows, the log file was written in the system's ANSI code page instead of UTF-8.
 - A problem writing the log file (for example, Windows rotating it while another DiffSage run holds it) no longer prints a logging traceback in the middle of a command.
+- README examples that did not work as written: a placeholder clone URL, a `cd` into the wrong folder name, a release-notes preview for a version without a changelog section, and two different names for the same API key variable. Every command example has been run as written.
+- The README said the default request timeout is 60 seconds; it is 30. It also did not mention `DIFFSAGE_API_KEY` or `DIFFSAGE_CREDENTIAL_PROFILE`.
+- The pull request flow diagrams showed GitHub being checked after the draft was written; it is checked before the AI is called.
+- ADR-010 said `DIFFSAGE_API_KEY` is no longer read; it is, and it takes precedence over the stored key.
 
 ### Development
 
@@ -31,6 +37,12 @@
 - mypy checks every module: the exemption list for the `auth` and `config` views is gone, and `scripts/` is checked too.
 - Package metadata uses an SPDX license expression (`license = "MIT"`), which setuptools will require from February 2027.
 - Removed empty modules (`logging/formatter.py`, `storage/base.py`, the `prompts` package) and commented-out logging code.
+- A change that touches only documentation read by tests (`README.md`, `docs/automation.md`, `docs/changelog.md`) runs one quick "Docs checks" job instead of the full matrix, and a change to the contributing files, ADRs or other docs read by nothing runs no CI. `scripts/ci_changes.py` decides, and when in doubt runs everything; tests keep its lists equal to the workflow's and require every test that reads the repository to run in the quick job.
+- `CONTRIBUTING.md`, `SECURITY.md` (private vulnerability reporting), `CODE_OF_CONDUCT.md`, bug and feature issue forms, and a pull request template, which `diffsage pr` fills in for this repository.
+- `docs/conventions.md` covers the layers, errors, output, logging, configuration and testing as the code does them today.
+- New ADRs record decisions that shipped without one: shared error handling and exit codes (ADR-012), non-interactive mode (ADR-013) and structured AI output (ADR-014). Every ADR has a Status section; ADR-003 records that the storage layer was built without its planned common abstraction.
+- Each changelog version links to its changes on GitHub, the release notes leave those links out, and a test checks that every version has its link.
+- Tests keep the README's settings table equal to the code.
 
 
 ## [1.6.0] - 2026-12-14
@@ -321,3 +333,14 @@ your edits.
 
 ### Fixed
 - Documentation consistency.
+
+[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/GunithaR/Diffsage/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/GunithaR/Diffsage/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/GunithaR/Diffsage/compare/v1.3.1...v1.4.0
+[1.3.1]: https://github.com/GunithaR/Diffsage/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/GunithaR/Diffsage/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/GunithaR/Diffsage/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/GunithaR/Diffsage/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/GunithaR/Diffsage/compare/v1.0.1...v1.1.0
+[1.0.1]: https://github.com/GunithaR/Diffsage/compare/v1.0.0...v1.0.1

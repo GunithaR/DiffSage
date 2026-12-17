@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a change to how DiffSage helps with Git workflows.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        DiffSage improves Git workflows: commits, pull requests and the checks around
+        them. Chat, code generation and general coding help are out of scope (ADR-009).
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: The command, option or behaviour you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do now instead
+      description: Workarounds or other tools you have tried.

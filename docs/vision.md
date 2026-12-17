@@ -2,9 +2,10 @@
 
 ## Mission
 
-DiffSage exists to make Git workflows more reliable, consistent, and easier to automate through an AI-aware toolkit that builds on top of Git rather than replacing it.
-
-Our goal is to provide developers, automation, and AI agents with a dependable interface for performing Git operations while preserving Git as the single source of truth.
+DiffSage exists to make every commit and pull request in a team follow the same rules,
+with AI drafting the text and secrets kept out of AI requests, inside the normal
+`git commit` and CI flow. It builds on Git rather than replacing it, and Git stays the
+single source of truth.
 
 ---
 
@@ -22,18 +23,13 @@ Rather than competing with Git or AI coding assistants, DiffSage complements the
 
 Primary users:
 
-- Software developers
+- Development teams that want shared rules for commits and pull requests
 
-Secondary users:
+Also served:
 
-- Automation scripts
-- AI coding agents
-- Development teams
-
-Future users:
-
-- CI/CD integrations
-- Internal engineering tooling
+- Individual developers who want those rules for their own repositories
+- CI pipelines and git hooks, through non-interactive mode, JSON output and exit codes
+- Scripts and AI coding agents that call DiffSage, which then apply the team's rules
 
 ---
 
@@ -87,14 +83,16 @@ DiffSage intentionally focuses on Git workflows.
 ## In Scope
 
 - Commit generation
-- Branch naming
 - Pull request generation
-- Merge assistance
-- Repository summaries
+- Team rules for commits and pull requests
+- Git hooks and CI checks
 - Git diagnostics
 - Workflow automation
 - AI-assisted Git operations
-- Extensible provider integrations
+- Extensible provider integrations, including local models
+
+Merge assistance, repository summaries and branch naming are out of scope: coding agents
+do them better with the whole codebase as context (ADR-015).
 
 ---
 
@@ -106,6 +104,7 @@ DiffSage intentionally does **not** aim to become:
 - A code editor
 - A code generation platform
 - A chatbot
+- A coding agent
 - A project management tool
 - A DevOps platform
 - A general-purpose AI framework
@@ -129,16 +128,18 @@ If the answer to all four is **no**, the feature likely does not belong in DiffS
 
 # Long-Term Goals
 
-The long-term direction of DiffSage is to provide a comprehensive toolkit for Git workflows, including:
+DiffSage's direction is a Git workflow policy layer with AI drafting, for teams
+(ADR-015): every commit and pull request follows the same rules, secrets stay out of AI
+requests, and cheap or local models do the drafting, inside the normal `git commit` and
+CI flow. The long-term goals are:
 
-- Intelligent commit generation
-- Pull request assistance
-- Branch management
-- Merge support
-- Repository analysis
-- Machine-readable outputs for automation
-- Stable interfaces for AI agents
-- Support for additional AI providers
+- Commit and pull request drafting that follows the team's rules
+- Git hooks, so DiffSage works inside plain `git commit`
+- Team policy in the repository's `.diffsage.toml`
+- A GitHub Action that checks every commit of a pull request
+- Local models, so code never has to leave the machine
+- Release notes from Conventional Commits
+- Machine-readable outputs and stable interfaces for scripts, CI and AI agents
 
 The project will continue to prioritize quality, documentation, testing, and maintainability over rapid feature expansion.
 
@@ -172,6 +173,7 @@ If the answer is "yes" to most of these questions, the feature is likely aligned
 
 # Success Criteria
 
-DiffSage succeeds when it becomes a trusted Git workflow toolkit that developers, automation, and AI agents can rely on for consistent, maintainable, and reliable Git operations.
+DiffSage succeeds when a team can rely on it to make every commit and pull request follow
+the same rules, whoever writes them and whatever AI tool they use.
 
 The project values engineering quality, thoughtful architecture, and long-term maintainability over feature count.

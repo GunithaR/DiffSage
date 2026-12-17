@@ -1,20 +1,26 @@
 name: CI
 
-# Files that no test, type check or build reads. A change that touches only
-# these skips CI. README.md and docs/automation.md are not listed: the
-# contract tests compare them with the program, so they must still run CI.
-# New files are not listed either, so CI runs for them until someone decides
-# otherwise.
+# Which jobs run:
+#   only docs that nothing reads (paths-ignore below)  -> no CI at all
+#   only docs that tests read (README.md, docs/automation.md, docs/changelog.md)
+#                                                     -> the quick "Docs checks" job
+#   anything else                                     -> quality checks + full test matrix
+# scripts/ci_changes.py decides between the last two; a test keeps its lists and this
+# paths-ignore in step. New files are in no list, so they run the full matrix.
 on:
   push:
     branches:
       - main
     paths-ignore: &docs-only
-      - "docs/changelog.md"
       - "docs/adrs/**"
       - "docs/architecture.md"
       - "docs/conventions.md"
       - "docs/vision.md"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - "CODE_OF_CONDUCT.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
   pull_request:
     branches:
       - main
@@ -28,8 +34,60 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Pull request: what it changes compared with its base. Push to main: what the
+      # push added. Prints each file as doc or code; any doubt means code.
+      - name: Detect changes
+        id: detect
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/ci_changes.py "$BASE" "$GITHUB_SHA"
+
+  # Documentation only: the tests that read it, and the package build (README.md is
+  # the PyPI page). About a minute instead of the full matrix.
+  docs:
+    name: Docs checks
+    needs: changes
+    if: needs.changes.outputs.code == 'false'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run the tests that read documentation
+        run: >-
+          pytest tests/test_exit_codes.py tests/test_automation_contract.py
+          tests/test_coverage_badge.py tests/test_readme_settings.py tests/scripts
+
+      - name: Build package
+        run: python -m build
+
   quality:
     name: Quality checks
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -73,6 +131,8 @@ jobs:
 
   tests:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
 
     # Linux runs every supported Python. macOS and Windows run the oldest and

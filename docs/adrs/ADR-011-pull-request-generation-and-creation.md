@@ -1,7 +1,8 @@
 # ADR-011: Git-First Pull Request Generation and Creation
 
-- **Status:** Accepted
-- **Date:** 2026-08-14
+## Status
+
+Accepted on 2026-08-14.
 
 ---
 
@@ -479,7 +480,8 @@ The following are explicitly outside the initial implementation:
 - Custom GitHub OAuth implementation.
 - Fork-based pull request creation.
 - Automatic pushing of local branches to Github.
-- Fully automated pull request creation without user confirmation.
+- Pull request creation without user confirmation, unless the caller asks for it with
+  `--yes` (added in v1.6.0; ADR-013).
 
 ---
 
@@ -498,7 +500,6 @@ Potential future extensions include:
 - Automatic branch publishing.
 - GitHub App Authentication for hosted/unattended workflows.
 - GitLab and Bitbucket support.
-- Merge assistance.
 - Additional repository-aware PR analysis.
 
 ---

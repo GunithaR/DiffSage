@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "diffsage"
 version = "1.6.0"
-description = "AI-powered Git workflow assistant"
+description = "A Git workflow policy layer with AI drafting, for teams"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

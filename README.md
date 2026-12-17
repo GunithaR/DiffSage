@@ -3,131 +3,103 @@
 [![CI](https://github.com/GunithaR/Diffsage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GunithaR/Diffsage/actions/workflows/ci.yml)
 [![Coverage at least 95%](https://img.shields.io/badge/coverage-%E2%89%A595%25-brightgreen)](pyproject.toml)
 
-> **An AI-aware Git workflow toolkit for developers, automation, and AI agents.**
+> **A Git workflow policy layer with AI drafting, for teams.**
 
-DiffSage is a modern command-line toolkit that enhances Git workflows with AI while keeping **Git as the single source of truth**. Rather than replacing Git or competing with AI coding assistants, DiffSage provides a reliable, structured interface that helps developers and automation execute Git workflows consistently.
+DiffSage drafts commit messages and pull requests with AI, inside a fixed workflow: the
+same steps and format on every run, secrets redacted before anything leaves your machine,
+and nothing committed or created until you confirm it. It builds on Git and the GitHub
+CLI, and Git stays the single source of truth.
 
----
-
-## Why DiffSage?
-
-AI coding assistants have dramatically improved code generation, but Git workflows still require reliable execution, proper validation, and consistent handling of repository state.
-
-Today, developers often rely on:
-
-- Manual Git commands
-- Shell scripts
-- AI-generated terminal commands
-- Ad-hoc automation
-
-Each approach solves part of the problem but leaves Git workflow logic scattered across tools.
-
-DiffSage centralizes that logic into a single toolkit.
-
-Instead of reinventing Git operations in every script or AI workflow, developers and automation can invoke DiffSage commands that handle repository validation, Git interactions, AI integration, and workflow execution through a consistent interface.
+It is for teams that want every commit and pull request to follow the same rules and keep
+secrets out of AI requests, using cheap models, inside the normal `git commit` and CI
+flow.
 
 ---
 
-# Philosophy
+## Why DiffSage Instead of a Coding Agent?
 
-DiffSage is built around several core principles.
+If you are one developer who already uses a coding agent such as Claude Code, you may not
+need DiffSage: an agent can read your diff, write a good commit message and open a pull
+request, with your whole codebase as context.
 
-### Git remains the source of truth
+What an agent does not promise is the same outcome every time, for every developer, with
+tight permissions and a predictable cost. That is what DiffSage is for:
 
-DiffSage builds on top of Git.
+| | Coding agent | DiffSage |
+|---|---|---|
+| Same result every time | Depends on how each person prompts | Same steps and format on every run |
+| Guardrails | Only what the prompt asks for | Built in: secret redaction, staged changes only, Conventional Commits check, you confirm every commit and pull request |
+| Permissions | A general agent with shell and file access | Reads Git, writes one commit or pull request, nothing else |
+| Cost and speed | A full agent session on a large model | One small request to a cheap model |
+| Without AI | — | `diffsage commit --check` enforces the commit format in a git hook or CI, with no API key |
+| Team rules | Each developer's own prompts | Shared settings in the repository's `.diffsage.toml` today; team rules planned |
+| Where it runs | Inside the agent's session | Your terminal, git hooks and CI |
+| Model choice | The vendor's models | Gemini today; local models planned |
 
-It never replaces Git.
-
-Every operation ultimately delegates to Git while providing a safer and more consistent developer experience.
-
-### AI assists — it doesn't control
-
-Artificial intelligence enhances Git workflows by generating suggestions, summaries, and explanations.
-
-The developer always retains the final decision.
-
-### Reliability over cleverness
-
-Predictable workflows are more valuable than overly complex automation.
-
-Every feature should prioritize correctness, validation, and graceful failure.
-
-### Designed for automation
-
-DiffSage is designed to be consumed by:
-
-- Developers
-- Automation scripts
-- AI agents
-
-Each consumer interacts through the same consistent interface.
+No single row is unique; together they are the point. DiffSage also works *with* agents:
+an agent can call it through `--json` and exit codes, and gets your team's rules applied.
+The reasoning is recorded in
+[ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md).
 
 ---
 
 # Features
 
-Current capabilities include:
+**Commits**
 
-- AI-assisted Conventional Commit generation
-- Interactive commit workflow
-- Commit message editing using the user's preferred editor
-- Commit message regeneration
-- Global, local, and resolved configuration management
-- Git repository validation
-- Environment diagnostics via `diffsage doctor`
-- Provider abstraction for AI integrations
-- Provider credential management with named profiles
-- AI provider authentication and error handling
-- Layered architecture
-- Comprehensive automated test suite
-- Add AI-assisted PR generation
-- Interactive PR draft review/edit/regeneration
-- GitHub PR creation
-- Branch synchronization validation
+- Conventional Commit messages drafted from your staged changes only
+- Review, edit in your own editor, or regenerate before anything is committed
+- `diffsage commit --check` validates any message without the AI, for a `commit-msg`
+  git hook or CI
 
----
+**Pull requests**
 
-# What DiffSage Is
+- A draft from your branch compared with the base branch on origin, as GitHub shows it
+- Fills in the repository's own pull request template
+- Checks first that the branch is pushed, the GitHub CLI is logged in and no pull request
+  is open, before any AI request
+- Review, edit or regenerate, then create it through the GitHub CLI
 
-DiffSage is:
+**Safety**
 
-- An AI-aware Git workflow toolkit
-- A command-line application
-- Git-first
-- Automation-friendly
-- Extensible through a layered architecture
-- Designed for both developers and AI-driven workflows
+- Secrets in the diff are redacted, files that hold secrets and lockfiles are left out,
+  and a size limit caps what is sent (see
+  [What Is Sent to the AI Provider](#what-is-sent-to-the-ai-provider))
+- API keys live in a file only you can read, or come from `DIFFSAGE_API_KEY`; never from
+  config files
+- `--verbose` explains every decision without ever showing your code or keys
+
+**Automation**
+
+- Runs without a terminal with `--yes` or `--dry-run`, and stops at once otherwise
+- `--json` output and an exit code for each kind of failure, documented as a stable
+  contract in [docs/automation.md](docs/automation.md)
+- `diffsage doctor` checks the whole setup
+
+**Configuration**
+
+- Layered settings: global file, the repository's `.diffsage.toml`, `DIFFSAGE_*`
+  variables and per-run flags
+- Named credential profiles for several keys
 
 ---
 
 # What DiffSage Is Not
 
-DiffSage is **not**:
-
-- A Git replacement
-- A code editor
-- A chatbot
-- A code generation platform
-- A project management tool
-- An IDE replacement
-- A general-purpose AI assistant
-
-Its scope is intentionally focused on improving Git workflows.
+- A coding agent: it drafts commits and pull requests, and does not change your code
+- A chatbot or a general-purpose AI assistant
+- A Git replacement: every operation is a normal Git or GitHub CLI command
+- A code review, code generation or project management tool
 
 ---
 
 # Project Status
 
-> **Current Stage:** Alpha
+> **Current stage:** Alpha, published on [PyPI](https://pypi.org/project/diffsage/).
 
-DiffSage is an actively developed open-source project.
-
-The project is published on PyPI and distributed as a Python package for
-developers, automation, and AI agents.
-
-The current focus is on expanding Git workflow capabilities while maintaining
-a stable architecture, clear documentation, reliable automation, and strong
-engineering practices.
+The commit, pull request, check and automation features above work today, with one AI
+provider (Gemini). The team features that complete the positioning, Git hooks, team
+rules, a GitHub Action and local models, are next; see the [Roadmap](#roadmap).
 
 ---
 
@@ -153,8 +125,8 @@ diffsage doctor
 Clone the repository:
 
 ```bash
-git clone <repository-url>
-cd DiffSage
+git clone https://github.com/GunithaR/Diffsage.git
+cd Diffsage
 ```
 
 Create a virtual environment:
@@ -202,10 +174,11 @@ Released package versions can be installed directly with:
 pipx install diffsage
 ```
 
-A specific version can be installed with:
+A specific version can be installed with (versions are listed on
+[PyPI](https://pypi.org/project/diffsage/#history)):
 
 ```bash
-pipx install diffsage==1.6.0
+pipx install diffsage==<version>
 ```
 
 Release builds, PyPI publishing and the GitHub Release are automated through GitHub
@@ -213,54 +186,76 @@ Actions. Pushing a tag such as `v1.7.0` checks that it matches the version in
 `pyproject.toml` and that `docs/changelog.md` has a `## [1.7.0]` section, then tests,
 builds and publishes. The GitHub Release notes come from that section (Overview, the
 changelog's sections, Compatibility), or from `docs/releases/v1.7.0.md` if it exists,
-whose first line `# <title>` is the release title. Preview them with:
+whose first line `# <title>` is the release title. Preview the notes of any version that
+has a changelog section, for example the latest release:
 
 ```bash
-python scripts/release_notes.py v1.7.0 --notes release-notes.md
+python scripts/release_notes.py v1.6.0 --notes release-notes.md
 ```
 
 ---
 
 # Configuration
 
-DiffSage supports layered configuration through global and repository-local TOML files.
+DiffSage works with no configuration at all: every setting has a default. Change a
+setting in one of these places; each one overrides those above it:
 
-Application configuration controls how DiffSage behaves and can be managed through global, repository-local, and environment-based configuration.
+1. **Built-in defaults.**
+2. **Your global config file**, for every repository:
+   `~/Library/Application Support/DiffSage/config.toml` on macOS,
+   `~/.config/DiffSage/config.toml` on Linux, and
+   `%LOCALAPPDATA%\DiffSage\DiffSage\config.toml` on Windows.
+   `diffsage config list --global` shows its location.
+3. **The repository's `.diffsage.toml`**, at the root of the repository, so a team can
+   share settings by committing it.
+4. **`DIFFSAGE_*` environment variables**, for one shell or one CI job.
+5. **Command-line flags** on `commit` and `pr`, for one run. They are never saved.
 
-Provider credentials are managed separately from application configuration and are not part of the Settings configuration model.
+`diffsage config list` shows the resolved values and which of these places were used;
+add the same flags to preview a run, for example `diffsage config list --model gemini-2.5-pro`.
 
-```env
-DIFFSAGE_PROVIDER=gemini
-DIFFSAGE_AI_MODEL=<provider-supported-model>
-DIFFSAGE_LOG_LEVEL=INFO
-DIFFSAGE_TIMEOUT=60
-DIFFSAGE_MAX_RETRIES=3
-DIFFSAGE_MAX_OUTPUT_TOKENS=1000
-DIFFSAGE_MAX_DIFF_CHARACTERS=100000
+| Setting | Config file | Environment variable | Flag | Default | Allowed |
+|---------|-------------|----------------------|------|---------|---------|
+| `provider` | `[ai] provider` | `DIFFSAGE_PROVIDER` | `--provider` | `gemini` | `gemini` |
+| `model` | `[ai] model` | `DIFFSAGE_AI_MODEL` | `--model` | `gemini-3.5-flash-lite` | any model the provider offers |
+| `credential_profile` | `[ai] credential_profile` | `DIFFSAGE_CREDENTIAL_PROFILE` | `--profile` | `default` | a profile stored with `auth set --name` |
+| `max_output_tokens` | `[ai] max_output_tokens` | `DIFFSAGE_MAX_OUTPUT_TOKENS` | | `1000` | 1–65536 |
+| `max_diff_characters` | `[ai] max_diff_characters` | `DIFFSAGE_MAX_DIFF_CHARACTERS` | | `100000` | 1000–1000000 |
+| `timeout` | `[network] timeout` | `DIFFSAGE_TIMEOUT` | `--timeout` | `30` (seconds) | 1–600 |
+| `max_retries` | `[network] max_retries` | `DIFFSAGE_MAX_RETRIES` | `--max-retries` | `3` | 0–10 |
+| `log_level` | `[logging] level` | `DIFFSAGE_LOG_LEVEL` | | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+
+A config file uses the sections from the table. A misspelled section or key is reported
+as an error rather than ignored:
+
+```toml
+# .diffsage.toml
+[ai]
+model = "gemini-2.5-pro"
+max_diff_characters = 300000
+
+[network]
+timeout = 90
 ```
 
-The configured model must be supported by the selected AI provider.
-
-Configuration can also be managed directly from the CLI:
+Change files from the command line with `config set` (repository file with `--local`,
+global file with `--global`), and remove a value with `config unset`:
 
 ```bash
-diffsage config list
-diffsage config get provider
-diffsage config set provider gemini
-diffsage config unset provider
+diffsage config get model
+diffsage config set timeout 90 --local
+diffsage config unset timeout --local
 ```
 
-Settings are resolved in layers, each overriding the ones before it: built-in defaults,
-your global config file, the repository's `.diffsage.toml`, `DIFFSAGE_*` environment
-variables, and finally command-line flags for a single run. `commit` and `pr`
-accept `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries`; they are
-never saved. Add the same flags to `config list` or `config get` to preview what a run
-would use:
+## API Keys
 
-```bash
-diffsage commit --model gemini-2.5-pro --timeout 90
-diffsage config list --model gemini-2.5-pro
-```
+API keys are not settings: they are never read from `config.toml` or `.diffsage.toml`, so
+a committed config file cannot leak one. DiffSage uses, in this order:
+
+1. **`DIFFSAGE_API_KEY`**, if set. Use this in CI, from the CI system's secrets.
+2. **The stored key** for the provider and `credential_profile`, saved with
+   `diffsage auth set gemini` (or `--name work` for another profile) in a file readable
+   only by you.
 
 `max_output_tokens` (default `1000`, allowed 1–65536) caps how long an AI reply may be.
 If a reply is cut off, DiffSage stops with an error instead of using a half-written
@@ -356,33 +351,11 @@ Display AI suggestion
 [N] Cancel
 ```
 
+Open a pull request for the current branch (see
+[Pull Request Workflow](#pull-request-workflow) for every step it checks):
+
 ```bash
-diffsage pr 
-```
-
-PR workflow
-
-```text
-Generate PR draft
-       │
-       ▼
-Show base/head branches
-       │
-       ▼
-Display PR draft
-       │
- ┌─────┼───────────┐
- ▼     ▼           ▼
-Edit Regenerate   Cancel
-       │
-       ▼
-    Accept
-       │
-       ▼
-Create GitHub PR
-       │
-       ▼
-Display PR URL
+diffsage pr
 ```
 
 Named credential profiles are also supported:
@@ -431,45 +404,60 @@ diffsage auth unset gemini
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
 
+`commit` and `pr` take the same options:
+
+| Option | What it does |
+|--------|--------------|
+| `--yes`, `-y` | Accept the result without asking: commit, or create the pull request |
+| `--dry-run` | Show the result, change nothing, and do not ask |
+| `--json` | Print the result as one JSON document on stdout ([docs/automation.md](docs/automation.md)) |
+| `--verbose`, `-v` | Show on stderr what DiffSage decided and how long each step took |
+| `--provider`, `--model`, `--profile`, `--timeout`, `--max-retries` | Override a setting for this run only (see [Configuration](#configuration)) |
+| `--check FILE` | `commit` only: check a commit message without the AI (see [Checking Commit Messages](#checking-commit-messages)) |
+
+`diffsage --version` (or `-v`, `-V`) prints the version; `diffsage <command> --help` lists
+every option.
+
 ---
 
 ## Pull Request Workflow
 
 The `diffsage pr` command analyzes the current Git branch against a resolved base branch and generates a structured pull request draft.
 
-The workflow is interactive:
+The workflow is interactive. Every check runs before the AI is called, so a problem
+is reported in seconds and costs no tokens:
 
 ```text
-Analyze Git repository
+Fetch origin (once)
         │
         ▼
 Resolve base branch
         │
         ▼
-Generate PR draft
+Check your branch is on origin, at the same commit
+        │
+        ▼
+Check GitHub CLI: installed, logged in, no open PR for this branch
         │
         ▼
 Display base/head branches
         │
         ▼
-Review PR draft
+Generate PR draft
         │
- ┌──────┼──────────────┐
- ▼      ▼              ▼
-Edit  Regenerate      Cancel
- │      │
- └──────┴───────┐
-                ▼
-             Accept
-                │
-                ▼
-        Validate GitHub access
-                │
-                ▼
-        Create GitHub pull request
-                │
-                ▼
-        Display pull request URL
+        ▼
+Review PR draft ◄─────────────┐
+        │                     │
+ ┌──────┼───────┬─────────┐   │
+ ▼      ▼       ▼         ▼   │
+Accept Edit  Regenerate Cancel│
+ │      │       │             │
+ │      └───────┴─────────────┘
+ ▼
+Create GitHub pull request
+        │
+        ▼
+Display pull request URL
 ```
 
 Your branch is compared with the base branch as it is on origin (DiffSage fetches it
@@ -529,6 +517,45 @@ git log -1 --format=%B | diffsage commit --check -
 
 ---
 
+# Using DiffSage in Scripts and CI
+
+Where nobody can answer a question (CI, git hooks, scripts with piped input), `commit`
+and `pr` stop at once with exit code 2 unless they are told what to do:
+
+- `--yes` accepts the result, `--dry-run` only shows it.
+- `--json` prints one JSON document on stdout for the script to read; messages for people
+  go to stderr. It needs `--yes` or `--dry-run`.
+- The exit code says what went wrong (see [Exit Codes](#exit-codes)), so a script can
+  react without reading messages.
+- Give the API key as `DIFFSAGE_API_KEY` from the CI system's secrets, and any setting as
+  a `DIFFSAGE_*` variable (see [Configuration](#configuration)).
+
+For example, in GitHub Actions, check that every commit of a pull request follows
+Conventional Commits. This needs no API key:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- run: pipx install diffsage
+- name: Check commit messages
+  run: |
+    for commit in $(git rev-list --no-merges "origin/$GITHUB_BASE_REF..HEAD"); do
+      git log -1 --format=%B "$commit" | diffsage commit --check -
+    done
+```
+
+And from a script, generate a commit message without committing, and read it:
+
+```bash
+DIFFSAGE_API_KEY="$GEMINI_API_KEY" diffsage commit --dry-run --json
+```
+
+`diffsage doctor --json` checks the whole setup (Git, configuration, API key, GitHub CLI)
+and exits with the code of the first failed check, so it works as a first CI step.
+
+---
+
 # Seeing What DiffSage Did
 
 Add `--verbose` (or `-v`) to `commit` or `pr` to see, on stderr, what DiffSage decided
@@ -575,7 +602,7 @@ documents them together with every `--json` result.
 | 9 | Check failed | `diffsage commit --check` found a message that does not follow Conventional Commits |
 | 130 | Interrupted | Ctrl+C |
 
-For example, in a git hook:
+For example, in a script:
 
 ```bash
 diffsage commit --yes
@@ -683,71 +710,73 @@ Additional project documentation is available within the repository.
 | `docs/automation.md` | `--json` output and exit codes: the contract for hooks, scripts and CI |
 | `docs/changelog.md` | Project changes and milestones |
 | `docs/adrs/ADR-*` | Architecture Decision Records (ADRs) |
+| `CONTRIBUTING.md` | Setting up, the checks, and how changes are merged |
+| `SECURITY.md` | Reporting a vulnerability privately |
 
 ---
 
 # Roadmap
 
-The long-term roadmap focuses on strengthening Git workflows rather than expanding into unrelated developer tooling.
+Planned, in this order:
 
-Planned capabilities include:
+1. **Git hooks**: `prepare-commit-msg` drafts the message inside plain `git commit`, from
+   any IDE or terminal, and `commit-msg` checks it.
+2. **Team policy** in `.diffsage.toml`: allowed types and scopes, maximum subject length,
+   and an issue ID taken from the branch name.
+3. **A GitHub Action** that checks every commit of a pull request.
+4. **Local models (Ollama)**, so your code never has to leave your machine.
+5. **Release notes** from Conventional Commits, between two tags.
 
-- Pull request generation
-- Branch naming assistance
-- Merge assistance
-- Repository summaries
-- Git workflow automation
-- Machine-readable output for automation
-- Additional AI provider integrations
+Not planned: merge and conflict assistance, repository summaries and branch naming. Coding
+agents do these better with the whole codebase as context ([ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md)).
 
-Every planned feature must satisfy the project's mission:
+Every feature must serve the project's purpose:
 
-> **Improve Git workflows while making them more reliable and easier to automate.**
+> **Make every commit and pull request follow the same rules, reliably and cheaply,
+> inside the normal Git workflow.**
 
 ---
 
-# AI-Agent Compatibility
+# Using DiffSage from AI Agents and Tools
 
-DiffSage is designed to work equally well for humans and automation.
+An agent or tool that commits or opens pull requests can call DiffSage instead of
+re-implementing those steps, and the team's rules then apply to its work too:
 
-Instead of requiring every automation tool or AI agent to implement Git workflow logic independently, DiffSage provides a reusable interface that encapsulates:
+- `--yes` or `--dry-run`, so it never waits for an answer
+- `--json`, for one result to read, with messages on stderr
+- exit codes that say what failed, so it can react without parsing messages
 
-- Repository validation
-- Git operations
-- GitHub integration
-- AI integration
-- Workflow execution
-- Error handling
-
-This allows developers, scripts, and AI-driven workflows to interact with Git through a consistent, well-defined toolkit.
-
-DiffSage does **not** replace AI coding assistants.
-
-Instead, it complements them by providing reliable Git workflow capabilities.
+See [Using DiffSage in Scripts and CI](#using-diffsage-in-scripts-and-ci) and
+[docs/automation.md](docs/automation.md).
 
 ---
 
 # Design Principles
 
-Every feature in DiffSage should satisfy the following principles:
+- **Git stays the source of truth.** Every change is made by a normal Git or GitHub CLI
+  command; DiffSage never edits the repository behind Git's back.
+- **AI drafts, people decide.** Nothing is committed or created until you confirm it, or
+  ask for it explicitly with `--yes`.
+- **The same result every time.** Fixed steps and a strict output format, so a team gets
+  consistent commits and pull requests whoever runs it.
+- **Secrets stay home.** Only what a draft needs is sent, after redaction, and keys never
+  appear in output or logs.
+- **Reliability over cleverness.** Check before acting, fail early with a clear message
+  and an exit code, and never leave a half-finished change.
+- **People and automation alike.** Every command works the same at a terminal, in a git
+  hook and in CI.
 
-- Strengthen Git workflows
-- Improve workflow reliability
-- Simplify automation
-- Preserve human control
-- Maintain architectural consistency
-
-Features that fall outside these principles intentionally remain out of scope.
+Features that do not serve these principles are out of scope.
 
 ---
 
 # Contributing
 
-DiffSage is an open-source project and contributions are welcome.
-
-Before contributing, review the project architecture, coding conventions, and architectural decision records in the `docs/` directory.
-
-Additional contribution guidelines will be documented as the project evolves.
+DiffSage is an open-source project and contributions are welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) for setting up, the checks a change must pass, and how
+pull requests are merged. Everyone taking part follows the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in
+[SECURITY.md](SECURITY.md).
 
 ---
 
