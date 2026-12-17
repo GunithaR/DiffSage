@@ -25,6 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 _SUBSECTION = re.compile(r"^### (?P<title>.+)$")
+# "[1.6.0]: https://github.com/.../compare/v1.5.0...v1.6.0", one per version.
+_LINK_DEFINITION = re.compile(r"^\[[^\]]+\]: \S+\n?", re.MULTILINE)
 
 
 class ReleaseNotesError(Exception):
@@ -45,8 +47,10 @@ def changelog_section(changelog: str, version: str) -> str:
 
     following = re.compile(r"^## \[", re.MULTILINE).search(changelog, match.end())
     end = following.start() if following else len(changelog)
+    section = changelog[match.end() : end]
 
-    return changelog[match.end() : end].strip()
+    # The compare links at the end of the file belong to no section.
+    return _LINK_DEFINITION.sub("", section).strip()
 
 
 def python_versions(requires_python: str) -> str:

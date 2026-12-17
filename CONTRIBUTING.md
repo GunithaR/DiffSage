@@ -80,7 +80,8 @@ change: a fix and a refactor are two pull requests.
 
 ## Releases
 
-Maintainers release by moving `[Unreleased]` into a dated version section, bumping the
-version in `pyproject.toml`, and pushing a `vX.Y.Z` tag; the release workflow tests,
+Maintainers release by moving `[Unreleased]` into a dated version section, adding its
+compare link at the end of the changelog (a test checks the links), bumping the version
+in `pyproject.toml`, and pushing a `vX.Y.Z` tag; the release workflow tests,
 builds, publishes to PyPI and creates the GitHub Release (see the README's Releases
 section).

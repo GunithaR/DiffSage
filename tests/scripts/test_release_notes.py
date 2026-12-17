@@ -1,5 +1,6 @@
 """scripts/release_notes.py: the GitHub Release notes written for each tag."""
 
+import re
 import tomllib
 from pathlib import Path
 
@@ -59,6 +60,29 @@ def test_section_is_the_text_up_to_the_next_version() -> None:
 
 def test_the_last_section_runs_to_the_end_of_the_file() -> None:
     assert changelog_section(CHANGELOG, "1.6.0") == "### Fixed\n\n- A crash."
+
+
+def test_compare_links_at_the_end_are_not_part_of_the_last_section() -> None:
+    changelog = CHANGELOG + "\n[1.6.0]: https://github.com/o/r/compare/v1.5.0...v1.6.0\n"
+
+    assert changelog_section(changelog, "1.6.0") == "### Fixed\n\n- A crash."
+
+
+def test_every_version_links_to_its_changes() -> None:
+    """Each heading of docs/changelog.md links to the comparison with the version before,
+    and [Unreleased] to everything since the latest release, so a release cannot forget
+    its link."""
+
+    changelog = (ROOT / "docs" / "changelog.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^## \[([^\]]+)\]", changelog, re.MULTILINE)
+    links = dict(re.findall(r"^\[([^\]]+)\]: (\S+)$", changelog, re.MULTILINE))
+    base = "https://github.com/GunithaR/Diffsage/compare/"
+
+    assert headings[0] == "Unreleased"
+    assert links["Unreleased"] == f"{base}v{headings[1]}...HEAD"
+    for version, previous in zip(headings[1:], [*headings[2:], "1.0.0"], strict=True):
+        assert links.get(version) == f"{base}v{previous}...v{version}", version
+    assert set(links) == set(headings)
 
 
 def test_a_version_is_matched_exactly() -> None:
