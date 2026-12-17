@@ -186,10 +186,11 @@ Actions. Pushing a tag such as `v1.7.0` checks that it matches the version in
 `pyproject.toml` and that `docs/changelog.md` has a `## [1.7.0]` section, then tests,
 builds and publishes. The GitHub Release notes come from that section (Overview, the
 changelog's sections, Compatibility), or from `docs/releases/v1.7.0.md` if it exists,
-whose first line `# <title>` is the release title. Preview them with:
+whose first line `# <title>` is the release title. Preview the notes of any version that
+has a changelog section, for example the latest release:
 
 ```bash
-python scripts/release_notes.py v1.7.0 --notes release-notes.md
+python scripts/release_notes.py v1.6.0 --notes release-notes.md
 ```
 
 ---
@@ -350,33 +351,11 @@ Display AI suggestion
 [N] Cancel
 ```
 
+Open a pull request for the current branch (see
+[Pull Request Workflow](#pull-request-workflow) for every step it checks):
+
 ```bash
-diffsage pr 
-```
-
-PR workflow
-
-```text
-Generate PR draft
-       │
-       ▼
-Show base/head branches
-       │
-       ▼
-Display PR draft
-       │
- ┌─────┼───────────┐
- ▼     ▼           ▼
-Edit Regenerate   Cancel
-       │
-       ▼
-    Accept
-       │
-       ▼
-Create GitHub PR
-       │
-       ▼
-Display PR URL
+diffsage pr
 ```
 
 Named credential profiles are also supported:
@@ -569,7 +548,7 @@ Conventional Commits. This needs no API key:
 And from a script, generate a commit message without committing, and read it:
 
 ```bash
-DIFFSAGE_API_KEY="$GEMINI_KEY" diffsage commit --dry-run --json
+DIFFSAGE_API_KEY="$GEMINI_API_KEY" diffsage commit --dry-run --json
 ```
 
 `diffsage doctor --json` checks the whole setup (Git, configuration, API key, GitHub CLI)
@@ -623,7 +602,7 @@ documents them together with every `--json` result.
 | 9 | Check failed | `diffsage commit --check` found a message that does not follow Conventional Commits |
 | 130 | Interrupted | Ctrl+C |
 
-For example, in a git hook:
+For example, in a script:
 
 ```bash
 diffsage commit --yes
