@@ -249,6 +249,35 @@ diffsage config set timeout 90 --local
 diffsage config unset timeout --local
 ```
 
+## Commit Rules
+
+A team's commit message rules go in the `[commit]` section of the repository's
+`.diffsage.toml`, committed with the code, so every machine applies the same ones.
+`diffsage commit --check` and the `commit-msg` hook reject a message that breaks them and
+list every rule it breaks at once.
+
+```toml
+# .diffsage.toml
+[commit]
+types = ["feat", "fix", "docs", "chore"]   # allowed types
+scopes = ["cart", "api", "ui"]             # allowed scopes; leave out for any scope
+scope_required = false                     # every message needs a scope
+max_subject_length = 72                    # characters in the first line
+body_required = false                      # a body after the first line
+allow_breaking = true                      # breaking changes (`feat!:`) are allowed
+breaking_needs_footer = false              # `!` needs a "BREAKING CHANGE: ..." line
+ticket_pattern = "SHOP-[0-9]+"             # a regular expression
+ticket_required = false                    # every message mentions a ticket
+```
+
+Every rule is optional. Without any, a message only has to follow Conventional Commits:
+the 11 standard types, any scope, no length limit.
+
+The rules come only from config files: built-in defaults, then your global config file,
+then the repository's `.diffsage.toml`, which wins. `DIFFSAGE_*` variables and flags
+never change them, so no one loosens a team's rules for one commit. Rules in your global
+file apply in repositories without their own.
+
 ## API Keys
 
 API keys are not settings: they are never read from `config.toml` or `.diffsage.toml`, so
@@ -595,6 +624,7 @@ and exits with code 9 when the message does not follow the rules:
 
 - the first line is `<type>[(scope)][!]: <subject>`, with a Conventional Commits type
 - a blank line separates the first line from the body
+- the repository's own rules, if it has any (see [Commit Rules](#commit-rules))
 
 To check every commit, install the hooks (see [Git Hooks](#git-hooks)).
 

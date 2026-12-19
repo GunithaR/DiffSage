@@ -8,6 +8,7 @@ from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import load_run_settings
 from diffsage.commands.wiring import commit_workflow, hook_service
 from diffsage.config.paths import get_log_file_path
+from diffsage.config.policy import load_commit_policy
 from diffsage.exceptions import (
     CommitMessageCheckError,
     DiffSageError,
@@ -176,7 +177,7 @@ def _check_commit_message(message_file: str) -> None:
         return
 
     try:
-        result = check_commit_message(text)
+        result = check_commit_message(text, load_commit_policy())
     except CommitMessageCheckError as error:
         logger.info("Commit message rejected: %s", error.message)
         raise CommitMessageCheckError(

@@ -21,6 +21,7 @@ from diffsage.commands.options import (
     load_run_settings,
 )
 from diffsage.commands.wiring import commit_workflow
+from diffsage.config.policy import load_commit_policy
 from diffsage.exceptions import CommitMessageCheckError, InvalidCommitMessageError, UsageError
 from diffsage.git.client import GitClient
 from diffsage.logging.logger import get_logger
@@ -122,7 +123,7 @@ def _check_message(source: str, view: CommitView, json_output: bool) -> None:
     """`diffsage commit --check`: validate a message without generating one."""
 
     try:
-        result = check_commit_message(_read_message(source))
+        result = check_commit_message(_read_message(source), load_commit_policy())
     except CommitMessageCheckError as error:
         raise CommitMessageCheckError(
             f"The commit message does not follow Conventional Commits. {error.message}"
