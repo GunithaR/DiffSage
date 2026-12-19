@@ -23,6 +23,7 @@ from diffsage.parsers.commit_message_parser import (
 from diffsage.services.hook_service import (
     HOOK_NAMES,
     add_draft,
+    has_message,
     message_source,
     wants_draft,
     was_drafted,
@@ -67,6 +68,11 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
 
     if not wants_draft(source):
         logger.info("No draft: Git already has a message (source '%s').", source)
+        return
+
+    if has_message(message_file):
+        # Before the AI is asked: a draft would only be thrown away.
+        logger.info("No draft: the message file already has a message.")
         return
 
     view = HooksView()

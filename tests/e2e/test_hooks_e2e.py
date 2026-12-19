@@ -342,7 +342,8 @@ def test_a_bug_in_diffsage_never_blocks_the_commit(message_file, monkeypatch, ho
 
     monkeypatch.setattr("diffsage.commands.hooks.check_commit_message", broken)
     monkeypatch.setattr("diffsage.commands.hooks.load_run_settings", broken)
-    message_file.write_text("feat: add x\n")
+    # What Git gives each hook: only its comments before the draft, the message after.
+    message_file.write_text(GIT_COMMENTS if hook == "prepare-commit-msg" else "feat: add x\n")
 
     result = runner.invoke(app, ["hooks", "run", hook, str(message_file)])
 

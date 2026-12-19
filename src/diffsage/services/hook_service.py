@@ -113,6 +113,13 @@ def was_drafted(message_text: str) -> bool:
     return any(line.startswith(DRAFT_MARKER) for line in message_text.splitlines())
 
 
+def has_message(message_file: Path) -> bool:
+    """Whether Git's message file already holds a message, for example one written by
+    the hook DiffSage kept, which runs first. Checked before the AI is asked."""
+
+    return has_message_text(message_file.read_text(encoding="utf-8", errors="replace"))
+
+
 def add_draft(message_file: Path, draft: str, hint: str | None = None) -> bool:
     """Put `draft` (and `hint`, if any) at the top of Git's message file, above Git's
     comment lines.
