@@ -51,6 +51,13 @@ class HooksView(BaseView):
             "yourself; the commit is not affected."
         )
 
+    def show_hook_failed(self, hook: str, reason: str) -> None:
+        unchecked = ", unchecked" if hook == "commit-msg" else ""
+        self.show_warning(
+            f"DiffSage's {hook} hook failed: {reason.rstrip('.')}. The commit goes "
+            f"ahead{unchecked}."
+        )
+
     def show_changes(self, changes: list[HookChange]) -> None:
         for change in changes:
             style = _STYLES.get(change.action, "green")

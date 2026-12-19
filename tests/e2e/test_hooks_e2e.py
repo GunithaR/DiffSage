@@ -97,8 +97,12 @@ def test_run_is_hidden_and_checks_the_hook_name() -> None:
 
     assert "install" in help_text and "uninstall" in help_text
     assert " run " not in help_text
-    assert unknown.exit_code == ExitCode.USAGE
-    assert "Unknown hook 'pre-push'" in flat(unknown.output)
+    # A misconfigured hook warns but never blocks the commit.
+    assert unknown.exit_code == 0
+    assert (
+        "! DiffSage's pre-push hook failed: Unknown hook 'pre-push'. DiffSage's hooks are: "
+        "prepare-commit-msg, commit-msg. The commit goes ahead."
+    ) in flat(unknown.output)
 
 
 @posix_shell
@@ -228,8 +232,10 @@ def test_an_unusable_ai_reply_warns_and_lets_the_commit_go_ahead(
 def test_the_hook_needs_the_message_file() -> None:
     result = runner.invoke(app, ["hooks", "run", "prepare-commit-msg"])
 
-    assert result.exit_code == ExitCode.USAGE
-    assert "needs the commit message file" in flat(result.output)
+    assert result.exit_code == 0
+    assert "needs the commit message file Git passes it. The commit goes ahead." in flat(
+        result.output
+    )
 
 
 @posix_shell
@@ -322,8 +328,35 @@ def test_commit_msg_rejects_with_the_reason(message_file, text, reason) -> None:
 def test_commit_msg_cannot_read_the_file(tmp_path) -> None:
     result = runner.invoke(app, ["hooks", "run", "commit-msg", str(tmp_path / "missing")])
 
-    assert result.exit_code == ExitCode.USAGE
-    assert "Cannot read the commit message file" in flat(result.output)
+    assert result.exit_code == 0
+    assert "! DiffSage's commit-msg hook failed: Cannot read the commit message file" in flat(
+        result.output
+    )
+    assert "The commit goes ahead, unchecked." in flat(result.output)
+
+
+@pytest.mark.parametrize("hook", ["prepare-commit-msg", "commit-msg"])
+def test_a_bug_in_diffsage_never_blocks_the_commit(message_file, monkeypatch, hook) -> None:
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr("diffsage.commands.hooks.check_commit_message", broken)
+    monkeypatch.setattr("diffsage.commands.hooks.load_run_settings", broken)
+    message_file.write_text("feat: add x\n")
+
+    result = runner.invoke(app, ["hooks", "run", hook, str(message_file)])
+
+    assert result.exit_code == 0, result.output
+    assert f"! DiffSage's {hook} hook failed: an unexpected error; details are in" in flat(
+        result.output
+    )
+    assert "The commit goes ahead" in flat(result.output)
+
+
+def test_a_rule_violation_still_blocks(message_file) -> None:
+    """The one failure that stops the commit, even with every other error caught."""
+
+    assert check(message_file, "wip: stuff\n").exit_code == ExitCode.CHECK_FAILED
 
 
 @posix_shell
@@ -518,3 +551,41 @@ def test_install_points_to_the_hook_manager_setup(git_repo) -> None:
         "DiffSage's hooks. Add DiffSage to pre-commit instead: see \"Using DiffSage with "
         'pre-commit" in the README (https://github.com/GunithaR/DiffSage#git-hooks).'
     ) in flat(result.output)
+
+
+def install_with_python(monkeypatch, python: Path) -> None:
+    monkeypatch.setattr("diffsage.commands.wiring.sys.executable", str(python))
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+
+
+def fake_python(tmp_path: Path, exit_code: int) -> Path:
+    """A "Python" that fails before DiffSage can run, as a broken install would."""
+
+    python = tmp_path / "broken-python"
+    python.write_text(f"#!/bin/sh\necho 'ModuleNotFoundError: diffsage' >&2\nexit {exit_code}\n")
+    python.chmod(0o755)
+    return python
+
+
+@posix_shell
+def test_a_broken_install_never_blocks_the_commit(git_repo, tmp_path, monkeypatch) -> None:
+    install_with_python(monkeypatch, fake_python(tmp_path, 1))
+    stage_file(git_repo, "a.txt")
+
+    result = git_commit(git_repo, "-m", "anything at all")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "! DiffSage's commit-msg hook stopped with exit code 1. The commit goes ahead." in (
+        result.stderr
+    )
+
+
+@posix_shell
+def test_the_script_passes_on_a_rule_violation(git_repo, tmp_path, monkeypatch) -> None:
+    install_with_python(monkeypatch, fake_python(tmp_path, ExitCode.CHECK_FAILED))
+    stage_file(git_repo, "a.txt")
+
+    result = git_commit(git_repo, "-m", "feat: add a.txt")
+
+    assert result.returncode != 0
+    assert "stopped with exit code" not in result.stderr

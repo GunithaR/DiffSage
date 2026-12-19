@@ -7,6 +7,7 @@ import typer
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import load_run_settings
 from diffsage.commands.wiring import commit_workflow, hook_service
+from diffsage.config.paths import get_log_file_path
 from diffsage.exceptions import (
     CommitMessageCheckError,
     DiffSageError,
@@ -108,12 +109,35 @@ def run(
     # message's source and commit.
     arguments: Annotated[list[str] | None, typer.Argument(metavar="[ARGUMENTS]...")] = None,
 ) -> None:
-    """Called by the installed hook scripts, not by people."""
+    """Called by the installed hook scripts and hook managers, not by people.
 
+    Only a message that breaks the rules stops the commit (exit code 9). Any other
+    failure is DiffSage's own problem, not the commit's: it is shown as a warning and
+    the commit goes ahead.
+    """
+
+    try:
+        _run_hook(hook, arguments or [])
+
+    except CommitMessageCheckError:
+        raise
+
+    except DiffSageError as error:
+        logger.warning("%s hook failed: %s", hook, error.message)
+        HooksView().show_hook_failed(hook, error.message)
+
+    # The one other place a broad except is right (docs/conventions.md, Errors): a bug in
+    # DiffSage must not stop people committing.
+    except Exception:
+        logger.exception("Unexpected error in the %s hook.", hook)
+        HooksView().show_hook_failed(
+            hook, f"an unexpected error; details are in {get_log_file_path()}."
+        )
+
+
+def _run_hook(hook: str, arguments: list[str]) -> None:
     if hook not in HOOK_NAMES:
         raise UsageError(f"Unknown hook '{hook}'. DiffSage's hooks are: {', '.join(HOOK_NAMES)}.")
-
-    arguments = arguments or []
 
     if not arguments:
         raise UsageError(f"The {hook} hook needs the commit message file Git passes it.")

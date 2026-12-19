@@ -83,9 +83,11 @@ Every failure DiffSage expects is a `DiffSageError` (ADR-012):
 - **Translate errors from other libraries** where they happen: a client catches the SDK's
   or subprocess's error and raises a `DiffSageError`, keeping the original as the cause
   (`raise … from error`).
-- **Never catch `Exception` to carry on.** The shared handler is the one place that
-  does, to log anything unexpected with its traceback and show one "unexpected error"
-  line. Elsewhere, a broad `except` is only for cleaning up before re-raising (as
+- **Never catch `Exception` to carry on.** The shared handler is one place that does, to
+  log anything unexpected with its traceback and show one "unexpected error" line. The
+  other is `diffsage hooks run`: a Git hook must never stop a commit because of
+  DiffSage's own failure, so it logs the traceback, warns, and lets the commit go ahead;
+  only a rule violation (exit code 9) stops it. Elsewhere, a broad `except` is only for cleaning up before re-raising (as
   `write_private_text()` deletes its temporary file), or inside a logging handler, which
   must never break a command.
 - **No secrets in messages.** An error never includes an API key, and never includes

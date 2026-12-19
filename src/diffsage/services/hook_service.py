@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from diffsage.exceptions import HookConflictError, NotGitRepositoryError
+from diffsage.exit_codes import ExitCode
 from diffsage.git.client import GitClient
 from diffsage.logging.logger import get_logger
 from diffsage.models.hooks import HookAction, HookChange
@@ -38,9 +39,20 @@ fi
 # commit goes ahead as if DiffSage were not here.
 python={python}
 if [ -x "$python" ]; then
-    exec "$python" -m diffsage hooks run {name} "$@"
+    "$python" -m diffsage hooks run {name} "$@"
 elif command -v diffsage >/dev/null 2>&1; then
-    exec diffsage hooks run {name} "$@"
+    diffsage hooks run {name} "$@"
+else
+    exit 0
+fi
+status=$?
+
+# Only a message that breaks the rules stops the commit. Anything else is DiffSage's
+# own problem (even one too early for DiffSage to report, such as a broken install).
+if [ "$status" -eq {check_failed} ]; then
+    exit {check_failed}
+elif [ "$status" -ne 0 ]; then
+    echo "! DiffSage's {name} hook stopped with exit code $status. The commit goes ahead." >&2
 fi
 exit 0
 """
@@ -53,6 +65,7 @@ def hook_script(name: str, python_executable: str) -> str:
         marker=HOOK_MARKER,
         name=name,
         kept_name=name + KEPT_HOOK_SUFFIX,
+        check_failed=int(ExitCode.CHECK_FAILED),
         # Forward slashes: Git for Windows' sh reads C:/... but not C:\... paths.
         python=shlex.quote(Path(python_executable).as_posix()),
     )

@@ -511,6 +511,10 @@ as VS Code's, pass their message the same way, so they get the check but no draf
 the draft cannot be made (no API key, the AI unreachable), DiffSage says why and the
 editor opens empty.
 
+Only a message that breaks the rules stops a commit. DiffSage's own problems never do: a
+bug, an unreadable message file or a broken install is shown as a warning, and the
+commit goes ahead.
+
 Install them in a repository, once:
 
 ```bash
