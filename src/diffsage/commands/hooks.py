@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Annotated
 
@@ -18,7 +19,13 @@ from diffsage.parsers.commit_message_parser import (
     check_commit_message,
     has_message_text,
 )
-from diffsage.services.hook_service import HOOK_NAMES, add_draft, wants_draft, was_drafted
+from diffsage.services.hook_service import (
+    HOOK_NAMES,
+    add_draft,
+    message_source,
+    wants_draft,
+    was_drafted,
+)
 from diffsage.ui.commit_view import CommitView
 from diffsage.ui.hooks_view import HooksView
 
@@ -112,8 +119,7 @@ def run(
         raise UsageError(f"The {hook} hook needs the commit message file Git passes it.")
 
     if hook == "prepare-commit-msg":
-        source = arguments[1] if len(arguments) > 1 else ""
-        _prepare_commit_message(Path(arguments[0]), source)
+        _prepare_commit_message(Path(arguments[0]), message_source(arguments, os.environ))
     else:
         _check_commit_message(arguments[0])
 

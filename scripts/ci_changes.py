@@ -19,7 +19,8 @@ import subprocess
 import sys
 
 # Read by tests or by the package build: a change to them runs the quick job.
-#   README.md          test_exit_codes, test_coverage_badge, test_readme_settings;
+#   README.md          test_exit_codes, test_coverage_badge, test_readme_settings,
+#                      e2e/test_hook_managers_e2e;
 #                      the PyPI page (build)
 #   docs/automation.md test_automation_contract
 #   docs/changelog.md  tests/scripts/test_release_notes
