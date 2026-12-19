@@ -71,10 +71,17 @@ def wants_draft(source: str) -> bool:
 # Shown in the editor under the draft. Saving, or closing without saving, commits the
 # draft, because DiffSage already wrote it to the file: an empty message is Git's only
 # way to cancel, so the editor says so.
+DRAFT_MARKER = "# DiffSage drafted the message above"
 CANCEL_HINT = (
-    "# DiffSage drafted the message above: keep it, change it, or delete it to cancel\n"
+    f"{DRAFT_MARKER}: keep it, change it, or delete it to cancel\n"
     "# the commit (Git cancels a commit whose message is empty).\n"
 )
+
+
+def was_drafted(message_text: str) -> bool:
+    """Whether this message file went through DiffSage's draft (its hint is still there)."""
+
+    return any(line.startswith(DRAFT_MARKER) for line in message_text.splitlines())
 
 
 def add_draft(message_file: Path, draft: str, hint: str | None = None) -> bool:

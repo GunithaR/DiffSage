@@ -15,6 +15,7 @@ from diffsage.services.hook_service import (
     add_draft,
     hook_script,
     wants_draft,
+    was_drafted,
 )
 from tests.helpers import run_git
 
@@ -255,3 +256,8 @@ def test_the_hint_only_when_git_ignores_hash_lines(git_repo, settings, hint) -> 
         run_git(["config", key, value], git_repo)
 
     assert service(git_repo).cancel_hint() == hint
+
+
+def test_was_drafted_looks_for_the_hint() -> None:
+    assert was_drafted("feat: add x\n\n" + CANCEL_HINT + GIT_COMMENTS) is True
+    assert was_drafted("feat: add x\n" + GIT_COMMENTS) is False

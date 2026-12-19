@@ -18,7 +18,7 @@ from diffsage.parsers.commit_message_parser import (
     check_commit_message,
     has_message_text,
 )
-from diffsage.services.hook_service import HOOK_NAMES, add_draft, wants_draft
+from diffsage.services.hook_service import HOOK_NAMES, add_draft, wants_draft, was_drafted
 from diffsage.ui.commit_view import CommitView
 from diffsage.ui.hooks_view import HooksView
 
@@ -62,7 +62,8 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
         return
 
     view = HooksView()
-    # The same spinner and message panel as `diffsage commit`.
+    # The same spinner as `diffsage commit`. The message panel comes after the editor, from
+    # commit-msg: what is committed is what the person left there, not this draft.
     commit_view = CommitView()
 
     try:
@@ -87,8 +88,6 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
     service = hook_service()
 
     if add_draft(message_file, commit_message.to_text(), service.cancel_hint()):
-        commit_view.show_generated()
-        commit_view.show_commit(commit_message)
         view.show_drafted()
     else:
         logger.info("No draft: the message file already has a message.")
@@ -151,3 +150,9 @@ def _check_commit_message(message_file: str) -> None:
         ) from error
 
     logger.info("Commit message accepted%s.", f" ({result.skipped})" if result.skipped else "")
+
+    # Only after DiffSage's editor flow (its hint is still in the file): a message typed
+    # with -m is already on screen.
+    if result.message is not None and was_drafted(text):
+        HooksView().show_accepted()
+        CommitView().show_commit(result.message)

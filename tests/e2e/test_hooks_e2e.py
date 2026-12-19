@@ -178,10 +178,10 @@ def test_a_plain_commit_gets_the_draft(git_repo, message_file, fake_provider) ->
     result = prepare(message_file)
 
     assert result.exit_code == 0, result.output
-    # The same panel as `diffsage commit`, then how to keep or cancel it.
-    assert "✓ Commit message generated successfully." in result.output
-    assert "Commit Message" in result.output and "add greeting script" in result.output
+    # No panel yet: it is shown after the editor, with what is committed.
+    assert "✓ Commit message drafted." in result.output
     assert "delete it to cancel the commit." in flat(result.output)
+    assert "Commit Message" not in result.output
     assert message_file.read_text() == (
         "feat: add greeting script\n\n- prints hello\n\n" + CANCEL_HINT + GIT_COMMENTS.lstrip()
     )
@@ -486,3 +486,56 @@ def test_deleting_the_draft_cancels_the_commit(git_repo, tmp_path, monkeypatch) 
     assert result.returncode != 0
     assert "Aborting commit due to empty commit message." in result.stderr
     assert run_git(["rev-parse", "HEAD"], git_repo).stdout == before
+
+
+def test_after_the_draft_the_check_shows_the_final_message(message_file) -> None:
+    edited = "fix(cart): round totals to cents\n\n" + CANCEL_HINT + GIT_COMMENTS.lstrip()
+
+    result = check(message_file, edited)
+
+    assert result.exit_code == 0, result.output
+    assert "✓ Commit message follows Conventional Commits." in result.output
+    assert "Commit Message" in result.output
+    assert "round totals to cents" in result.output
+
+
+def test_a_rejected_draft_shows_no_panel(message_file) -> None:
+    result = check(message_file, "fixed it\n\n" + CANCEL_HINT)
+
+    assert result.exit_code == ExitCode.CHECK_FAILED
+    assert "Commit Message" not in result.output
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home", "hook_process_ai")
+def test_git_commit_shows_what_you_committed_after_the_editor(
+    git_repo, tmp_path, monkeypatch
+) -> None:
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+    editor = tmp_path / "change-editor.sh"
+    editor.write_text('#!/bin/sh\nsed -i.bak "1s/two decimal places/cents/" "$1"\n')
+    editor.chmod(0o755)
+    monkeypatch.setenv("GIT_EDITOR", str(editor))
+
+    result = git_commit(git_repo)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    output = result.stderr
+    drafted = output.index("✓ Commit message drafted.")
+    accepted = output.index("✓ Commit message follows Conventional Commits.")
+    assert drafted < accepted
+    assert "round totals to cents" in output[accepted:]
+    assert "two decimal places" not in output
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home", "hook_process_ai")
+def test_git_commit_with_m_shows_no_panel(git_repo) -> None:
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+
+    result = git_commit(git_repo, "-m", "fix: my own words")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Commit Message" not in result.stderr

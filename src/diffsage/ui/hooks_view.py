@@ -38,9 +38,12 @@ def _describe(change: HookChange) -> str:
 class HooksView(BaseView):
     def show_drafted(self) -> None:
         self._console.print(
-            "[dim]Opening your editor with this message: keep it, change it, or delete it "
-            "to cancel the commit.[/dim]"
+            "[green]✓ Commit message drafted.[/green] [dim]Opening your editor: keep it, "
+            "change it, or delete it to cancel the commit.[/dim]"
         )
+
+    def show_accepted(self) -> None:
+        self._console.print("[green]✓ Commit message follows Conventional Commits.[/green]")
 
     def show_draft_failed(self, reason: str) -> None:
         self.show_warning(
