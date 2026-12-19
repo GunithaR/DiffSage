@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 
 from diffsage.cli import app
 from diffsage.exit_codes import ExitCode
+from diffsage.services.hook_service import CANCEL_HINT
 from tests.helpers import run_git
 
 runner = CliRunner()
@@ -177,9 +178,12 @@ def test_a_plain_commit_gets_the_draft(git_repo, message_file, fake_provider) ->
     result = prepare(message_file)
 
     assert result.exit_code == 0, result.output
-    assert "✓ DiffSage drafted the commit message." in result.output
-    assert (
-        message_file.read_text() == "feat: add greeting script\n\n- prints hello\n" + GIT_COMMENTS
+    # The same panel as `diffsage commit`, then how to keep or cancel it.
+    assert "✓ Commit message generated successfully." in result.output
+    assert "Commit Message" in result.output and "add greeting script" in result.output
+    assert "delete it to cancel the commit." in flat(result.output)
+    assert message_file.read_text() == (
+        "feat: add greeting script\n\n- prints hello\n\n" + CANCEL_HINT + GIT_COMMENTS.lstrip()
     )
     assert "greet.sh" in fake_provider.prompts[0]
 
@@ -449,3 +453,36 @@ def test_a_merge_is_not_blocked(git_repo) -> None:
 
     assert merged.returncode == 0, merged.stdout + merged.stderr
     assert run_git(["log", "-1", "--format=%s"], git_repo).stdout.startswith("Merge branch")
+
+
+def test_no_cancel_hint_when_git_uses_another_comment_character(
+    git_repo, message_file, fake_provider
+) -> None:
+    """With core.commentChar ";", a "#" line would be committed as message text."""
+
+    run_git(["config", "core.commentChar", ";"], git_repo)
+    stage_file(git_repo, "greet.sh")
+    fake_provider.queue("feat: add greeting script")
+
+    assert prepare(message_file).exit_code == 0
+    assert "DiffSage drafted" not in message_file.read_text()
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home", "hook_process_ai")
+def test_deleting_the_draft_cancels_the_commit(git_repo, tmp_path, monkeypatch) -> None:
+    """What the hint in the editor promises."""
+
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+    before = run_git(["rev-parse", "HEAD"], git_repo).stdout
+    editor = tmp_path / "delete-editor.sh"
+    editor.write_text("#!/bin/sh\nsed -i.bak '/^[^#]/d' \"$1\"\n")
+    editor.chmod(0o755)
+    monkeypatch.setenv("GIT_EDITOR", str(editor))
+
+    result = git_commit(git_repo)
+
+    assert result.returncode != 0
+    assert "Aborting commit due to empty commit message." in result.stderr
+    assert run_git(["rev-parse", "HEAD"], git_repo).stdout == before

@@ -82,6 +82,16 @@ class GitClient:
         # A relative answer is relative to where Git ran: this client's folder.
         return (self._repo_path / result.stdout.strip()).resolve()
 
+    def config_value(self, key: str) -> str | None:
+        """Return a Git setting as Git reads it here, or None when it is not set."""
+
+        try:
+            result = self._run_git_command(["config", "--get", key])
+        except subprocess.CalledProcessError:
+            return None
+
+        return result.stdout.strip()
+
     def current_branch(self) -> str:
         """Return the name of the current Git branch."""
 

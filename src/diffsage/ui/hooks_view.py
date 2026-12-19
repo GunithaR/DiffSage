@@ -1,9 +1,13 @@
-from collections.abc import Iterator
-from contextlib import contextmanager
-
 from diffsage.models.hooks import HookAction, HookChange
 from diffsage.services.hook_service import KEPT_HOOK_SUFFIX
 from diffsage.ui.base import BaseView
+
+# The same colours as the other commands: green done, yellow attention, dim no change.
+_STYLES = {
+    HookAction.NOT_INSTALLED: "dim",
+    HookAction.UNCHANGED: "dim",
+    HookAction.LEFT_ALONE: "yellow",
+}
 
 
 def _describe(change: HookChange) -> str:
@@ -32,14 +36,10 @@ def _describe(change: HookChange) -> str:
 
 
 class HooksView(BaseView):
-    @contextmanager
-    def drafting(self) -> Iterator[None]:
-        with self._console.status("DiffSage is drafting the commit message..."):
-            yield
-
     def show_drafted(self) -> None:
         self._console.print(
-            "✓ DiffSage drafted the commit message. Change it as you like in the editor."
+            "[dim]Opening your editor with this message: keep it, change it, or delete it "
+            "to cancel the commit.[/dim]"
         )
 
     def show_draft_failed(self, reason: str) -> None:
@@ -50,9 +50,8 @@ class HooksView(BaseView):
 
     def show_changes(self, changes: list[HookChange]) -> None:
         for change in changes:
-            message = _describe(change)
-
-            if change.action is HookAction.LEFT_ALONE:
-                self._console.print(f"[yellow]{message}[/yellow]", soft_wrap=True)
-            else:
-                self._console.print(message, soft_wrap=True, highlight=False)
+            style = _STYLES.get(change.action, "green")
+            # Paths are printed as given: no wrapping, and no highlighting of their parts.
+            self._console.print(
+                _describe(change), style=style, soft_wrap=True, highlight=False, markup=False
+            )

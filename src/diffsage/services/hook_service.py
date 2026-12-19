@@ -68,8 +68,18 @@ def wants_draft(source: str) -> bool:
     return not source
 
 
-def add_draft(message_file: Path, draft: str) -> bool:
-    """Put `draft` at the top of Git's message file, above Git's comment lines.
+# Shown in the editor under the draft. Saving, or closing without saving, commits the
+# draft, because DiffSage already wrote it to the file: an empty message is Git's only
+# way to cancel, so the editor says so.
+CANCEL_HINT = (
+    "# DiffSage drafted the message above: keep it, change it, or delete it to cancel\n"
+    "# the commit (Git cancels a commit whose message is empty).\n"
+)
+
+
+def add_draft(message_file: Path, draft: str, hint: str | None = None) -> bool:
+    """Put `draft` (and `hint`, if any) at the top of Git's message file, above Git's
+    comment lines.
 
     Returns False, changing nothing, when the file already holds a message, for example
     one written by the hook DiffSage kept, which runs first.
@@ -81,7 +91,11 @@ def add_draft(message_file: Path, draft: str) -> bool:
         return False
 
     # Git's file starts with a blank line, then its "# Please enter..." comments.
-    message_file.write_text(draft + "\n" + existing, encoding="utf-8", newline="\n")
+    message_file.write_text(
+        draft + "\n" + "\n" + (hint or "") + existing.lstrip("\n"),
+        encoding="utf-8",
+        newline="\n",
+    )
     return True
 
 
@@ -109,6 +123,21 @@ class HookService:
             )
 
         return self._git_client.hooks_directory()
+
+    def cancel_hint(self) -> str | None:
+        """CANCEL_HINT, or None when Git would keep it as message text.
+
+        Git removes only lines starting with its comment character, "#" unless
+        core.commentChar (or core.commentString) says otherwise.
+        """
+
+        for key in ("core.commentString", "core.commentChar"):
+            value = self._git_client.config_value(key)
+
+            if value is not None and value != "#":
+                return None
+
+        return CANCEL_HINT
 
     def install(self) -> list[HookChange]:
         """Write DiffSage's hooks, keeping any other hook already there."""

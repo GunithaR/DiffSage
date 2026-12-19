@@ -19,6 +19,7 @@ from diffsage.parsers.commit_message_parser import (
     has_message_text,
 )
 from diffsage.services.hook_service import HOOK_NAMES, add_draft, wants_draft
+from diffsage.ui.commit_view import CommitView
 from diffsage.ui.hooks_view import HooksView
 
 logger = get_logger(__name__)
@@ -61,15 +62,17 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
         return
 
     view = HooksView()
+    # The same spinner and message panel as `diffsage commit`.
+    commit_view = CommitView()
 
     try:
         settings = load_run_settings({})
         commit_service = commit_workflow(settings).commit_service
 
-        with view.drafting():
+        with commit_view.generating():
             raw_message = commit_service.generate_commit_message(on_notice=view.show_warning)
 
-        draft = CommitMessageParser.parse(raw_message).to_text()
+        commit_message = CommitMessageParser.parse(raw_message)
 
     except NoStagedChangesError:
         # `git commit --allow-empty`: nothing to describe.
@@ -81,7 +84,11 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
         view.show_draft_failed(error.message)
         return
 
-    if add_draft(message_file, draft):
+    service = hook_service()
+
+    if add_draft(message_file, commit_message.to_text(), service.cancel_hint()):
+        commit_view.show_generated()
+        commit_view.show_commit(commit_message)
         view.show_drafted()
     else:
         logger.info("No draft: the message file already has a message.")

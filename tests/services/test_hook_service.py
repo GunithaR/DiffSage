@@ -6,7 +6,9 @@ import pytest
 from diffsage.exceptions import HookConflictError, NotGitRepositoryError
 from diffsage.git.client import GitClient
 from diffsage.models.hooks import HookAction
+from diffsage.parsers.commit_message_parser import has_message_text
 from diffsage.services.hook_service import (
+    CANCEL_HINT,
     HOOK_MARKER,
     HOOK_NAMES,
     HookService,
@@ -226,3 +228,30 @@ def test_a_message_already_in_the_file_is_kept(tmp_path) -> None:
 
     assert add_draft(message_file, "feat: add x") is False
     assert message_file.read_text().startswith("JIRA-12")
+
+
+def test_the_cancel_hint_goes_between_the_draft_and_gits_comments(tmp_path) -> None:
+    message_file = tmp_path / "COMMIT_EDITMSG"
+    message_file.write_text(GIT_COMMENTS)
+
+    add_draft(message_file, "feat: add x", CANCEL_HINT)
+
+    assert message_file.read_text() == "feat: add x\n\n" + CANCEL_HINT + GIT_COMMENTS.lstrip()
+    assert has_message_text(CANCEL_HINT) is False
+
+
+@pytest.mark.parametrize(
+    ("settings", "hint"),
+    [
+        ([], CANCEL_HINT),
+        ([("core.commentChar", "#")], CANCEL_HINT),
+        ([("core.commentChar", ";")], None),
+        ([("core.commentChar", "auto")], None),
+        ([("core.commentString", "//")], None),
+    ],
+)
+def test_the_hint_only_when_git_ignores_hash_lines(git_repo, settings, hint) -> None:
+    for key, value in settings:
+        run_git(["config", key, value], git_repo)
+
+    assert service(git_repo).cancel_hint() == hint
