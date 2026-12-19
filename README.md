@@ -34,7 +34,7 @@ tight permissions and a predictable cost. That is what DiffSage is for:
 | Without AI | — | `diffsage commit --check` enforces the commit format in a git hook or CI, with no API key |
 | Team rules | Each developer's own prompts | Shared settings in the repository's `.diffsage.toml` today; team rules planned |
 | Where it runs | Inside the agent's session | Your terminal, git hooks and CI |
-| Model choice | The vendor's models | Gemini today; local models planned |
+| Model choice | The vendor's models | Gemini today; planned: any local, self-hosted or enterprise model through one OpenAI-compatible provider |
 
 No single row is unique; together they are the point. DiffSage also works *with* agents:
 an agent can call it through `--json` and exit codes, and gets your team's rules applied.
@@ -99,7 +99,7 @@ The reasoning is recorded in
 
 The commit, pull request, check and automation features above work today, with one AI
 provider (Gemini). The team features that complete the positioning, Git hooks, team
-rules, a GitHub Action and local models, are next; see the [Roadmap](#roadmap).
+rules, a GitHub Action, and local or company AI endpoints, are next; see the [Roadmap](#roadmap).
 
 ---
 
@@ -724,7 +724,11 @@ Planned, in this order:
 2. **Team policy** in `.diffsage.toml`: allowed types and scopes, maximum subject length,
    and an issue ID taken from the branch name.
 3. **A GitHub Action** that checks every commit of a pull request.
-4. **Local models (Ollama)**, so your code never has to leave your machine.
+4. **Any model your company chooses**, through one OpenAI-compatible provider with a
+   configurable endpoint: a local model (Ollama, LM Studio), a self-hosted server (vLLM)
+   or an enterprise gateway (Azure OpenAI, LiteLLM). Your code goes only where your
+   company allows: to your own machine, or to a provider whose terms keep it out of
+   training.
 5. **Release notes** from Conventional Commits, between two tags.
 
 Not planned: merge and conflict assistance, repository summaries and branch naming. Coding

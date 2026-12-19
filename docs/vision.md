@@ -137,7 +137,8 @@ CI flow. The long-term goals are:
 - Git hooks, so DiffSage works inside plain `git commit`
 - Team policy in the repository's `.diffsage.toml`
 - A GitHub Action that checks every commit of a pull request
-- Local models, so code never has to leave the machine
+- Any model the company chooses (local, self-hosted or an enterprise endpoint), so code
+  goes only where the company allows
 - Release notes from Conventional Commits
 - Machine-readable outputs and stable interfaces for scripts, CI and AI agents
 

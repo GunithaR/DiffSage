@@ -45,7 +45,7 @@ DiffSage competes on guarantees, not on intelligence:
 | Cost and speed | A full agent session on a large model | One small request to a cheap model |
 | Team consistency | Each developer's own prompts | One policy in the repository's `.diffsage.toml` (shared settings today; team rules planned) |
 | Where it runs | Inside the agent's session | Plain `git commit` (message check today, drafting planned), any IDE, and CI |
-| Model choice | The vendor's models | Any supported provider, including local models (planned; Gemini today) |
+| Model choice | The vendor's models | Any local, self-hosted or enterprise model through one OpenAI-compatible provider (planned; Gemini today) |
 
 No single row is a moat; an agent can run in CI too. The combination is the position:
 determinism, minimal permissions, low cost, team policy and provider choice together.
@@ -57,8 +57,15 @@ determinism, minimal permissions, low cost, team policy and provider choice toge
 | Git hooks (`prepare-commit-msg`, `commit-msg`) | DiffSage inside plain `git commit`, from any IDE or terminal |
 | Team policy in `.diffsage.toml` | Every developer's commits and pull requests follow the team's rules, whatever AI they use |
 | A GitHub Action | Check every commit of a pull request, cheaply and with minimal permissions |
-| Local models (Ollama) | "Your code never leaves your machine", together with redaction |
+| An OpenAI-compatible provider with a configurable endpoint | The company decides where its code goes: a local model (Ollama, LM Studio), a self-hosted server (vLLM) or an enterprise gateway (Azure OpenAI, LiteLLM), together with redaction |
 | Release notes from Conventional Commits | Squarely inside Git workflows; the project's own notes show the need |
+
+**Model choice is a must-have, decided on 2026-12-19.** Companies that care where their
+code goes either run their own models or use enterprise plans whose terms keep their data
+out of training. One provider for the OpenAI-compatible API covers both, since Ollama,
+vLLM, LM Studio, LiteLLM and Azure OpenAI all offer it; an Ollama-only provider would
+have served only the first. Gemini through Vertex AI may follow for companies on
+Google's enterprise terms.
 
 **Dropped:** merge and conflict assistance, repository summaries and branch naming
 assistance, which need whole-codebase understanding or save seconds, and the `ask`
