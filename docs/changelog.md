@@ -8,6 +8,7 @@
 
 ### Added
 
+- `diffsage hooks install` adds DiffSage's `prepare-commit-msg` and `commit-msg` hooks to the repository, in the folder Git runs hooks from (`core.hooksPath` included, and shared by worktrees); `diffsage hooks uninstall` removes them. A hook that was already there is kept as `<hook>.pre-diffsage`, still runs first, and is put back on uninstall; a hook DiffSage did not write is never overwritten or deleted. If DiffSage cannot be found when the hook runs, the commit goes ahead.
 - `--verbose` (`-v`) for `diffsage commit` and `diffsage pr` shows on stderr what DiffSage decided and how long each step took: where the settings came from, which API key profile was used, the diff size and how many secrets were redacted, the AI request size, each attempt with its time and tokens, and for `pr` the base branch and the Git and GitHub checks. It never shows the diff, the prompt, the AI's reply or a key, and it leaves stdout unchanged, so it works with `--json`. `diffsage -v` is still the version.
 - Python 3.13, 3.14 and 3.15 are supported. Before, `pipx install diffsage` refused any Python newer than 3.12.
 

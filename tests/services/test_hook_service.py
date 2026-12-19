@@ -1,0 +1,175 @@
+import os
+from pathlib import Path
+
+import pytest
+
+from diffsage.exceptions import HookConflictError, NotGitRepositoryError
+from diffsage.git.client import GitClient
+from diffsage.models.hooks import HookAction
+from diffsage.services.hook_service import HOOK_MARKER, HOOK_NAMES, HookService, hook_script
+from tests.helpers import run_git
+
+PYTHON = "/opt/python/bin/python3"
+
+
+def service(repo: Path, python: str = PYTHON) -> HookService:
+    return HookService(GitClient(repo), python)
+
+
+def actions(changes) -> dict[str, HookAction]:
+    return {change.name: change.action for change in changes}
+
+
+def hooks(repo: Path) -> Path:
+    return repo / ".git" / "hooks"
+
+
+def test_install_writes_both_hooks(git_repo) -> None:
+    changes = service(git_repo).install()
+
+    assert actions(changes) == dict.fromkeys(HOOK_NAMES, HookAction.INSTALLED)
+
+    for name in HOOK_NAMES:
+        path = hooks(git_repo) / name
+        assert path.read_bytes() == hook_script(name, PYTHON).encode()
+        assert b"\r\n" not in path.read_bytes()
+        assert path.read_text().startswith("#!/bin/sh\n" + HOOK_MARKER)
+        assert f"hooks run {name}" in path.read_text()
+        assert [change.path for change in changes if change.name == name] == [path.resolve()]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Unix permission bits only")
+def test_installed_hooks_are_executable(git_repo) -> None:
+    service(git_repo).install()
+
+    for name in HOOK_NAMES:
+        assert (hooks(git_repo) / name).stat().st_mode & 0o111 == 0o111
+
+
+def test_install_follows_core_hooks_path_and_creates_the_folder(git_repo) -> None:
+    run_git(["config", "core.hooksPath", ".githooks"], git_repo)
+
+    service(git_repo).install()
+
+    assert sorted(p.name for p in (git_repo / ".githooks").iterdir()) == sorted(HOOK_NAMES)
+    assert not (hooks(git_repo) / "commit-msg").exists()
+
+
+def test_install_from_a_subfolder_uses_the_repository_hooks(git_repo) -> None:
+    run_git(["config", "core.hooksPath", ".githooks"], git_repo)
+    subfolder = git_repo / "src" / "app"
+    subfolder.mkdir(parents=True)
+
+    service(subfolder).install()
+
+    assert (git_repo / ".githooks" / "commit-msg").exists()
+    assert not (subfolder / ".githooks").exists()
+
+
+def test_install_in_a_worktree_uses_the_shared_hooks(git_repo, tmp_path) -> None:
+    worktree = tmp_path / "worktree"
+    run_git(["worktree", "add", "-b", "feature/x", str(worktree)], git_repo)
+
+    service(worktree).install()
+
+    assert (hooks(git_repo) / "commit-msg").exists()
+
+
+def test_installing_again_changes_nothing(git_repo) -> None:
+    service(git_repo).install()
+
+    assert actions(service(git_repo).install()) == dict.fromkeys(HOOK_NAMES, HookAction.UNCHANGED)
+
+
+def test_installing_with_another_python_updates_the_hooks(git_repo) -> None:
+    service(git_repo).install()
+
+    changes = service(git_repo, "/home/me/.venv/bin/python").install()
+
+    assert actions(changes) == dict.fromkeys(HOOK_NAMES, HookAction.UPDATED)
+    assert "/home/me/.venv/bin/python" in (hooks(git_repo) / "commit-msg").read_text()
+
+
+def test_an_existing_hook_is_kept_and_named_in_the_script(git_repo) -> None:
+    existing = hooks(git_repo) / "commit-msg"
+    existing.write_text("#!/bin/sh\necho team hook\n")
+
+    changes = actions(service(git_repo).install())
+
+    assert changes == {
+        "prepare-commit-msg": HookAction.INSTALLED,
+        "commit-msg": HookAction.KEPT_EXISTING,
+    }
+    assert (hooks(git_repo) / "commit-msg.pre-diffsage").read_text() == (
+        "#!/bin/sh\necho team hook\n"
+    )
+    assert 'kept_hook="$(dirname "$0")/commit-msg.pre-diffsage"' in existing.read_text()
+
+
+def test_a_hook_that_cannot_be_kept_stops_the_install_before_any_change(git_repo) -> None:
+    (hooks(git_repo) / "commit-msg").write_text("#!/bin/sh\necho new team hook\n")
+    (hooks(git_repo) / "commit-msg.pre-diffsage").write_text("#!/bin/sh\necho older\n")
+
+    with pytest.raises(HookConflictError) as error:
+        service(git_repo).install()
+
+    assert "commit-msg.pre-diffsage already exists" in error.value.message
+    assert not (hooks(git_repo) / "prepare-commit-msg").exists()
+    assert "new team hook" in (hooks(git_repo) / "commit-msg").read_text()
+
+
+def test_uninstall_removes_the_hooks(git_repo) -> None:
+    service(git_repo).install()
+
+    assert actions(service(git_repo).uninstall()) == dict.fromkeys(HOOK_NAMES, HookAction.REMOVED)
+    assert not any((hooks(git_repo) / name).exists() for name in HOOK_NAMES)
+
+
+def test_uninstall_puts_back_the_kept_hook(git_repo) -> None:
+    (hooks(git_repo) / "commit-msg").write_text("#!/bin/sh\necho team hook\n")
+    service(git_repo).install()
+
+    changes = actions(service(git_repo).uninstall())
+
+    assert changes["commit-msg"] is HookAction.RESTORED
+    assert (hooks(git_repo) / "commit-msg").read_text() == "#!/bin/sh\necho team hook\n"
+    assert not (hooks(git_repo) / "commit-msg.pre-diffsage").exists()
+
+
+def test_uninstall_restores_the_kept_hook_when_diffsages_was_deleted(git_repo) -> None:
+    (hooks(git_repo) / "commit-msg").write_text("#!/bin/sh\necho team hook\n")
+    service(git_repo).install()
+    (hooks(git_repo) / "commit-msg").unlink()
+
+    assert actions(service(git_repo).uninstall())["commit-msg"] is HookAction.RESTORED
+    assert (hooks(git_repo) / "commit-msg").exists()
+
+
+def test_uninstall_leaves_other_hooks_alone(git_repo) -> None:
+    (hooks(git_repo) / "commit-msg").write_text("#!/bin/sh\necho team hook\n")
+
+    changes = actions(service(git_repo).uninstall())
+
+    assert changes == {
+        "prepare-commit-msg": HookAction.NOT_INSTALLED,
+        "commit-msg": HookAction.LEFT_ALONE,
+    }
+    assert (hooks(git_repo) / "commit-msg").read_text() == "#!/bin/sh\necho team hook\n"
+
+
+@pytest.mark.parametrize("method", ["install", "uninstall"])
+def test_outside_a_repository_is_an_error(isolated_env, method) -> None:
+    with pytest.raises(NotGitRepositoryError):
+        getattr(service(isolated_env.workdir), method)()
+
+
+def test_the_python_path_is_quoted_for_the_shell() -> None:
+    script = hook_script("commit-msg", "/Users/O'Neil/my venv/bin/python")
+
+    assert "python='/Users/O'\"'\"'Neil/my venv/bin/python'" in script
+
+
+def test_a_windows_python_path_uses_forward_slashes() -> None:
+    script = hook_script("commit-msg", "C:/Users/me/pipx/venvs/diffsage/Scripts/python.exe")
+
+    assert "python=C:/Users/me/pipx/venvs/diffsage/Scripts/python.exe" in script

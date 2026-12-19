@@ -6,6 +6,7 @@ here, so a new dependency (for example a second provider's client) changes this 
 and not every command. Tests replace one function instead of patching each class.
 """
 
+import sys
 from dataclasses import dataclass
 
 from diffsage.config.paths import get_credentials_path
@@ -19,6 +20,7 @@ from diffsage.services.credentials_service import CredentialService
 from diffsage.services.editor_service import EditorService
 from diffsage.services.git_service import GitService
 from diffsage.services.github_service import GitHubService
+from diffsage.services.hook_service import HookService
 from diffsage.services.prompt_service import PromptService
 from diffsage.services.pull_request_analysis_service import PullRequestAnalysisService
 from diffsage.services.pull_request_service import PullRequestService
@@ -29,6 +31,12 @@ def credential_service() -> CredentialService:
     """Credentials stored in the user's credentials file, or DIFFSAGE_API_KEY."""
 
     return CredentialService(CredentialsRepository(get_credentials_path()))
+
+
+def hook_service() -> HookService:
+    """Hooks for the repository in the current folder, run by this same Python."""
+
+    return HookService(GitClient(), sys.executable)
 
 
 @dataclass(frozen=True, slots=True)

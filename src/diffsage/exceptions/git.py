@@ -49,5 +49,11 @@ class RemoteUnavailableError(GitError):
     default_message = "Could not reach origin."
 
 
+class HookConflictError(GitError):
+    """Raised when DiffSage cannot install a hook without losing one that is already there."""
+
+    default_message = "A Git hook is in the way of DiffSage's hook."
+
+
 class CommitFailedError(GitError):
     """Raised when `git commit` itself fails, for example when a hook rejects the commit."""
