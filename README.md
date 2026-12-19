@@ -278,6 +278,32 @@ then the repository's `.diffsage.toml`, which wins. `DIFFSAGE_*` variables and f
 never change them, so no one loosens a team's rules for one commit. Rules in your global
 file apply in repositories without their own.
 
+### With commitlint
+
+A repository that already uses [commitlint](https://commitlint.js.org) keeps one rule
+set: DiffSage reads the rules from its commitlint configuration (`commitlint.config.js`,
+`.commitlintrc.json` and the other names commitlint reads, or `package.json`). It asks
+the repository's own commitlint (`node_modules/.bin/commitlint --print-config json`), so
+every file format and preset is read as commitlint reads it. Without commitlint
+installed, a JSON configuration or `package.json` is read directly, with
+`@commitlint/config-conventional` built in; any other one needs `npm install` first.
+
+DiffSage applies these commitlint rules when they are errors (level 2):
+
+| commitlint | DiffSage |
+|------------|----------|
+| `type-enum` | `types` |
+| `scope-enum` | `scopes` |
+| `scope-empty: never` | `scope_required` |
+| `header-max-length` | `max_subject_length` |
+| `body-empty: never` | `body_required` |
+
+commitlint still checks its other rules (such as `subject-case`) wherever the team runs
+it; DiffSage does not. With commitlint, `.diffsage.toml` holds only what commitlint
+lacks: `ticket_pattern`, `ticket_required`, `allow_breaking` and
+`breaking_needs_footer`. Setting one of the five rules above there too is an error, so the
+two never disagree.
+
 ## API Keys
 
 API keys are not settings: they are never read from `config.toml` or `.diffsage.toml`, so

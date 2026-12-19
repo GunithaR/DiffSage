@@ -124,3 +124,70 @@ def test_commit_must_be_a_section(repo_file) -> None:
 
     with pytest.raises(ConfigError, match="commit: must be a \\[commit\\] section"):
         load_commit_policy()
+
+
+# With a commitlint configuration
+
+
+@pytest.fixture
+def commitlint_repo(git_repo):
+    (git_repo / ".commitlintrc.json").write_text(
+        '{"extends": "@commitlint/config-conventional",'
+        ' "rules": {"scope-enum": [2, "always", ["cart", "api"]]}}'
+    )
+    return git_repo
+
+
+@pytest.mark.usefixtures("commitlint_repo")
+def test_commitlint_is_the_rule_source() -> None:
+    policy = load_commit_policy()
+
+    assert policy.scopes == ("cart", "api")
+    assert policy.max_subject_length == 100
+    assert policy.source == ".commitlintrc.json"
+
+
+def test_diffsage_toml_adds_what_commitlint_lacks(commitlint_repo) -> None:
+    (commitlint_repo / ".diffsage.toml").write_text(
+        '[commit]\nticket_pattern = "SHOP-[0-9]+"\nticket_required = true\n'
+    )
+
+    policy = load_commit_policy()
+
+    assert (policy.scopes, policy.ticket_required) == (("cart", "api"), True)
+    assert policy.source == ".commitlintrc.json and .diffsage.toml"
+
+
+def test_diffsage_toml_must_not_repeat_commitlint_rules(commitlint_repo) -> None:
+    (commitlint_repo / ".diffsage.toml").write_text('[commit]\nscopes = ["ui"]\n')
+
+    with pytest.raises(ConfigError) as error:
+        load_commit_policy()
+
+    assert error.value.message.startswith(
+        ".commitlintrc.json already sets the commit rules, so .diffsage.toml must not: "
+        "remove commit.scopes from it."
+    )
+
+
+@pytest.mark.usefixtures("commitlint_repo")
+def test_the_repository_commitlint_wins_over_personal_rules(global_file) -> None:
+    global_file.write_text("[commit]\nmax_subject_length = 50\nbody_required = true\n")
+
+    policy = load_commit_policy()
+
+    assert policy.max_subject_length == 100
+    assert policy.body_required is False
+
+
+def test_commitlint_values_diffsage_cannot_use(git_repo) -> None:
+    (git_repo / ".commitlintrc.json").write_text(
+        '{"rules": {"header-max-length": [2, "always", 10]}}'
+    )
+
+    with pytest.raises(
+        ConfigError,
+        match="Cannot use the commitlint rules in .commitlintrc.json: "
+        "header-max-length: Input should be greater than or equal to 20",
+    ):
+        load_commit_policy()
