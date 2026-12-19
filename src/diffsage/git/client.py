@@ -70,6 +70,28 @@ class GitClient:
         result = self._run_git_command(["rev-parse", "--show-toplevel"])
         return Path(result.stdout.strip())
 
+    def hooks_directory(self) -> Path:
+        """Return the folder Git runs this repository's hooks from.
+
+        Git works it out, so the answer is the one Git itself uses: core.hooksPath when
+        it is set (relative to the working tree, as Git reads it), otherwise the hooks
+        folder of the main repository, which linked worktrees share.
+        """
+
+        result = self._run_git_command(["rev-parse", "--git-path", "hooks"])
+        # A relative answer is relative to where Git ran: this client's folder.
+        return (self._repo_path / result.stdout.strip()).resolve()
+
+    def config_value(self, key: str) -> str | None:
+        """Return a Git setting as Git reads it here, or None when it is not set."""
+
+        try:
+            result = self._run_git_command(["config", "--get", key])
+        except subprocess.CalledProcessError:
+            return None
+
+        return result.stdout.strip()
+
     def current_branch(self) -> str:
         """Return the name of the current Git branch."""
 

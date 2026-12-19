@@ -1,0 +1,25 @@
+# DiffSage's hooks for the pre-commit framework (https://pre-commit.com).
+# Setup: "Using DiffSage with pre-commit" in the README.
+
+- id: diffsage-draft
+  name: DiffSage drafts the commit message
+  description: >-
+    For a plain `git commit`, opens the editor with a Conventional Commits message drafted
+    from the staged changes. Needs an API key; without one the editor opens empty.
+  entry: diffsage hooks run prepare-commit-msg
+  language: python
+  stages: [prepare-commit-msg]
+  # Without it, pre-commit hides what DiffSage prints unless the hook fails.
+  verbose: true
+  minimum_pre_commit_version: "3.2.0"
+
+- id: diffsage-check
+  name: DiffSage checks the commit message
+  description: >-
+    Cancels a commit whose message does not follow Conventional Commits, and says why.
+    No AI and no API key.
+  entry: diffsage hooks run commit-msg
+  language: python
+  stages: [commit-msg]
+  verbose: true
+  minimum_pre_commit_version: "3.2.0"

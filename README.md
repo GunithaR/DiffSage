@@ -51,6 +51,8 @@ The reasoning is recorded in
 - Review, edit in your own editor, or regenerate before anything is committed
 - `diffsage commit --check` validates any message without the AI, for a `commit-msg`
   git hook or CI
+- Git hooks bring both into plain `git commit`: the editor opens with a drafted message,
+  and a message that breaks the rules is rejected with the reason
 
 **Pull requests**
 
@@ -403,6 +405,8 @@ diffsage auth unset gemini
 | `diffsage auth get` | Display a credential with the API key masked |
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
+| `diffsage hooks install` | Add DiffSage's Git hooks to this repository (see [Git Hooks](#git-hooks)) |
+| `diffsage hooks uninstall` | Remove DiffSage's Git hooks, putting back any hook they kept |
 
 `commit` and `pr` take the same options:
 
@@ -490,6 +494,97 @@ for that section, so clear comments give better drafts:
 
 ---
 
+# Git Hooks
+
+With DiffSage's hooks, plain `git commit` does the work of `diffsage commit`:
+
+1. `prepare-commit-msg` drafts a message from the staged changes and opens your editor
+   with it. Keep it, change it, or delete it to cancel the commit.
+2. `commit-msg` checks the message you saved, with no AI and no API key, and cancels the
+   commit with the reason if it breaks the rules (see
+   [Checking Commit Messages](#checking-commit-messages)). After a draft, it shows the
+   message being committed.
+
+A commit that already has a message gets no draft: `-m`, `-F`, `--fixup`, `--amend`,
+`-c`/`-C`, a commit template, merges, squashes and reverts. Editors' commit boxes, such
+as VS Code's, pass their message the same way, so they get the check but no draft. If
+the draft cannot be made (no API key, the AI unreachable), DiffSage says why and the
+editor opens empty.
+
+Only a message that breaks the rules stops a commit. DiffSage's own problems never do: a
+bug, an unreadable message file or a broken install is shown as a warning, and the
+commit goes ahead.
+
+Install them in a repository, once:
+
+```bash
+diffsage hooks install
+```
+
+They go where Git runs hooks from, `core.hooksPath` included. A hook already there is
+kept as `<hook>.pre-diffsage` and still runs first. `diffsage hooks uninstall` removes
+DiffSage's hooks and puts that hook back.
+
+If the repository uses a hook manager, add DiffSage to it instead: `diffsage hooks
+install` stops and says so, because the manager would replace or skip DiffSage's hooks.
+
+## Using DiffSage with pre-commit
+
+In `.pre-commit-config.yaml`:
+
+```yaml
+default_install_hook_types: [pre-commit, prepare-commit-msg, commit-msg]
+repos:
+  - repo: https://github.com/GunithaR/DiffSage
+    rev: v1.7.0
+    hooks:
+      - id: diffsage-draft
+      - id: diffsage-check
+```
+
+Then run `pre-commit install`. pre-commit installs DiffSage itself; the draft uses the
+API key stored with `diffsage auth set` or `DIFFSAGE_API_KEY`. Keep only
+`diffsage-check` for the check alone.
+
+## Using DiffSage with husky
+
+DiffSage must be installed on each developer's machine (`pipx install diffsage`). Create
+two files:
+
+`.husky/prepare-commit-msg`
+
+```sh
+diffsage hooks run prepare-commit-msg "$1" "$2" "$3"
+```
+
+`.husky/commit-msg`
+
+```sh
+diffsage hooks run commit-msg "$1"
+```
+
+## Using DiffSage with lefthook
+
+DiffSage must be installed on each developer's machine (`pipx install diffsage`). In
+`lefthook.yml`:
+
+```yaml
+prepare-commit-msg:
+  commands:
+    diffsage:
+      run: diffsage hooks run prepare-commit-msg {0}
+commit-msg:
+  commands:
+    diffsage:
+      run: diffsage hooks run commit-msg {1}
+```
+
+Then run `lefthook install`. Use `{0}` for `prepare-commit-msg`, not `{1} {2} {3}`:
+lefthook passes a missing argument as the text `{2}`, and DiffSage would then never
+draft.
+
+---
+
 # Checking Commit Messages
 
 `diffsage commit --check <file>` checks a commit message against Conventional Commits
@@ -501,13 +596,7 @@ and exits with code 9 when the message does not follow the rules:
 - the first line is `<type>[(scope)][!]: <subject>`, with a Conventional Commits type
 - a blank line separates the first line from the body
 
-To check every commit, add a `commit-msg` hook to the repository (`.git/hooks/commit-msg`,
-made executable with `chmod +x`):
-
-```sh
-#!/bin/sh
-exec diffsage commit --check "$1"
-```
+To check every commit, install the hooks (see [Git Hooks](#git-hooks)).
 
 In CI, check the latest commit through standard input:
 

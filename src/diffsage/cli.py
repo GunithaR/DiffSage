@@ -9,6 +9,7 @@ from diffsage.commands.commit import commit
 from diffsage.commands.config import app as config_app
 from diffsage.commands.doctor import doctor
 from diffsage.commands.error_handler import handle_command_errors
+from diffsage.commands.hooks import app as hooks_app
 from diffsage.commands.pr import pr
 from diffsage.config.loader import load_settings
 from diffsage.exceptions import ConfigError
@@ -90,4 +91,8 @@ app.add_typer(
 app.add_typer(
     auth_app,
     name="auth",
+)
+app.add_typer(
+    hooks_app,
+    name="hooks",
 )

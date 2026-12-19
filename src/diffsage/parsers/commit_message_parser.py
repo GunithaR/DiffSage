@@ -80,6 +80,12 @@ def _as_git_commits_it(text: str) -> list[str]:
     return _trim_blank_lines([line for line in lines if not line.startswith("#")])
 
 
+def has_message_text(text: str) -> bool:
+    """True if Git would commit some text from this message file, not only comments."""
+
+    return bool(_as_git_commits_it(text))
+
+
 @dataclass(slots=True)
 class CheckResult:
     message: CommitMessage | None

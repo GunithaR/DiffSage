@@ -80,6 +80,7 @@ jobs:
         run: >-
           pytest tests/test_exit_codes.py tests/test_automation_contract.py
           tests/test_coverage_badge.py tests/test_readme_settings.py tests/scripts
+          tests/e2e/test_hook_managers_e2e.py
 
       - name: Build package
         run: python -m build

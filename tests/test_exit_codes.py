@@ -36,6 +36,7 @@ EXPECTED = {
     "BranchesDivergedError": ExitCode.GIT,
     "RemoteUnavailableError": ExitCode.GIT,
     "CommitFailedError": ExitCode.GIT,
+    "HookConflictError": ExitCode.GIT,
     "DetachedHeadError": ExitCode.GIT,
     "SameBranchError": ExitCode.GIT,
     "ProviderError": ExitCode.AI_PROVIDER,
