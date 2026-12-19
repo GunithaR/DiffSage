@@ -11,6 +11,7 @@ from diffsage.exceptions import HookConflictError, NotGitRepositoryError
 from diffsage.git.client import GitClient
 from diffsage.logging.logger import get_logger
 from diffsage.models.hooks import HookAction, HookChange
+from diffsage.parsers.commit_message_parser import has_message_text
 
 logger = get_logger(__name__)
 
@@ -54,6 +55,34 @@ def hook_script(name: str, python_executable: str) -> str:
         # Forward slashes: Git for Windows' sh reads C:/... but not C:\... paths.
         python=shlex.quote(Path(python_executable).as_posix()),
     )
+
+
+def wants_draft(source: str) -> bool:
+    """Whether prepare-commit-msg should draft a message, from the source Git passes it.
+
+    Git passes no source only for a plain `git commit`. Every other source already has a
+    message that is not DiffSage's to replace: "message" (-m, -F, --fixup), "template"
+    (-t, commit.template), "merge", "squash", and "commit" (--amend, -c, -C, revert).
+    """
+
+    return not source
+
+
+def add_draft(message_file: Path, draft: str) -> bool:
+    """Put `draft` at the top of Git's message file, above Git's comment lines.
+
+    Returns False, changing nothing, when the file already holds a message, for example
+    one written by the hook DiffSage kept, which runs first.
+    """
+
+    existing = message_file.read_text(encoding="utf-8", errors="replace")
+
+    if has_message_text(existing):
+        return False
+
+    # Git's file starts with a blank line, then its "# Please enter..." comments.
+    message_file.write_text(draft + "\n" + existing, encoding="utf-8", newline="\n")
+    return True
 
 
 def _is_diffsage_hook(path: Path) -> bool:

@@ -150,3 +150,174 @@ def test_without_diffsage_the_commit_still_goes_ahead(git_repo, monkeypatch) -> 
     result = git_commit(git_repo, "-m", "feat: add a.txt")
 
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+# prepare-commit-msg: `diffsage hooks run prepare-commit-msg <file> [<source> [<commit>]]`
+
+GIT_COMMENTS = "\n# Please enter the commit message for your changes.\n"
+
+
+@pytest.fixture
+def message_file(git_repo) -> Path:
+    """Git's message file as Git writes it before prepare-commit-msg runs."""
+
+    path = git_repo / ".git" / "COMMIT_EDITMSG"
+    path.write_text(GIT_COMMENTS)
+    return path
+
+
+def prepare(message_file: Path, *source: str):
+    return runner.invoke(app, ["hooks", "run", "prepare-commit-msg", str(message_file), *source])
+
+
+def test_a_plain_commit_gets_the_draft(git_repo, message_file, fake_provider) -> None:
+    stage_file(git_repo, "greet.sh")
+    fake_provider.queue("```\nfeat: add greeting script\n\n- prints hello\n```")
+
+    result = prepare(message_file)
+
+    assert result.exit_code == 0, result.output
+    assert "✓ DiffSage drafted the commit message." in result.output
+    assert (
+        message_file.read_text() == "feat: add greeting script\n\n- prints hello\n" + GIT_COMMENTS
+    )
+    assert "greet.sh" in fake_provider.prompts[0]
+
+
+@pytest.mark.parametrize("source", [["message"], ["template"], ["merge"], ["commit", "HEAD"]])
+def test_a_message_git_already_has_is_left_alone(git_repo, message_file, fake_provider, source):
+    stage_file(git_repo, "greet.sh")
+
+    result = prepare(message_file, *source)
+
+    assert result.exit_code == 0, result.output
+    assert message_file.read_text() == GIT_COMMENTS
+    assert fake_provider.prompts == []
+
+
+def test_nothing_staged_is_quiet(message_file, fake_provider) -> None:
+    """`git commit --allow-empty`."""
+
+    result = prepare(message_file)
+
+    assert result.exit_code == 0, result.output
+    assert result.output == ""
+    assert fake_provider.prompts == []
+
+
+def test_no_api_key_warns_and_lets_the_commit_go_ahead(git_repo, message_file) -> None:
+    stage_file(git_repo, "greet.sh")
+
+    result = prepare(message_file)
+
+    assert result.exit_code == 0, result.output
+    assert "! DiffSage could not draft a commit message:" in flat(result.output)
+    assert "the commit is not affected." in flat(result.output)
+    assert message_file.read_text() == GIT_COMMENTS
+
+
+def test_an_unusable_ai_reply_warns_and_lets_the_commit_go_ahead(
+    git_repo, message_file, fake_provider
+) -> None:
+    stage_file(git_repo, "greet.sh")
+    fake_provider.queue("Sure! I changed some files.")
+
+    result = prepare(message_file)
+
+    assert result.exit_code == 0, result.output
+    assert "could not draft a commit message: The first line must look like" in flat(result.output)
+    assert message_file.read_text() == GIT_COMMENTS
+
+
+def test_the_hook_needs_the_message_file() -> None:
+    result = runner.invoke(app, ["hooks", "run", "prepare-commit-msg"])
+
+    assert result.exit_code == ExitCode.USAGE
+    assert "needs the commit message file" in flat(result.output)
+
+
+FAKE_AI = '''\
+"""Loaded by Python at startup (PYTHONPATH): the hook's DiffSage process gets a fake AI."""
+
+import os
+
+from diffsage.models.provider import ProviderResponse
+from diffsage.services import ai_service
+
+
+class _Provider:
+    def generate(self, request):
+        return ProviderResponse(
+            content=os.environ["FAKE_AI_REPLY"], provider="fake", model=request.model,
+            input_tokens=0, output_tokens=0, finish_reason="STOP", latency_ms=0,
+        )
+
+
+ai_service.create_provider = lambda _settings, _credential: _Provider()
+'''
+
+
+@pytest.fixture
+def editor_sees(tmp_path, monkeypatch) -> Path:
+    """GIT_EDITOR copies what the editor would show into the returned file."""
+
+    seen = tmp_path / "editor-saw.txt"
+    editor = tmp_path / "editor.sh"
+    editor.write_text(f'#!/bin/sh\ncp "$1" "{seen}"\n')
+    editor.chmod(0o755)
+    monkeypatch.setenv("GIT_EDITOR", str(editor))
+    return seen
+
+
+@pytest.fixture
+def hook_process_ai(tmp_path, monkeypatch) -> None:
+    site = tmp_path / "fake-ai"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(FAKE_AI)
+    monkeypatch.setenv("PYTHONPATH", str(site))
+    monkeypatch.setenv("DIFFSAGE_API_KEY", "test-key")
+    monkeypatch.setenv("FAKE_AI_REPLY", "fix(cart): round totals to two decimal places")
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home", "hook_process_ai")
+def test_git_commit_opens_the_editor_with_the_draft(git_repo, editor_sees) -> None:
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+
+    result = git_commit(git_repo)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert editor_sees.read_text().startswith("fix(cart): round totals to two decimal places\n")
+    assert "# Please enter the commit message" in editor_sees.read_text()
+    assert run_git(["log", "-1", "--format=%s"], git_repo).stdout.strip() == (
+        "fix(cart): round totals to two decimal places"
+    )
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home", "hook_process_ai")
+def test_git_commit_with_m_keeps_your_message(git_repo, editor_sees) -> None:
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+
+    result = git_commit(git_repo, "-m", "fix: my own words")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not editor_sees.exists()
+    assert run_git(["log", "-1", "--format=%s"], git_repo).stdout.strip() == "fix: my own words"
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home")
+def test_git_commit_without_an_api_key_opens_an_empty_editor(git_repo, editor_sees) -> None:
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+
+    result = git_commit(git_repo)
+
+    # The editor saw only Git's comments, so Git aborts for an empty message: the
+    # hook did not cancel the commit, the missing message did.
+    assert "could not draft a commit message" in flat(result.stdout + result.stderr)
+    assert "Aborting commit due to empty commit message." in result.stderr
+    assert editor_sees.read_text().lstrip().startswith("# Please enter")

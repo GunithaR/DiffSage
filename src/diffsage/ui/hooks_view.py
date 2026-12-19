@@ -1,3 +1,6 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from diffsage.models.hooks import HookAction, HookChange
 from diffsage.services.hook_service import KEPT_HOOK_SUFFIX
 from diffsage.ui.base import BaseView
@@ -29,6 +32,22 @@ def _describe(change: HookChange) -> str:
 
 
 class HooksView(BaseView):
+    @contextmanager
+    def drafting(self) -> Iterator[None]:
+        with self._console.status("DiffSage is drafting the commit message..."):
+            yield
+
+    def show_drafted(self) -> None:
+        self._console.print(
+            "✓ DiffSage drafted the commit message. Change it as you like in the editor."
+        )
+
+    def show_draft_failed(self, reason: str) -> None:
+        self.show_warning(
+            f"DiffSage could not draft a commit message: {reason} Write the message "
+            "yourself; the commit is not affected."
+        )
+
     def show_changes(self, changes: list[HookChange]) -> None:
         for change in changes:
             message = _describe(change)

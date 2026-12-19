@@ -6,7 +6,14 @@ import pytest
 from diffsage.exceptions import HookConflictError, NotGitRepositoryError
 from diffsage.git.client import GitClient
 from diffsage.models.hooks import HookAction
-from diffsage.services.hook_service import HOOK_MARKER, HOOK_NAMES, HookService, hook_script
+from diffsage.services.hook_service import (
+    HOOK_MARKER,
+    HOOK_NAMES,
+    HookService,
+    add_draft,
+    hook_script,
+    wants_draft,
+)
 from tests.helpers import run_git
 
 PYTHON = "/opt/python/bin/python3"
@@ -173,3 +180,49 @@ def test_a_windows_python_path_uses_forward_slashes() -> None:
     script = hook_script("commit-msg", "C:/Users/me/pipx/venvs/diffsage/Scripts/python.exe")
 
     assert "python=C:/Users/me/pipx/venvs/diffsage/Scripts/python.exe" in script
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("", True),
+        ("message", False),
+        ("template", False),
+        ("merge", False),
+        ("squash", False),
+        ("commit", False),
+    ],
+)
+def test_only_a_plain_git_commit_gets_a_draft(source, expected) -> None:
+    assert wants_draft(source) is expected
+
+
+GIT_COMMENTS = "\n# Please enter the commit message for your changes.\n# On branch main\n"
+
+
+def test_the_draft_goes_above_gits_comments(tmp_path) -> None:
+    message_file = tmp_path / "COMMIT_EDITMSG"
+    message_file.write_text(GIT_COMMENTS)
+
+    assert add_draft(message_file, "feat: add x\n\n- detail") is True
+    assert message_file.read_text() == "feat: add x\n\n- detail\n" + GIT_COMMENTS
+
+
+def test_the_draft_keeps_the_verbose_diff(tmp_path) -> None:
+    message_file = tmp_path / "COMMIT_EDITMSG"
+    verbose = (
+        GIT_COMMENTS
+        + "# ------------------------ >8 ------------------------\ndiff --git a/x b/x\n"
+    )
+    message_file.write_text(verbose)
+
+    assert add_draft(message_file, "feat: add x") is True
+    assert message_file.read_text() == "feat: add x\n" + verbose
+
+
+def test_a_message_already_in_the_file_is_kept(tmp_path) -> None:
+    message_file = tmp_path / "COMMIT_EDITMSG"
+    message_file.write_text("JIRA-12: written by the team's hook\n" + GIT_COMMENTS)
+
+    assert add_draft(message_file, "feat: add x") is False
+    assert message_file.read_text().startswith("JIRA-12")
