@@ -321,3 +321,131 @@ def test_git_commit_without_an_api_key_opens_an_empty_editor(git_repo, editor_se
     assert "could not draft a commit message" in flat(result.stdout + result.stderr)
     assert "Aborting commit due to empty commit message." in result.stderr
     assert editor_sees.read_text().lstrip().startswith("# Please enter")
+
+
+# commit-msg: `diffsage hooks run commit-msg <file>`
+
+
+def check(message_file: Path, text: str):
+    message_file.write_text(text)
+    return runner.invoke(app, ["hooks", "run", "commit-msg", str(message_file)])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "feat(cart): round totals\n\n- two decimals\n" + GIT_COMMENTS,
+        "Merge branch 'feature/x'\n",
+        "fixup! feat: add x\n",
+        "",  # Git aborts an empty message itself, or allows it with --allow-empty-message
+        GIT_COMMENTS,
+    ],
+)
+def test_commit_msg_accepts_quietly(message_file, text) -> None:
+    result = check(message_file, text)
+
+    assert result.exit_code == 0, result.output
+    assert result.output == ""
+
+
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [
+        ("fixed stuff\n", "The first line must look like '<type>[(scope)][!]: <subject>'"),
+        ("wip: stuff\n", "'wip' is not a Conventional Commit type."),
+        ("feat: add x\nno blank line\n", "Leave a blank line between the first line and the body."),
+    ],
+)
+def test_commit_msg_rejects_with_the_reason(message_file, text, reason) -> None:
+    result = check(message_file, text)
+
+    assert result.exit_code == ExitCode.CHECK_FAILED
+    output = flat(result.output)
+    assert "✗ Commit cancelled: the message does not follow Conventional Commits." in output
+    assert reason in output
+    assert f"Your message is kept: fix it with git commit -e -F {message_file}" in output
+
+
+def test_commit_msg_cannot_read_the_file(tmp_path) -> None:
+    result = runner.invoke(app, ["hooks", "run", "commit-msg", str(tmp_path / "missing")])
+
+    assert result.exit_code == ExitCode.USAGE
+    assert "Cannot read the commit message file" in flat(result.output)
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home")
+def test_git_commit_rejects_a_bad_message_with_the_reason(git_repo) -> None:
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+
+    before = run_git(["rev-parse", "HEAD"], git_repo).stdout
+
+    rejected = git_commit(git_repo, "-m", "fixed stuff")
+
+    assert rejected.returncode != 0
+    assert "Commit cancelled: the message does not follow Conventional Commits." in flat(
+        rejected.stderr
+    )
+    assert "git commit -e -F .git/COMMIT_EDITMSG" in flat(rejected.stderr)
+    assert run_git(["rev-parse", "HEAD"], git_repo).stdout == before
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home")
+def test_the_kept_message_can_be_fixed_as_the_hint_says(git_repo, tmp_path, monkeypatch) -> None:
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+    assert git_commit(git_repo, "-m", "fixed rounding").returncode != 0
+    assert (git_repo / ".git" / "COMMIT_EDITMSG").read_text().startswith("fixed rounding")
+
+    # The "editor" fixes the first line, as a person would.
+    editor = tmp_path / "fix-editor.sh"
+    editor.write_text('#!/bin/sh\nsed -i.bak "1s/^fixed/fix: correct/" "$1"\n')
+    editor.chmod(0o755)
+    monkeypatch.setenv("GIT_EDITOR", str(editor))
+
+    fixed = git_commit(git_repo, "-e", "-F", ".git/COMMIT_EDITMSG")
+
+    assert fixed.returncode == 0, fixed.stdout + fixed.stderr
+    assert run_git(["log", "-1", "--format=%s"], git_repo).stdout.strip() == (
+        "fix: correct rounding"
+    )
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home", "hook_process_ai")
+def test_the_draft_passes_the_check(git_repo, editor_sees) -> None:
+    """Draft (prepare-commit-msg), editor, check (commit-msg): the whole flow."""
+
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    stage_file(git_repo, "cart.py")
+
+    result = git_commit(git_repo)
+
+    assert editor_sees.read_text().startswith("fix(cart): round totals")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Commit cancelled" not in result.stderr
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home")
+def test_a_merge_is_not_blocked(git_repo) -> None:
+    assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+    run_git(["switch", "-c", "feature/x"], git_repo)
+    stage_file(git_repo, "x.txt")
+    run_git(["commit", "--no-verify", "-m", "feat: add x"], git_repo)
+    run_git(["switch", "main"], git_repo)
+    stage_file(git_repo, "y.txt")
+    run_git(["commit", "--no-verify", "-m", "feat: add y"], git_repo)
+
+    merged = subprocess.run(
+        ["git", "merge", "--no-ff", "--no-edit", "feature/x"],
+        cwd=git_repo,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+
+    assert merged.returncode == 0, merged.stdout + merged.stderr
+    assert run_git(["log", "-1", "--format=%s"], git_repo).stdout.startswith("Merge branch")

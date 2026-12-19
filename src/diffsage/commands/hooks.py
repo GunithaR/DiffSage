@@ -6,9 +6,18 @@ import typer
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import load_run_settings
 from diffsage.commands.wiring import commit_workflow, hook_service
-from diffsage.exceptions import DiffSageError, NoStagedChangesError, UsageError
+from diffsage.exceptions import (
+    CommitMessageCheckError,
+    DiffSageError,
+    NoStagedChangesError,
+    UsageError,
+)
 from diffsage.logging.logger import get_logger
-from diffsage.parsers.commit_message_parser import CommitMessageParser
+from diffsage.parsers.commit_message_parser import (
+    CommitMessageParser,
+    check_commit_message,
+    has_message_text,
+)
 from diffsage.services.hook_service import HOOK_NAMES, add_draft, wants_draft
 from diffsage.ui.hooks_view import HooksView
 
@@ -99,5 +108,39 @@ def run(
     if hook == "prepare-commit-msg":
         source = arguments[1] if len(arguments) > 1 else ""
         _prepare_commit_message(Path(arguments[0]), source)
+    else:
+        _check_commit_message(arguments[0])
 
-    # commit-msg: checking the message is the next step of feature/git-hooks.
+
+def _check_commit_message(message_file: str) -> None:
+    """commit-msg: reject a message that breaks the rules, with the reason.
+
+    The same check as `diffsage commit --check`, so both apply one rule set. It fails
+    with exit code 9, which makes Git cancel the commit; Git itself prints nothing more,
+    so the message says what to do next.
+    """
+
+    try:
+        text = Path(message_file).read_text(encoding="utf-8", errors="replace")
+    except OSError as error:
+        raise UsageError(
+            f"Cannot read the commit message file '{message_file}': {error.strerror}."
+        ) from error
+
+    if not has_message_text(text):
+        # Git runs commit-msg before its own empty-message check: leave that to Git, which
+        # aborts with its usual message, or commits with --allow-empty-message.
+        logger.info("Empty commit message: left to Git.")
+        return
+
+    try:
+        result = check_commit_message(text)
+    except CommitMessageCheckError as error:
+        logger.info("Commit message rejected: %s", error.message)
+        raise CommitMessageCheckError(
+            f"Commit cancelled: the message does not follow Conventional Commits. "
+            f"{error.message} Your message is kept: fix it with "
+            f"git commit -e -F {message_file}"
+        ) from error
+
+    logger.info("Commit message accepted%s.", f" ({result.skipped})" if result.skipped else "")
