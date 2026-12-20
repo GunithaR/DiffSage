@@ -10,6 +10,7 @@ from diffsage.commands.config import app as config_app
 from diffsage.commands.doctor import doctor
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.hooks import app as hooks_app
+from diffsage.commands.init import init
 from diffsage.commands.pr import pr
 from diffsage.config.loader import load_settings
 from diffsage.exceptions import ConfigError
@@ -83,6 +84,7 @@ def main(
 app.command()(doctor)
 app.command()(commit)
 app.command()(pr)
+app.command()(init)
 
 app.add_typer(
     config_app,

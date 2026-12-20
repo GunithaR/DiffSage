@@ -259,6 +259,10 @@ A team's commit message rules go in the `[commit]` section of the repository's
 `diffsage commit --check` and the `commit-msg` hook reject a message that breaks them and
 list every rule it breaks at once.
 
+`diffsage init` writes a starter `.diffsage.toml` at the repository root with every rule
+explained and commented out, so it changes nothing until you uncomment a rule. It never
+overwrites an existing file.
+
 ```toml
 # .diffsage.toml
 [commit]
@@ -471,6 +475,7 @@ diffsage auth unset gemini
 | `diffsage auth get` | Display a credential with the API key masked |
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
+| `diffsage init` | Write a commented `.diffsage.toml` with the commit rules, ready to uncomment |
 | `diffsage hooks install` | Add DiffSage's Git hooks to this repository (see [Git Hooks](#git-hooks)) |
 | `diffsage hooks uninstall` | Remove DiffSage's Git hooks, putting back any hook they kept |
 
