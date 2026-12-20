@@ -1,4 +1,5 @@
 import subprocess
+from typing import Any
 
 from diffsage.exceptions import (
     GitHubAuthenticationError,
@@ -8,11 +9,14 @@ from diffsage.exceptions import (
 )
 from diffsage.github.client import GitHubClient
 from diffsage.logging.logger import get_logger
-from diffsage.models.pull_request import PullRequestDraft
+from diffsage.models.pull_request import CiState, CiStatus, PullRequestDraft
 
 logger = get_logger(__name__)
 
 GH_AUTHENTICATION_REQUIRED = 4
+
+# Run conclusions that mean the commit did not pass; "skipped" and "neutral" do not.
+_FAILED_CONCLUSIONS = {"failure", "cancelled", "timed_out", "startup_failure", "action_required"}
 
 
 class GitHubService:
@@ -54,6 +58,34 @@ class GitHubService:
         ]
 
         return "\n\n".join(sections)
+
+    def ci_status(self, commit: str) -> CiStatus | None:
+        """The CI result for the pushed commit, or None when GitHub cannot say (gh failed,
+        or the repository is not on GitHub). Never a reason to stop: it is evidence for
+        the draft, not a check."""
+
+        try:
+            runs = self._github_client.workflow_runs(commit)
+        except (subprocess.CalledProcessError, FileNotFoundError, ValueError) as error:
+            logger.warning("Could not read the CI runs of %s: %s", commit[:12], error)
+            return None
+
+        if not runs:
+            return CiStatus(CiState.NONE)
+
+        def url(run: dict[str, Any]) -> str | None:
+            value = run.get("url")
+            return value if isinstance(value, str) else None
+
+        failed = [run for run in runs if run.get("conclusion") in _FAILED_CONCLUSIONS]
+        running = [run for run in runs if run.get("status") != "completed"]
+
+        if failed:
+            return CiStatus(CiState.FAILED, url(failed[0]))
+        if running:
+            return CiStatus(CiState.RUNNING, url(running[0]))
+
+        return CiStatus(CiState.PASSED, url(runs[0]))
 
     def validate(self) -> None:
         """Validate that the GitHub CLI is installed.

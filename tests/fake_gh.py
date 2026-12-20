@@ -50,6 +50,16 @@ def main(args: list[str]) -> int:
         print(json.dumps(matches[:1]))
         return 0
 
+    if args[:2] == ["run", "list"]:
+        if state["run_list_error"]:
+            print(state["run_list_error"], file=sys.stderr)
+            return 1
+
+        commit = args[args.index("--commit") + 1]
+        state_runs = [run for run in state["runs"] if run.get("headSha", commit) == commit]
+        print(json.dumps([{k: v for k, v in run.items() if k != "headSha"} for run in state_runs]))
+        return 0
+
     if args[:2] == ["pr", "create"]:
         if state["pr_create_error"]:
             print(state["pr_create_error"], file=sys.stderr)

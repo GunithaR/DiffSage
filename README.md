@@ -361,6 +361,10 @@ anything is sent, DiffSage:
   OpenAI and Anthropic keys, private key blocks, and `key = "value"` style secret assignments
 - limits the diff to 100,000 characters, keeping whole files and listing any that are left out
 
+`diffsage pr` also sends the names of the files the branch changes and, as testing
+evidence, the result of the GitHub Actions runs for the pushed commit (passed, failed or
+still running, and the run's link).
+
 Whenever something is removed, DiffSage prints a `!` notice, so nothing is hidden silently.
 This is a safety net, not a guarantee: review what you stage, and keep secrets out of
 your repository.
@@ -535,6 +539,12 @@ Create GitHub pull request
         ▼
 Display pull request URL
 ```
+
+DiffSage never runs your tests. The draft's testing section reports what is known
+instead: the test files the branch adds or changes, and the GitHub Actions result for the
+pushed commit (passed, failed or still running, with a link to the run). It says tests
+passed only when CI did. With neither, it says "Not tested yet: add how you tested this
+before merging.", so the author fills it in rather than leaving a gap.
 
 **Edit** opens the draft in your editor as Markdown, exactly as GitHub will show it: the
 title on the first line, written as `# <title>`, then the body. An edit DiffSage cannot

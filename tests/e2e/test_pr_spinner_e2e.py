@@ -149,6 +149,7 @@ def test_pr_spinner_names_each_check_in_one_line(fake_provider, screen) -> None:
         "Checking your branch...",
         "Checking that origin has feature/spinner...",
         "Checking GitHub for an open pull request...",
+        "Checking CI for the pushed commit...",
         "Comparing with origin/main...",
     ]
 

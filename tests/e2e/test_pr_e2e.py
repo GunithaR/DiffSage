@@ -412,7 +412,8 @@ def test_pr_does_not_spend_a_network_call_on_gh_auth_status(fake_provider, fake_
     runner.invoke(app, ["pr"], input="n\n")
 
     assert ["auth", "status"] not in fake_gh.calls
-    assert [call[:2] for call in fake_gh.calls] == [["--version"], ["pr", "list"]]
+    # The open pull request lookup, then the CI runs of the pushed commit (evidence).
+    assert [call[:2] for call in fake_gh.calls] == [["--version"], ["pr", "list"], ["run", "list"]]
 
 
 def test_pr_diff_limit_follows_the_environment(
@@ -464,3 +465,55 @@ def test_pr_rejects_yes_with_dry_run(fake_provider, fake_gh) -> None:
     assert "--yes and --dry-run cannot be used together." in " ".join(result.output.split())
     assert fake_provider.requests == []
     assert fake_gh.calls == []
+
+
+def test_the_draft_gets_the_test_files_and_the_ci_result(
+    feature_branch, fake_provider, fake_gh
+) -> None:
+    """DiffSage runs no tests: it reports what the branch changed and what CI did."""
+
+    (feature_branch / "tests").mkdir()
+    commit_file(feature_branch, "tests/test_greeting.py", "def test_x(): pass\n", "test: x")
+    run_git(["push"], feature_branch)
+    head = run_git(["rev-parse", "HEAD"], feature_branch).stdout.strip()
+    fake_gh.configure(
+        runs=[
+            {
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://ci/7",
+                "workflowName": "CI",
+                "headSha": head,
+            },
+            {
+                "status": "completed",
+                "conclusion": "failure",
+                "url": "https://ci/old",
+                "workflowName": "CI",
+                "headSha": "an-older-commit",
+            },
+        ]
+    )
+    fake_provider.queue(draft_json())
+
+    result = runner.invoke(app, ["pr"], input="n\n")
+
+    assert result.exit_code == 0, result.output
+    assert ["run", "list", "--commit", head] == next(
+        call[:4] for call in fake_gh.calls if call[:2] == ["run", "list"]
+    )
+    prompt = fake_provider.prompts[0]
+    assert "Test files changed on this branch: tests/test_greeting.py" in prompt
+    assert "CI result for the pushed commit: passed (https://ci/7)." in prompt
+
+
+@pytest.mark.usefixtures("feature_branch")
+def test_a_gh_problem_reading_ci_does_not_stop_the_pull_request(fake_provider, fake_gh) -> None:
+    fake_gh.configure(run_list_error="HTTP 404: Not Found")
+    fake_provider.queue(draft_json())
+
+    result = runner.invoke(app, ["pr"], input="y\n")
+
+    assert result.exit_code == 0, result.output
+    assert "CI result for the pushed commit: unknown." in fake_provider.prompts[0]
+    assert pr_create_call(fake_gh.calls) is not None

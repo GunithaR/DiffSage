@@ -28,3 +28,5 @@ class PullRequestAnalysis:
     risk_signals: list[str] = field(default_factory=list)
     risk_level: RiskLevel = RiskLevel.LOW
     reviewer_focus: list[str] = field(default_factory=list)
+    # Test files the branch adds, changes or deletes: testing evidence for the draft.
+    test_files: list[str] = field(default_factory=list)

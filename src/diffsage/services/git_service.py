@@ -224,6 +224,11 @@ class GitService:
 
         return branch
 
+    def head_commit(self) -> str:
+        """The commit checked out: after validate_remote_head, the one pushed to origin."""
+
+        return self._git_client.current_commit()
+
     def validate_remote_head(self, branch: str) -> None:
         """Ensure the local branch and its copy on origin point at the same commit.
 

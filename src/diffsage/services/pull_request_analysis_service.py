@@ -191,6 +191,7 @@ class PullRequestAnalysisService:
                 )
 
             if self._is_test_file(file):
+                analysis.test_files.append(file)
                 self._add_unique(
                     analysis.change_categories,
                     ChangeCategory.TEST,

@@ -163,6 +163,7 @@ def test_generate_draft_returns_generated_pull_request_draft() -> None:
         analysis,
         [],
         template=None,
+        ci_status=None,
     )
 
     call = ai_service.ask.call_args
