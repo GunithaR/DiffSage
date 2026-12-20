@@ -114,3 +114,44 @@ class PullRequestParser:
             reviewer_focus=data["reviewer_focus"],
             breaking_changes=data["breaking_changes"],
         )
+
+
+EDITED_TITLE_PREFIX = "# "
+
+
+def to_editable(title: str, body: str) -> str:
+    """The text a person edits: the title as a top heading, then the body exactly as it
+    is posted to GitHub."""
+
+    return f"{EDITED_TITLE_PREFIX}{title}\n\n{body.strip()}\n"
+
+
+def parse_edited(text: str) -> PullRequestDraft:
+    """Read back what to_editable() gave a person to edit.
+
+    The first line that is not blank is the title, written as "# <title>"; everything
+    after it is the body, kept as written (headings, lists and HTML comments included).
+    """
+
+    lines = text.splitlines()
+
+    while lines and not lines[0].strip():
+        lines.pop(0)
+
+    if not lines or not lines[0].startswith(EDITED_TITLE_PREFIX):
+        raise InvalidPullRequestDraftError(
+            "The first line must be the pull request title, written as '# <title>'."
+        )
+
+    title = lines[0].removeprefix(EDITED_TITLE_PREFIX).strip()
+    body = "\n".join(lines[1:]).strip()
+
+    if not title:
+        raise InvalidPullRequestDraftError("The pull request title is empty.")
+
+    if not body:
+        raise InvalidPullRequestDraftError(
+            "The pull request body is empty: write it below the title line."
+        )
+
+    return PullRequestDraft(title=title, summary="", why="", body=body)

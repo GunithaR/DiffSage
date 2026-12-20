@@ -536,6 +536,10 @@ Create GitHub pull request
 Display pull request URL
 ```
 
+**Edit** opens the draft in your editor as Markdown, exactly as GitHub will show it: the
+title on the first line, written as `# <title>`, then the body. An edit DiffSage cannot
+read (no title line, or an empty body) is kept, and the next Edit reopens it.
+
 Your branch is compared with the base branch as it is on origin (DiffSage fetches it
 first), which is what GitHub shows. If the branch already has an open pull request into
 the base branch, DiffSage stops before generating a draft and shows its URL.

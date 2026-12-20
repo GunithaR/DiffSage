@@ -334,21 +334,47 @@ def test_pr_body_reaches_gh_intact_through_stdin(fake_provider, fake_gh) -> None
     assert all(len(arg) < 1_000 for arg in pr_create_call(fake_gh.calls))
 
 
+@pytest.mark.usefixtures("feature_branch")
+def test_the_draft_is_edited_as_markdown(fake_provider, fake_gh, monkeypatch, tmp_path) -> None:
+    seen = tmp_path / "editor-saw.md"
+    script = tmp_path / "edit_draft.py"
+    script.write_text(
+        "import shutil, sys\n"
+        "path = sys.argv[1]\n"
+        f"shutil.copy(path, {str(seen)!r})\n"
+        "text = open(path, encoding='utf-8').read()\n"
+        "text = text.replace('# Add greeting script', '# Add a friendly greeting script')\n"
+        "open(path, 'w', encoding='utf-8').write(text + '\\nReviewed by hand.\\n')\n"
+    )
+    python = sys.executable.replace("\\", "/")
+    monkeypatch.setenv("GIT_EDITOR", f'"{python}" "{script.as_posix()}"')
+    fake_provider.queue(draft_json())
+
+    result = runner.invoke(app, ["pr"], input="e\ny\n")
+
+    shown = seen.read_text()
+    assert result.exit_code == 0, result.output
+    assert seen.suffix == ".md"
+    assert shown.startswith("# Add greeting script\n\n## Summary\n")
+    assert "\\n" not in shown and "{" not in shown
+    call = pr_create_call(fake_gh.calls)
+    assert call is not None and call[7] == "Add a friendly greeting script"
+    assert fake_gh.bodies[0].endswith("Reviewed by hand.")
+    assert fake_gh.bodies[0].startswith("## Summary\n")
+
+
 @pytest.mark.usefixtures("feature_branch", "fake_gh")
-def test_invalid_pr_edit_names_the_bad_fields_without_blaming_the_ai(
+def test_an_edit_without_the_title_line_is_kept_and_explained(
     fake_provider, monkeypatch, tmp_path
 ) -> None:
-    """Regression: a hand edit with a missing field was reported as "AI response contains
-    invalid or missing pull request fields", without saying which."""
+    """The edit is not lost: the next E reopens it."""
 
-    script = tmp_path / "break_draft.py"
+    script = tmp_path / "drop_title.py"
     script.write_text(
-        "import json, sys\n"
+        "import sys\n"
         "path = sys.argv[1]\n"
-        "draft = json.load(open(path, encoding='utf-8'))\n"
-        "del draft['why']\n"
-        "draft['notes'] = 'extra'\n"
-        "json.dump(draft, open(path, 'w', encoding='utf-8'))\n"
+        "lines = open(path, encoding='utf-8').read().splitlines()\n"
+        "open(path, 'w', encoding='utf-8').write('\\n'.join(lines[1:]))\n"
     )
     python = sys.executable.replace("\\", "/")
     monkeypatch.setenv("GIT_EDITOR", f'"{python}" "{script.as_posix()}"')
@@ -356,11 +382,10 @@ def test_invalid_pr_edit_names_the_bad_fields_without_blaming_the_ai(
 
     result = runner.invoke(app, ["pr"], input="e\nn\n")
 
+    output = " ".join(result.output.split())
     assert result.exit_code == 0, result.output
-    assert (
-        "✗ The pull request draft has invalid fields: missing why; unexpected notes."
-        in " ".join(result.output.split())
-    )
+    assert "✗ The first line must be the pull request title, written as '# <title>'." in output
+    assert "Your edit was kept. Press E to continue editing it." in output
     assert "AI response" not in result.output
 
 

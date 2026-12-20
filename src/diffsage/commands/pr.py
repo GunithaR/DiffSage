@@ -1,4 +1,3 @@
-import json
 from collections.abc import Callable
 
 import typer
@@ -22,6 +21,7 @@ from diffsage.commands.wiring import pull_request_workflow
 from diffsage.exceptions import InvalidPullRequestDraftError
 from diffsage.logging.logger import get_logger
 from diffsage.models.pull_request import PullRequestDraft
+from diffsage.parsers.pull_request_parser import parse_edited, to_editable
 from diffsage.services.pull_request_service import PullRequestService
 from diffsage.ui.json_output import emit
 from diffsage.ui.pull_request_view import PullRequestView
@@ -96,7 +96,6 @@ def pr(
     git_service = workflow.git_service
     github_service = workflow.github_service
     pull_request_service = workflow.pull_request_service
-    parser = workflow.parser
     editor_service = workflow.editor
 
     # Notices are shown as they happen and, with --json, also returned in the result.
@@ -180,6 +179,9 @@ def pr(
 
         return
 
+    # Text of an edit that could not be read; the next E reopens it so nothing is lost.
+    pending_edit: str | None = None
+
     while True:
         choice = view.prompt_action()
 
@@ -191,11 +193,10 @@ def pr(
         if choice == "e":
             logger.info("User selected edit.")
 
+            # Markdown, as GitHub will show it: the title on the first line, then the body.
             edited_content = editor_service.edit(
-                json.dumps(
-                    draft.to_dict(),
-                    indent=2,
-                )
+                pending_edit or to_editable(draft.title, github_service.pull_request_body(draft)),
+                suffix=".md",
             )
 
             if edited_content is None:
@@ -203,16 +204,23 @@ def pr(
                 continue
 
             try:
-                draft = parser.parse(edited_content)
+                draft = parse_edited(edited_content)
             except InvalidPullRequestDraftError as error:
+                pending_edit = edited_content
                 view.show_error(error.message)
+                view.show_warning(
+                    "Your edit was kept. Press E to continue editing it. The draft above is "
+                    "unchanged, and Y creates it."
+                )
                 continue
 
+            pending_edit = None
             view.show_generated(draft)
             continue
 
         if choice == "r":
             logger.info("User selected regenerate.")
+            pending_edit = None
 
             draft = _generate_draft(
                 view, pull_request_service, resolved_base_branch, base_ref, notice

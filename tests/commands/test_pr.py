@@ -17,7 +17,6 @@ from diffsage.exceptions import (
     DetachedHeadError,
     GitHubAuthenticationError,
     GitHubCLIUnavailableError,
-    InvalidPullRequestDraftError,
     NotGitRepositoryError,
     ProviderError,
     RemoteBranchNotFoundError,
@@ -137,20 +136,23 @@ def test_pr_uses_explicit_base_branch(workflow, view) -> None:
     assert_generated_against(workflow, "develop")
 
 
-def test_pr_edits_draft(workflow, view) -> None:
-    edited_json = '{"title": "Improve pull request generation"}'
-    edited_draft = create_pull_request_draft("Improve pull request generation")
-    workflow.editor.edit.return_value = edited_json
-    workflow.parser.parse.return_value = edited_draft
+def test_pr_edits_draft_as_markdown(workflow, view) -> None:
+    workflow.github_service.pull_request_body.return_value = "## Summary\nOld body."
+    workflow.editor.edit.return_value = (
+        "# Improve pull request generation\n\n## Summary\nNew body.\n"
+    )
     view.prompt_action.side_effect = ["e", "y"]
 
     result = runner.invoke(app, ["pr"])
 
     assert result.exit_code == 0, result.output
-    workflow.editor.edit.assert_called_once()
-    workflow.parser.parse.assert_called_once_with(edited_json)
+    title = workflow.pull_request_service.generate_draft.return_value.title
+    workflow.editor.edit.assert_called_once_with(
+        f"# {title}\n\n## Summary\nOld body.\n", suffix=".md"
+    )
     assert view.show_generated.call_count == 2
-    assert workflow.github_service.create_pull_request.call_args.kwargs["draft"] == edited_draft
+    draft = workflow.github_service.create_pull_request.call_args.kwargs["draft"]
+    assert (draft.title, draft.body) == ("Improve pull request generation", "## Summary\nNew body.")
 
 
 def test_pr_regenerates_draft(workflow, view) -> None:
@@ -192,16 +194,19 @@ def test_pr_reprompts_after_invalid_choice(workflow, view) -> None:
     workflow.github_service.create_pull_request.assert_called_once()
 
 
-def test_pr_handles_invalid_edited_draft(workflow, view) -> None:
-    workflow.editor.edit.return_value = "invalid json"
-    workflow.parser.parse.side_effect = InvalidPullRequestDraftError("Invalid pull request draft.")
-    view.prompt_action.side_effect = ["e", "n"]
+def test_an_unreadable_edit_is_kept_for_the_next_edit(workflow, view) -> None:
+    workflow.github_service.pull_request_body.return_value = "Body."
+    workflow.editor.edit.side_effect = ["No title line here", None]
+    view.prompt_action.side_effect = ["e", "e", "n"]
 
     result = runner.invoke(app, ["pr"])
 
     assert result.exit_code == 0, result.output
-    workflow.parser.parse.assert_called_once_with("invalid json")
-    view.show_error.assert_called_once_with("Invalid pull request draft.")
+    view.show_error.assert_called_once_with(
+        "The first line must be the pull request title, written as '# <title>'."
+    )
+    second_edit = workflow.editor.edit.call_args_list[1]
+    assert second_edit.args[0] == "No title line here"
     view.show_cancelled.assert_called_once()
 
 

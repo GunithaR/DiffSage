@@ -31,6 +31,7 @@
 
 ### Fixed
 
+- Editing a pull request draft (`diffsage pr`, then E) opens it as Markdown, exactly as GitHub shows it: the title as `# <title>` on the first line, then the body. It was JSON, so a body filled in from the repository's pull request template came as one long line full of `\n`. An edit that cannot be read is kept, and the next E reopens it, instead of being lost.
 - On Windows, the log file was written in the system's ANSI code page instead of UTF-8.
 - A problem writing the log file (for example, Windows rotating it while another DiffSage run holds it) no longer prints a logging traceback in the middle of a command.
 - README examples that did not work as written: a placeholder clone URL, a `cd` into the wrong folder name, a release-notes preview for a version without a changelog section, and two different names for the same API key variable. Every command example has been run as written.
