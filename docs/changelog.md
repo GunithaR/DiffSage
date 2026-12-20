@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-21
+
+The GitHub Action can be listed on the GitHub Marketplace.
+
+### Fixed
+
+- The action's description was 169 characters; the Marketplace takes fewer than 125, so v1.7.0 could not be published there. It is shorter now, and a test keeps it under the limit.
+
 ## [1.7.0] - 2026-12-21
 
 DiffSage becomes a team tool: Git hooks bring the AI draft and the commit check into plain `git commit`, a repository's commit rules live in `.diffsage.toml` or its existing commitlint configuration, and a GitHub Action checks every commit of a pull request. `diffsage pr` edits drafts as Markdown and fills the testing section from real evidence.
@@ -352,7 +360,8 @@ your edits.
 ### Fixed
 - Documentation consistency.
 
-[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/GunithaR/Diffsage/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/GunithaR/Diffsage/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/GunithaR/Diffsage/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/GunithaR/Diffsage/compare/v1.4.0...v1.5.0
