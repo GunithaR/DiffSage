@@ -102,6 +102,49 @@ class GitHubClient:
 
         return [run for run in runs if isinstance(run, dict)] if isinstance(runs, list) else []
 
+    def pull_request_comments(self, number: int) -> list[dict[str, Any]]:
+        """Every comment on pull request `number` of the current repository."""
+
+        # {owner}/{repo} is filled in by gh from the repository (or GH_REPO in Actions).
+        result = self._run_gh_command(
+            ["api", f"repos/{{owner}}/{{repo}}/issues/{number}/comments", "--paginate", "--slurp"]
+        )
+        pages = json.loads(result.stdout or "[]")
+
+        return [
+            comment
+            for page in pages
+            if isinstance(page, list)
+            for comment in page
+            if isinstance(comment, dict)
+        ]
+
+    def add_pull_request_comment(self, number: int, body: str) -> None:
+        self._run_gh_command(
+            [
+                "api",
+                "--method",
+                "POST",
+                f"repos/{{owner}}/{{repo}}/issues/{number}/comments",
+                "-F",
+                "body=@-",
+            ],
+            input_text=body,
+        )
+
+    def update_comment(self, comment_id: int, body: str) -> None:
+        self._run_gh_command(
+            [
+                "api",
+                "--method",
+                "PATCH",
+                f"repos/{{owner}}/{{repo}}/issues/comments/{comment_id}",
+                "-F",
+                "body=@-",
+            ],
+            input_text=body,
+        )
+
     def create_pull_request(
         self,
         title: str,

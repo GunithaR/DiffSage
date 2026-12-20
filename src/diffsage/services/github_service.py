@@ -87,6 +87,43 @@ class GitHubService:
 
         return CiStatus(CiState.PASSED, url(runs[0]))
 
+    def keep_report_comment(self, number: int, report: str, marker: str, failed: bool) -> str:
+        """Keep one report comment on pull request `number`: update the one marked with
+        `marker`, or add one when the check failed. Returns what was done: "updated",
+        "added" or "none" (passing, and no earlier comment to correct)."""
+
+        try:
+            existing = next(
+                (
+                    comment
+                    for comment in self._github_client.pull_request_comments(number)
+                    if str(comment.get("body", "")).startswith(marker)
+                ),
+                None,
+            )
+
+            if existing is not None:
+                self._github_client.update_comment(int(existing["id"]), report)
+                return "updated"
+
+            if failed:
+                self._github_client.add_pull_request_comment(number, report)
+                return "added"
+
+            return "none"
+
+        except subprocess.CalledProcessError as error:
+            lines = [line.strip() for line in (error.stderr or "").splitlines() if line.strip()]
+            raise GitHubError(
+                f"Could not comment on pull request #{number}: "
+                f"{lines[-1] if lines else 'gh failed'}. A pull request from a fork gets a "
+                "read-only token; the result is in the job summary."
+            ) from error
+        except FileNotFoundError as error:
+            raise GitHubCLIUnavailableError(
+                "GitHub CLI is not installed, so the pull request comment was not written."
+            ) from error
+
     def validate(self) -> None:
         """Validate that the GitHub CLI is installed.
 

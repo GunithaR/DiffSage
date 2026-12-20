@@ -55,6 +55,24 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/ci_changes.py "$BASE" "$GITHUB_SHA"
 
+  # DiffSage's own GitHub Action (action.yml) on this pull request's commits: the
+  # action is tested where it is used, and DiffSage's history keeps its own rules.
+  commit-messages:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # The report comment on the pull request.
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check every commit of the pull request
+        uses: ./
+
   # Documentation only: the tests that read it, and the package build (README.md is
   # the PyPI page). About a minute instead of the full matrix.
   docs:
@@ -80,7 +98,7 @@ jobs:
         run: >-
           pytest tests/test_exit_codes.py tests/test_automation_contract.py
           tests/test_coverage_badge.py tests/test_readme_settings.py tests/scripts
-          tests/e2e/test_hook_managers_e2e.py
+          tests/e2e/test_hook_managers_e2e.py tests/e2e/test_action_e2e.py
 
       - name: Build package
         run: python -m build

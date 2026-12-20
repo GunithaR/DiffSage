@@ -64,6 +64,8 @@ class FakeGitHubCLI:
                 "open_prs": [],
                 "runs": [],
                 "run_list_error": None,
+                "comments": [],
+                "api_error": None,
                 "bodies": [],
                 "calls": [],
             }
@@ -78,11 +80,16 @@ class FakeGitHubCLI:
     def configure(self, **changes: object) -> None:
         """Change fake behaviour: authenticated, pr_url, pr_create_error, pr_list_error,
         open_prs (a list of {"url", "head", "base"}), runs (GitHub Actions runs:
-        {"status", "conclusion", "url", "workflowName", "headSha"?}) or run_list_error."""
+        {"status", "conclusion", "url", "workflowName", "headSha"?}), run_list_error,
+        comments (pull request comments: {"id", "body"}) or api_error."""
 
         state = self._load()
         state.update(changes)
         self._save(state)
+
+    @property
+    def comments(self) -> list[dict]:
+        return self._load()["comments"]
 
     @property
     def calls(self) -> list[list[str]]:

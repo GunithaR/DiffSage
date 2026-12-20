@@ -480,6 +480,7 @@ diffsage auth unset gemini
 | `diffsage auth get` | Display a credential with the API key masked |
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
+| `diffsage check-commits <base>..<head>` | Check every commit in a range against the commit rules, without the AI |
 | `diffsage init` | Write a commented `.diffsage.toml` with the commit rules, ready to uncomment |
 | `diffsage hooks install` | Add DiffSage's Git hooks to this repository (see [Git Hooks](#git-hooks)) |
 | `diffsage hooks uninstall` | Remove DiffSage's Git hooks, putting back any hook they kept |
@@ -725,20 +726,35 @@ and `pr` stop at once with exit code 2 unless they are told what to do:
 - Give the API key as `DIFFSAGE_API_KEY` from the CI system's secrets, and any setting as
   a `DIFFSAGE_*` variable (see [Configuration](#configuration)).
 
-For example, in GitHub Actions, check that every commit of a pull request follows
-Conventional Commits. This needs no API key:
+In GitHub Actions, check every commit of a pull request against the repository's commit
+rules with DiffSage's action. It needs no API key, and lists every commit that breaks a
+rule:
 
 ```yaml
-- uses: actions/checkout@v4
-  with:
-    fetch-depth: 0
-- run: pipx install diffsage
-- name: Check commit messages
-  run: |
-    for commit in $(git rev-list --no-merges "origin/$GITHUB_BASE_REF..HEAD"); do
-      git log -1 --format=%B "$commit" | diffsage commit --check -
-    done
+on: pull_request
+
+jobs:
+  commit-messages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # for the comment
+    steps:
+      - uses: actions/checkout@v5
+      - uses: GunithaR/DiffSage@v1.7.0
 ```
+
+The result shows as the check's pass or fail, as a table in the run's job summary, and,
+when a commit breaks a rule, as one comment on the pull request listing each commit and
+what to fix. The same comment is updated on every push, until it says all commits pass.
+A pull request from a fork gets a read-only token, so it gets no comment; the job
+summary still has the report. Set `comment: false` to turn the comment off.
+
+The action reads the rules from the pull request's own files (`.diffsage.toml`, or a
+commitlint configuration; a JavaScript one needs an `npm ci` step before it). A rule
+change is part of the pull request's diff; protect the rule files with CODEOWNERS so it
+needs a reviewer. Anywhere else, `diffsage check-commits origin/main..HEAD` does the
+same check, exiting with code 9 when a commit breaks the rules.
 
 And from a script, generate a commit message without committing, and read it:
 

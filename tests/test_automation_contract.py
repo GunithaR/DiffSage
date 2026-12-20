@@ -80,6 +80,9 @@ def real_outputs(git_repo, git_remote, isolated_env, fake_provider, fake_gh, tmp
     fake_provider.queue(json.dumps(DRAFT))
     outputs["pr"] = stdout_json(["pr", "--dry-run", "--json"])
 
+    run_git(["commit", "--allow-empty", "-m", "fixed stuff"], git_repo)
+    outputs["check-commits"] = stdout_json(["check-commits", "main..HEAD", "--json"])
+
     outputs["config-list"] = stdout_json(["config", "list", "--json"])
     outputs["config-list-file"] = stdout_json(["config", "list", "--global", "--json"])
     outputs["config-get"] = stdout_json(["config", "get", "model", "--json"])

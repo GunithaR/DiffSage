@@ -176,6 +176,25 @@ class GitClient:
                 "git commit failed. Nothing was committed; the message is shown above.\n" + output
             ) from error
 
+    def commit_messages(self, revision_range: str) -> list[tuple[str, str]]:
+        """(hash, full message) of every commit in `revision_range`, such as
+        origin/main..HEAD, oldest first."""
+
+        # Unit separator between hash and message, record separator after each commit:
+        # neither appears in a commit message.
+        result = self._run_git_command(
+            ["log", "--reverse", "--format=%H%x1f%B%x1e", revision_range, "--"]
+        )
+        commits = []
+
+        for record in result.stdout.split("\x1e"):
+            commit_hash, separator, message = record.lstrip("\n").partition("\x1f")
+
+            if separator:
+                commits.append((commit_hash, message))
+
+        return commits
+
     def merge_base(self, base_branch: str, head_branch: str) -> str:
         """Return the common ancestor commit hash of two branches."""
 

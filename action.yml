@@ -1,0 +1,80 @@
+name: DiffSage commit check
+description: >-
+  Check every commit of a pull request against your team's commit rules: Conventional
+  Commits, a .diffsage.toml [commit] section or a commitlint config. No AI, no API key.
+author: Gunitha Rathnayake
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  range:
+    description: >-
+      The commits to check, as <base>..<head>. Leave empty on pull request events to
+      check the pull request's commits.
+    required: false
+    default: ""
+  python-version:
+    description: The Python that runs DiffSage (3.12 or newer).
+    required: false
+    default: "3.12"
+  comment:
+    description: >-
+      Keep one comment with the report on the pull request: added when a commit breaks
+      the rules, updated on every push. Needs `pull-requests: write`.
+    required: false
+    default: "true"
+  token:
+    description: The token for the pull request comment.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      # v6 runs on Node 24; v5's Node 20 is being retired on GitHub's runners.
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    # From the action's own files, so this tag of the action runs this version of DiffSage.
+    - name: Install DiffSage
+      shell: bash
+      run: python -m pip install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
+
+    - name: Check commit messages
+      shell: bash
+      env:
+        RANGE: ${{ inputs.range }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        COMMENT: ${{ inputs.comment }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        if [ -z "$RANGE" ]; then
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+            echo "::error::Not a pull request event: set the action's range input, such as origin/main..HEAD."
+            exit 2
+          fi
+          RANGE="$BASE_SHA..$HEAD_SHA"
+        fi
+
+        # actions/checkout fetches one commit by default; the check needs every commit of
+        # the range. The pull request's merge commit has its head as a parent, so the full
+        # history holds all of them.
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          git fetch --quiet --no-tags --unshallow origin
+        fi
+
+        # The report goes to the job summary, and to the pull request comment.
+        set --
+        if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+          set -- --summary "$GITHUB_STEP_SUMMARY"
+        fi
+        if [ "$COMMENT" = "true" ] && [ -n "$PR_NUMBER" ]; then
+          set -- "$@" --comment-on "$PR_NUMBER"
+        fi
+
+        diffsage check-commits "$RANGE" "$@"

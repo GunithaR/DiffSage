@@ -27,7 +27,8 @@ terminal (CI, git hooks, pipes) they stop with exit code 2 unless you choose:
 
 ## JSON Output
 
-Add `--json` to `commit`, `pr`, `config list`, `config get`, `auth list` or `doctor`.
+Add `--json` to `commit`, `check-commits`, `pr`, `config list`, `config get`, `auth list` or
+`doctor`.
 
 - **stdout** holds exactly one JSON document, and nothing else.
 - **stderr** holds everything meant for people: progress, notices and messages, and the
@@ -91,6 +92,25 @@ and exit code 9.
 | `message.subject` | string | |
 | `message.body` | string | |
 | `message.breaking` | boolean | |
+
+### `diffsage check-commits <base>..<head> --json`
+
+<!-- schema: check-commits -->
+
+Every commit in the range, checked against the repository's commit rules. When any
+commit breaks them, `ok` is `false` and the exit code is 9 (`check_failed`), with this
+document rather than the error document, so every failing commit is listed.
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `ok` | boolean | `true` when every commit follows the rules. |
+| `range` | string | The range checked, as given. |
+| `rules` | string or null | The files the rules came from; `null` for plain Conventional Commits. |
+| `checked` | integer | How many commits were checked. |
+| `failed` | array | The commits that break the rules, oldest first. |
+| `failed[].commit` | string | The full commit hash. |
+| `failed[].subject` | string | The first line of its message. |
+| `failed[].problem` | string | Every rule it breaks, in one message. |
 
 ### `diffsage pr --yes --json` / `--dry-run --json`
 

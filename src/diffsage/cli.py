@@ -5,6 +5,7 @@ from importlib.metadata import version
 import typer
 
 from diffsage.commands.auth import app as auth_app
+from diffsage.commands.check_commits import check_commits
 from diffsage.commands.commit import commit
 from diffsage.commands.config import app as config_app
 from diffsage.commands.doctor import doctor
@@ -85,6 +86,7 @@ app.command()(doctor)
 app.command()(commit)
 app.command()(pr)
 app.command()(init)
+app.command("check-commits")(check_commits)
 
 app.add_typer(
     config_app,
