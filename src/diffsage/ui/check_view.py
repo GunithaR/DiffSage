@@ -1,4 +1,4 @@
-from diffsage.models.commit_check import CheckedCommit
+from diffsage.models.commit_check import CheckedCommit, all_follow, some_break
 from diffsage.ui.base import BaseView
 
 
@@ -29,11 +29,11 @@ class CheckView(BaseView):
 
         if failed:
             self._console.print(
-                f"[red]✗ {len(failed)} of {len(commits)} commits break the rules{source}.[/red]",
+                f"[red]✗ {some_break(len(failed), len(commits))} the rules{source}.[/red]",
                 highlight=False,
             )
         else:
             self._console.print(
-                f"[green]✓ All {len(commits)} commits follow the rules{source}.[/green]",
+                f"[green]✓ {all_follow(len(commits))} the rules{source}.[/green]",
                 highlight=False,
             )

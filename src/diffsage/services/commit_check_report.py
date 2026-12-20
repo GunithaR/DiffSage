@@ -1,7 +1,7 @@
 """The Markdown report of `diffsage check-commits --summary`: a GitHub Actions job
 summary, and the body of the pull request comment the action keeps up to date."""
 
-from diffsage.models.commit_check import CheckedCommit
+from diffsage.models.commit_check import CheckedCommit, all_follow, some_break
 
 # Finds the action's own comment on a pull request, to update it instead of adding one.
 REPORT_MARKER = "<!-- diffsage-commit-check -->"
@@ -26,10 +26,10 @@ def markdown_report(revision_range: str, commits: list[CheckedCommit], rules: st
     if not commits:
         lines.append(f"### ✓ No commits to check in `{revision_range}`")
     elif not failed:
-        lines.append(f"### ✓ All {len(commits)} commits follow the commit rules")
+        lines.append(f"### ✓ {all_follow(len(commits))} the commit rules")
     else:
         lines += [
-            f"### ✗ {len(failed)} of {len(commits)} commits break the commit rules",
+            f"### ✗ {some_break(len(failed), len(commits))} the commit rules",
             "",
             "| Commit | Message | What to fix |",
             "|--------|---------|-------------|",

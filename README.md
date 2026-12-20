@@ -740,7 +740,7 @@ jobs:
       contents: read
       pull-requests: write   # for the comment
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: GunithaR/DiffSage@v1.7.0
 ```
 

@@ -96,8 +96,8 @@ def test_the_action_script_checks_a_shallow_clone(pull_request, tmp_path) -> Non
 
     assert result.returncode == 9, result.stdout + result.stderr
     assert "fixed stuff" in result.stdout
-    assert "1 of 3 commits break the rules." in " ".join(result.stdout.split())
-    assert "### ✗ 1 of 3 commits break the commit rules" in summary.read_text()
+    assert "1 of 3 commits breaks the rules." in " ".join(result.stdout.split())
+    assert "### ✗ 1 of 3 commits breaks the commit rules" in summary.read_text()
 
 
 def test_the_action_comments_with_the_token_it_is_given() -> None:

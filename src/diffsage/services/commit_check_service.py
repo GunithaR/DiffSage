@@ -5,6 +5,7 @@ check as `diffsage commit --check`, so a commit that passes the hook passes here
 """
 
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 from diffsage.exceptions import CommitMessageCheckError, GitError, UsageError
@@ -39,12 +40,14 @@ def check_commits(
         ) from error
 
     checked = []
+    # Where the rules came from is said once for the whole check, not in every problem.
+    rules = replace(policy, source=None)
 
     for commit_hash, message in commits:
         subject = message.strip().splitlines()[0] if message.strip() else ""
 
         try:
-            check_commit_message(message, policy)
+            check_commit_message(message, rules)
         except CommitMessageCheckError as error:
             checked.append(CheckedCommit(commit_hash, subject, error.message))
         else:

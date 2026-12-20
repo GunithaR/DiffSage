@@ -33,7 +33,8 @@ runs:
   using: composite
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      # v6 runs on Node 24; v5's Node 20 is being retired on GitHub's runners.
+      uses: actions/setup-python@v6
       with:
         python-version: ${{ inputs.python-version }}
 
