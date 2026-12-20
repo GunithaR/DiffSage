@@ -1,7 +1,8 @@
 name: DiffSage commit check
+# The Marketplace accepts at most 124 characters (tests/e2e/test_action_e2e.py).
 description: >-
-  Check every commit of a pull request against your team's commit rules: Conventional
-  Commits, a .diffsage.toml [commit] section or a commitlint config. No AI, no API key.
+  Check every pull request commit against your team's commit rules (Conventional
+  Commits, .diffsage.toml or commitlint).
 author: Gunitha Rathnayake
 branding:
   icon: check-circle

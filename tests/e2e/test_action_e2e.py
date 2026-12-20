@@ -18,6 +18,15 @@ ACTION = yaml.safe_load((ROOT / "action.yml").read_text(encoding="utf-8"))
 STEPS = {step["name"]: step for step in ACTION["runs"]["steps"]}
 
 
+def test_the_action_can_be_listed_on_the_marketplace() -> None:
+    """Regression: v1.7.0's 169-character description was refused by the Marketplace,
+    which takes "less than 125 characters"."""
+
+    assert len(ACTION["description"]) < 125
+    assert ACTION["name"] and len(ACTION["name"]) <= 50
+    assert ACTION["branding"]["icon"] and ACTION["branding"]["color"]
+
+
 def test_the_action_installs_its_own_version_of_diffsage() -> None:
     assert ACTION["runs"]["using"] == "composite"
     assert '"$GITHUB_ACTION_PATH"' in STEPS["Install DiffSage"]["run"]
