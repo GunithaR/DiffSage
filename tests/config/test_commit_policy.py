@@ -57,15 +57,27 @@ def test_every_rule_is_read(repo_file) -> None:
     assert policy.source == ".diffsage.toml"
 
 
-def test_the_repository_file_wins_and_the_global_file_fills_in(global_file, repo_file) -> None:
+def test_a_repository_with_rules_uses_only_its_own(global_file, repo_file) -> None:
+    """Two machines must apply the same rules: no personal rule fills a gap."""
+
     global_file.write_text("[commit]\nmax_subject_length = 100\nbody_required = true\n")
     repo_file.write_text("[commit]\nmax_subject_length = 72\n")
 
     policy = load_commit_policy()
 
     assert policy.max_subject_length == 72
+    assert policy.body_required is False
+    assert policy.source == ".diffsage.toml"
+
+
+def test_personal_rules_apply_where_the_repository_has_none(global_file, repo_file) -> None:
+    global_file.write_text("[commit]\nbody_required = true\n")
+    repo_file.write_text('[ai]\nmodel = "team-model"\n')
+
+    policy = load_commit_policy()
+
     assert policy.body_required is True
-    assert policy.source is not None and policy.source.endswith(" and .diffsage.toml")
+    assert policy.source is not None and policy.source.endswith("config.toml")
 
 
 def test_environment_and_other_sections_are_not_rules(repo_file, monkeypatch) -> None:

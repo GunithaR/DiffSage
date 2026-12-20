@@ -287,10 +287,11 @@ once more if it broke one. With `ticket_required`, the ticket comes from the bra
 draft leaves it out. `diffsage commit` never commits a message that breaks the rules:
 `Y` says why and asks again, and `--yes` stops with exit code 9.
 
-The rules come only from config files: built-in defaults, then your global config file,
-then the repository's `.diffsage.toml`, which wins. `DIFFSAGE_*` variables and flags
-never change them, so no one loosens a team's rules for one commit. Rules in your global
-file apply in repositories without their own.
+The rules come only from config files. A repository with rules of its own (a `[commit]`
+section, or a commitlint configuration) uses exactly those on every machine; the
+`[commit]` rules in your global config file apply only in repositories without any.
+`DIFFSAGE_*` variables and flags never change them, so no one loosens a team's rules for
+one commit.
 
 ### With commitlint
 

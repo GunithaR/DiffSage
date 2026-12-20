@@ -75,9 +75,9 @@ def test_each_value_names_the_place_that_set_it(git_repo, global_file, monkeypat
     assert shown["scopes"] == ("cart, api", ".commitlintrc.json (scope-enum)")
     assert shown["max_subject_length"] == ("100", ".commitlintrc.json (header-max-length)")
     assert shown["ticket_pattern"] == ("SHOP-[0-9]+", ".diffsage.toml")
-    # With commitlint, its five rules come from commitlint alone; the others still layer.
+    # The repository has rules of its own: personal [commit] rules are not used here.
     assert shown["body_required"] == ("false", "default")
-    assert shown["breaking_needs_footer"] == ("true", display_path(global_file))
+    assert shown["breaking_needs_footer"] == ("false", "default")
     assert "commitlint rules DiffSage does not apply (commitlint still does): " in " ".join(
         result.output.split()
     )

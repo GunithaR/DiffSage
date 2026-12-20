@@ -1,10 +1,11 @@
 """The repository's commit message rules: the [commit] section of the config files.
 
-Read in this order, each file setting only what it lists: the built-in defaults, the
-global config file, the repository's commitlint configuration if it has one, then the
-repository's .diffsage.toml. With commitlint, .diffsage.toml may add only what commitlint
-lacks (the ticket and breaking-change rules), so a team keeps one rule set. DIFFSAGE_* variables and
-command-line flags are never read here, so no one can loosen a team's rules for one run.
+A repository with rules of its own (a commitlint configuration, or a [commit] section in
+its .diffsage.toml) uses exactly those, on every machine: the person's global [commit]
+rules apply only in repositories without any. With commitlint, .diffsage.toml may add
+only what commitlint lacks (the ticket and breaking-change rules), so a team keeps one
+rule set. DIFFSAGE_* variables and command-line flags are never read here, so no one can
+loosen a team's rules for one run.
 """
 
 from dataclasses import dataclass
@@ -83,37 +84,38 @@ def resolve_commit_policy() -> CommitPolicyResolution:
         origins.update(dict.fromkeys(values, source))
         sources.append(source)
 
-    global_path = get_global_config_path()
-
-    if global_path.exists():
-        values = load_commit_section(global_path).model_dump(exclude_none=True)
-
-        if values:
-            take(values, display_path(global_path))
-
     root = find_repository_root()
     commitlint_config = find_config(root) if root is not None else None
+    local_path = get_local_config_path()
+    local_values: dict[str, Any] = {}
+
+    if local_path is not None and local_path.exists():
+        local_values = load_commit_section(local_path).model_dump(exclude_none=True)
+
+    if commitlint_config is None and not local_values:
+        # No rules of the repository's own: the person's rules, if any, apply.
+        global_path = get_global_config_path()
+
+        if global_path.exists():
+            values = load_commit_section(global_path).model_dump(exclude_none=True)
+
+            if values:
+                take(values, display_path(global_path))
+    else:
+        # The repository has rules: exactly those, on every machine. A personal rule
+        # filling in one the team left out would make two machines disagree.
+        logger.debug("This repository has its own commit rules; personal ones are not used.")
 
     if root is not None and commitlint_config is not None:
-        # The repository's commitlint is the only source of the rules it can express,
-        # even ones it leaves unset: no personal rule adds to the team's rule set.
-        for key in COMMITLINT_KEYS:
-            rules.pop(key, None)
-            origins.pop(key, None)
-
         values, unsupported = _commitlint_values(root, commitlint_config)
         take(values, commitlint_config.name)
 
         for key in values:
             origins[key] = f"{commitlint_config.name} ({COMMITLINT_RULE_FOR[key]})"
 
-    local_path = get_local_config_path()
-
-    if local_path is not None and local_path.exists():
-        values = load_commit_section(local_path).model_dump(exclude_none=True)
-
+    if local_path is not None and local_values:
         if commitlint_config is not None:
-            repeated = [key for key in COMMITLINT_KEYS if key in values]
+            repeated = [key for key in COMMITLINT_KEYS if key in local_values]
 
             if repeated:
                 raise ConfigError(
@@ -123,9 +125,8 @@ def resolve_commit_policy() -> CommitPolicyResolution:
                     "commitlint lacks: the ticket and breaking-change rules."
                 )
 
-        if values:
-            # The repository's file is always at its root: its name says enough.
-            take(values, local_path.name)
+        # The repository's file is always at its root: its name says enough.
+        take(local_values, local_path.name)
 
     merged = PartialCommitConfig.model_validate(rules)
     default = DEFAULT_COMMIT_POLICY
