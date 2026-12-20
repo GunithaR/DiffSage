@@ -173,12 +173,20 @@ class PartialCommitConfig(_Section):
     ticket_required: StrictBool | None = None
 
 
+class PartialHooksConfig(_Section):
+    """[hooks]: what the Git hooks do. Read on its own by config/draft.py."""
+
+    # false: the prepare-commit-msg hook drafts no message; the check still runs.
+    draft: StrictBool | None = None
+
+
 class DiffSageConfig(_Section):
     ai: AIConfig
     network: NetworkConfig
     logging: LoggingConfig
     # Accepted here so a file with [commit] loads; resolved by config/policy.py.
     commit: PartialCommitConfig = PartialCommitConfig()
+    hooks: PartialHooksConfig = PartialHooksConfig()
 
 
 class PartialAIConfig(_Section):
@@ -203,3 +211,4 @@ class PartialDiffSageConfig(_Section):
     network: PartialNetworkConfig | None = None
     logging: PartialLoggingConfig | None = None
     commit: PartialCommitConfig | None = None
+    hooks: PartialHooksConfig | None = None

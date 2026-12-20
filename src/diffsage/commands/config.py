@@ -16,6 +16,7 @@ from diffsage.commands.options import (
     TimeoutOverride,
     command_line_overrides,
 )
+from diffsage.config.draft import draft_switch
 from diffsage.config.loader import load_settings, load_settings_or_defaults
 from diffsage.config.policy import resolve_commit_policy
 from diffsage.config.resolver import configuration_sources, resolve_config_path, setting_origins
@@ -187,6 +188,9 @@ def show_config(
             if key != "source"
         ],
     )
+
+    switch = draft_switch()
+    view.show_origins("Hooks", [ConfigOrigin("draft", switch.enabled, switch.source)])
 
     if rules.unsupported:
         view.show_unsupported_commitlint_rules(rules.unsupported)

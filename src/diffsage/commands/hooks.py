@@ -7,6 +7,7 @@ import typer
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import load_run_settings
 from diffsage.commands.wiring import commit_workflow, hook_service
+from diffsage.config.draft import draft_switch
 from diffsage.config.paths import get_log_file_path
 from diffsage.config.policy import load_commit_policy
 from diffsage.exceptions import (
@@ -42,14 +43,20 @@ app = typer.Typer(
 
 @app.command("install")
 @handle_command_errors("hooks install")
-def install() -> None:
+def install(
+    check_only: bool = typer.Option(
+        False,
+        "--check-only",
+        help="Install only the commit-msg check: no AI drafts, no API key needed.",
+    ),
+) -> None:
     """Install the prepare-commit-msg and commit-msg hooks in this repository.
 
     They go where Git runs hooks from, core.hooksPath included. A hook already there is
     kept and still runs first.
     """
 
-    HooksView().show_changes(hook_service().install())
+    HooksView().show_changes(hook_service().install(check_only=check_only))
 
 
 @app.command("uninstall")
@@ -69,6 +76,13 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
 
     if not wants_draft(source):
         logger.info("No draft: Git already has a message (source '%s').", source)
+        return
+
+    switch = draft_switch()
+
+    if not switch.enabled:
+        # Turned off on purpose: the editor opens as without DiffSage, with no message.
+        logger.info("No draft: turned off by %s.", switch.source)
         return
 
     if has_message(message_file):

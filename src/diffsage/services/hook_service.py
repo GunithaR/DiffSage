@@ -17,7 +17,9 @@ from diffsage.parsers.commit_message_parser import has_message_text
 
 logger = get_logger(__name__)
 
-HOOK_NAMES = ("prepare-commit-msg", "commit-msg")
+DRAFT_HOOK = "prepare-commit-msg"
+CHECK_HOOK = "commit-msg"
+HOOK_NAMES = (DRAFT_HOOK, CHECK_HOOK)
 
 # How DiffSage recognises its own hook, so it never overwrites or deletes anyone else's.
 HOOK_MARKER = "# Installed by DiffSage"
@@ -215,11 +217,16 @@ class HookService:
 
         return CANCEL_HINT
 
-    def install(self) -> list[HookChange]:
-        """Write DiffSage's hooks, keeping any other hook already there."""
+    def install(self, check_only: bool = False) -> list[HookChange]:
+        """Write DiffSage's hooks, keeping any other hook already there.
+
+        `check_only`: only commit-msg, so no AI is ever asked; DiffSage's own
+        prepare-commit-msg hook, if installed before, is removed.
+        """
 
         directory = self._hooks_directory()
-        paths = [directory / name for name in HOOK_NAMES]
+        names = (CHECK_HOOK,) if check_only else HOOK_NAMES
+        paths = [directory / name for name in names]
 
         manager = _hook_manager(directory, paths)
 
@@ -241,8 +248,16 @@ class HookService:
                 )
 
         directory.mkdir(parents=True, exist_ok=True)
+        changes = [self._install_hook(path) for path in paths]
 
-        return [self._install_hook(path) for path in paths]
+        if check_only:
+            removed = self._uninstall_hook(directory / DRAFT_HOOK)
+
+            # Only worth reporting when DiffSage's own draft hook was there.
+            if removed.action in (HookAction.REMOVED, HookAction.RESTORED):
+                changes.insert(0, removed)
+
+        return changes
 
     def _install_hook(self, path: Path) -> HookChange:
         script = hook_script(path.name, self._python_executable)

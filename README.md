@@ -596,6 +596,22 @@ They go where Git runs hooks from, `core.hooksPath` included. A hook already the
 kept as `<hook>.pre-diffsage` and still runs first. `diffsage hooks uninstall` removes
 DiffSage's hooks and puts that hook back.
 
+### Turning the draft off
+
+The draft asks the AI on every plain `git commit`. Turn it off, and the editor opens
+empty while the check still runs:
+
+| For | How |
+|-----|-----|
+| One commit | `DIFFSAGE_DRAFT=off git commit` |
+| You, in every repository | `[hooks]` `draft = false` in your global config file |
+| Everyone in a repository (no code sent to an AI) | `[hooks]` `draft = false` in `.diffsage.toml` |
+| A repository, from the start | `diffsage hooks install --check-only` installs only the check |
+
+Off anywhere wins: nothing turns the draft back on over another place's "off".
+`diffsage config show` says where it was turned off. The check has no off switch of its
+own: `git commit --no-verify` skips it for one commit, and CI checks every commit anyway.
+
 If the repository uses a hook manager, add DiffSage to it instead: `diffsage hooks
 install` stops and says so, because the manager would replace or skip DiffSage's hooks.
 

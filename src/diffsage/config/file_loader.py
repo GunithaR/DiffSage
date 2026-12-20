@@ -2,10 +2,10 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from diffsage.config.paths import display_path
-from diffsage.config.schema import PartialCommitConfig, PartialDiffSageConfig
+from diffsage.config.schema import PartialCommitConfig, PartialDiffSageConfig, PartialHooksConfig
 from diffsage.exceptions import ConfigError
 
 
@@ -57,26 +57,34 @@ def load_config(path: Path) -> PartialDiffSageConfig:
         ) from error
 
 
-def load_commit_section(path: Path) -> PartialCommitConfig:
-    """Load only the [commit] section of a configuration file.
+def _load_section[M: BaseModel](path: Path, name: str, model: type[M]) -> M:
+    """Load only the [name] section of a configuration file.
 
-    The commit message check reads nothing else, so a mistake in another section (an
-    unknown model, say) never stops it.
+    The commit check and the hooks read nothing else, so a mistake in another section
+    (an unknown model, say) never stops them.
     """
 
-    section = _read_toml(path).get("commit", {})
+    section = _read_toml(path).get(name, {})
 
     if not isinstance(section, dict):
         raise ConfigError(
-            f"Invalid configuration in {display_path(path)}: commit: must be a [commit] section"
+            f"Invalid configuration in {display_path(path)}: {name}: must be a [{name}] section"
         )
 
     try:
-        return PartialCommitConfig.model_validate(section)
+        return model.model_validate(section)
 
     except ValidationError as error:
         problems = _describe_validation_error(error)
         raise ConfigError(
             f"Invalid configuration in {display_path(path)}: "
-            + "; ".join(f"commit.{problem}" for problem in problems.split("; "))
+            + "; ".join(f"{name}.{problem}" for problem in problems.split("; "))
         ) from error
+
+
+def load_commit_section(path: Path) -> PartialCommitConfig:
+    return _load_section(path, "commit", PartialCommitConfig)
+
+
+def load_hooks_section(path: Path) -> PartialHooksConfig:
+    return _load_section(path, "hooks", PartialHooksConfig)
