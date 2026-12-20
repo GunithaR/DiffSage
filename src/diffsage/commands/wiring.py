@@ -13,6 +13,7 @@ from diffsage.config.paths import get_credentials_path
 from diffsage.config.settings import Settings
 from diffsage.git.client import GitClient
 from diffsage.github.client import GitHubClient
+from diffsage.models.commit_policy import DEFAULT_COMMIT_POLICY, CommitPolicy
 from diffsage.parsers.pull_request_parser import PullRequestParser
 from diffsage.services.ai_service import AIService
 from diffsage.services.commit_service import CommitService
@@ -48,8 +49,11 @@ class CommitWorkflow:
     editor: EditorService
 
 
-def commit_workflow(settings: Settings) -> CommitWorkflow:
-    """Build `diffsage commit`'s objects. Fails early if no API key can be found."""
+def commit_workflow(
+    settings: Settings, policy: CommitPolicy = DEFAULT_COMMIT_POLICY
+) -> CommitWorkflow:
+    """Build `diffsage commit`'s objects, drafting by the repository's commit rules.
+    Fails early if no API key can be found."""
 
     git_client = GitClient()
 
@@ -61,6 +65,7 @@ def commit_workflow(settings: Settings) -> CommitWorkflow:
             PromptService(),
             AIService(settings, credential_service()),
             max_diff_characters=settings.max_diff_characters,
+            policy=policy,
         ),
         editor=EditorService(),
     )

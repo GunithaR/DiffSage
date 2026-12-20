@@ -276,6 +276,13 @@ ticket_required = false                    # every message mentions a ticket
 Every rule is optional. Without any, a message only has to follow Conventional Commits:
 the 11 standard types, any scope, no length limit.
 
+The AI drafts by the same rules: `diffsage commit` and the `prepare-commit-msg` hook put
+them in the prompt, check the draft with the same check as `commit-msg`, and ask the AI
+once more if it broke one. With `ticket_required`, the ticket comes from the branch name
+(`feature/SHOP-42-cart` gives `SHOP-42`), and DiffSage adds `Refs: SHOP-42` itself if the
+draft leaves it out. `diffsage commit` never commits a message that breaks the rules:
+`Y` says why and asks again, and `--yes` stops with exit code 9.
+
 The rules come only from config files: built-in defaults, then your global config file,
 then the repository's `.diffsage.toml`, which wins. `DIFFSAGE_*` variables and flags
 never change them, so no one loosens a team's rules for one commit. Rules in your global

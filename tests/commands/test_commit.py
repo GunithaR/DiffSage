@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 from diffsage.cli import app
 from diffsage.commands.commit import commit
 from diffsage.exit_codes import ExitCode
+from diffsage.models.commit_policy import DEFAULT_COMMIT_POLICY
 
 runner = CliRunner()
 
@@ -72,7 +73,8 @@ def test_commit_builds_its_workflow_from_the_run_settings(
 
     commit()
 
-    build_workflow.assert_called_once_with(settings)
+    # No [commit] rules in the test's repository: the defaults.
+    build_workflow.assert_called_once_with(settings, DEFAULT_COMMIT_POLICY)
 
 
 def test_commit_calls_git_commit_on_confirmation(workflow, view) -> None:

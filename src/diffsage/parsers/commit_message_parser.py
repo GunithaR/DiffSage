@@ -9,7 +9,8 @@ __all__ = ["CONVENTIONAL_TYPES", "CheckResult", "CommitMessageParser", "check_co
 
 # <type>[(<scope>)][!]: <subject>
 HEADER = re.compile(
-    r"^(?P<type>[A-Za-z]+)"
+    # Letters, then letters, digits or "-": a team's own types, such as "hot-fix".
+    r"^(?P<type>[A-Za-z][A-Za-z0-9-]*)"
     r"(?:\((?P<scope>[^()\s][^()]*)\))?"
     r"(?P<breaking>!)?"
     r":\s*(?P<subject>\S.*)$"
@@ -23,14 +24,14 @@ def _without_fences(lines: list[str]) -> list[str]:
     return [line for line in lines if not FENCE.match(line)]
 
 
-def _without_preamble(lines: list[str]) -> list[str]:
+def _without_preamble(lines: list[str], types: tuple[str, ...]) -> list[str]:
     """Skip leading chatter such as "Here is your commit message:" when a valid
     Conventional Commit header follows it."""
 
     for index, line in enumerate(lines):
         match = HEADER.match(line.strip())
 
-        if match and match.group("type").lower() in CONVENTIONAL_TYPES:
+        if match and match.group("type").lower() in types:
             return lines[index:]
 
     return lines
@@ -52,7 +53,7 @@ def _trim_blank_lines(lines: list[str]) -> list[str]:
 # written, so a commit-msg hook never blocks them.
 GIT_GENERATED = re.compile(r'^(Merge |Revert "|fixup! |squash! |amend! )')
 # Conventional Commits needs ": " after the type, scope and "!".
-STRICT_HEADER = re.compile(r"^[A-Za-z]+(?:\([^()\s][^()]*\))?!?: \S")
+STRICT_HEADER = re.compile(r"^[A-Za-z][A-Za-z0-9-]*(?:\([^()\s][^()]*\))?!?: \S")
 # `git commit -v` adds this line; it and everything after it (the diff) are not committed.
 SCISSORS = "# ------------------------ >8 ------------------------"
 
@@ -194,8 +195,16 @@ def check_commit_message(text: str, policy: CommitPolicy = DEFAULT_COMMIT_POLICY
 
 class CommitMessageParser:
     @staticmethod
-    def parse(message: str) -> CommitMessage:
-        lines = _trim_blank_lines(_without_preamble(_without_fences(message.splitlines())))
+    def parse(message: str, policy: CommitPolicy = DEFAULT_COMMIT_POLICY) -> CommitMessage:
+        """Tidy an AI reply into a commit message whose type is one of `policy`'s types.
+
+        Only the format and the type are required here; the rest of the rules are
+        checked by check_commit_message, as for a message written by a person.
+        """
+
+        lines = _trim_blank_lines(
+            _without_preamble(_without_fences(message.splitlines()), policy.types)
+        )
 
         if not lines:
             raise InvalidCommitMessageError("Commit message is empty.")
@@ -211,12 +220,8 @@ class CommitMessageParser:
 
         commit_type = match.group("type").lower()
 
-        if commit_type not in CONVENTIONAL_TYPES:
-            raise InvalidCommitMessageError(
-                f"'{commit_type}' is not a Conventional Commit type. Use one of: "
-                + ", ".join(CONVENTIONAL_TYPES)
-                + "."
-            )
+        if commit_type not in policy.types:
+            raise InvalidCommitMessageError(_type_problem(commit_type, policy))
 
         return CommitMessage(
             type=commit_type,

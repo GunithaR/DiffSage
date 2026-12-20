@@ -83,12 +83,13 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
 
     try:
         settings = load_run_settings({})
-        commit_service = commit_workflow(settings).commit_service
+        policy = load_commit_policy()
+        commit_service = commit_workflow(settings, policy).commit_service
 
         with commit_view.generating():
             raw_message = commit_service.generate_commit_message(on_notice=view.show_warning)
 
-        commit_message = CommitMessageParser.parse(raw_message)
+        commit_message = CommitMessageParser.parse(raw_message, policy)
 
     except NoStagedChangesError:
         # `git commit --allow-empty`: nothing to describe.
