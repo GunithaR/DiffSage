@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
+DiffSage becomes a team tool: Git hooks bring the AI draft and the commit check into plain `git commit`, a repository's commit rules live in `.diffsage.toml` or its existing commitlint configuration, and a GitHub Action checks every commit of a pull request. `diffsage pr` edits drafts as Markdown and fills the testing section from real evidence.
+
 ### Upgrade notes
 
 - The `ask` command was removed. It sent any question to the AI, which made DiffSage a chat tool, and chat is out of scope for a Git workflow tool (ADR-009). `diffsage ask` now fails with "No such command 'ask'" (exit code 2); `commit` and `pr` are unchanged.
@@ -13,7 +17,7 @@
 - Team commit rules in the `[commit]` section of the repository's `.diffsage.toml`: allowed types and scopes, a required scope, a first-line length limit, a required body, whether breaking changes are allowed and must say what breaks, and a ticket pattern that every message must mention. `diffsage commit --check` and the `commit-msg` hook apply them and list every broken rule at once, saying which file the rules came from. A repository with rules of its own uses exactly those on every machine; the global config file's rules apply only in repositories without any, and `DIFFSAGE_*` variables and flags never change the rules. Without a `[commit]` section nothing changes: plain Conventional Commits, no length limit.
 - A repository that uses commitlint keeps one rule set: DiffSage reads its commitlint configuration (any file commitlint reads, or `package.json`) through the repository's own commitlint, or reads a JSON configuration directly when commitlint is not installed, and applies `type-enum`, `scope-enum`, `scope-empty`, `header-max-length` and `body-empty`. `.diffsage.toml` then adds only what commitlint lacks (the ticket and breaking-change rules); repeating a commitlint rule there is an error.
 - `diffsage config show` lists every setting and commit rule with the place that set it (`default`, the global file, `.diffsage.toml`, a `DIFFSAGE_*` variable, a flag, or the commitlint rule it came from), and names the commitlint rules DiffSage does not apply. It takes the same flags as `config list`, to preview a run.
-- The AI drafts by the repository's commit rules: `diffsage commit` and the `prepare-commit-msg` hook put them in the prompt, check the draft with the same check as `commit-msg`, and ask once more when it breaks one. The team's own types (such as `hot-fix`) are accepted in AI replies. With `ticket_required`, the ticket is taken from the branch name and added as a `Refs:` line if the draft leaves it out. `diffsage commit` never commits a message that breaks the rules: `Y` explains and asks again, and `--yes` exits with code 9, committing nothing.
+- The AI drafts by the repository's commit rules: `diffsage commit` and the `prepare-commit-msg` hook put them in the prompt, check the draft with the same check as `commit-msg`, and ask once more when it breaks one or cannot be used (such as a type the rules do not allow; the allowed types are always in the prompt). The team's own types (such as `hot-fix`) are accepted in AI replies. With `ticket_required`, the ticket is taken from the branch name and added as a `Refs:` line if the draft leaves it out. `diffsage commit` never commits a message that breaks the rules: `Y` explains and asks again, and `--yes` exits with code 9, committing nothing.
 - `diffsage init` writes a starter `.diffsage.toml` at the repository root: every commit rule explained and commented out, so nothing changes until the team uncomments one. In a repository with commitlint, it offers only the ticket and breaking-change rules. It never overwrites an existing file.
 - The hook's AI draft can be turned off while the check keeps running: `DIFFSAGE_DRAFT=off` for one commit, `[hooks] draft = false` in the global config file for one person or in `.diffsage.toml` for a whole repository, and `diffsage hooks install --check-only` to install only the check. Off anywhere wins; `diffsage config show` says where it was turned off.
 - `diffsage hooks install` adds DiffSage's `prepare-commit-msg` and `commit-msg` hooks to the repository, in the folder Git runs hooks from (`core.hooksPath` included, and shared by worktrees); `diffsage hooks uninstall` removes them. A hook that was already there is kept as `<hook>.pre-diffsage`, still runs first, and is put back on uninstall; a hook DiffSage did not write is never overwritten or deleted. If DiffSage cannot be found when the hook runs, the commit goes ahead.
@@ -348,7 +352,8 @@ your edits.
 ### Fixed
 - Documentation consistency.
 
-[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/GunithaR/Diffsage/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/GunithaR/Diffsage/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/GunithaR/Diffsage/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/GunithaR/Diffsage/compare/v1.3.1...v1.4.0

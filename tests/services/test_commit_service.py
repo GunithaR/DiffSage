@@ -17,7 +17,7 @@ def test_generate_commit_message_forwards_attempt_callback() -> None:
     prompt_service.build_commit_prompt.return_value = "prompt"
 
     ai_service.ask.return_value = ProviderResponse(
-        content='{"message": "feat: add retry progress"}',
+        content="feat: add retry progress",
         provider="test-provider",
         model="test-model",
         input_tokens=10,
@@ -39,7 +39,7 @@ def test_generate_commit_message_forwards_attempt_callback() -> None:
         on_attempt=on_attempt,
     )
 
-    assert result == '{"message": "feat: add retry progress"}'
+    assert result == "feat: add retry progress"
 
     ai_service.ask.assert_called_once_with(
         "prompt",
@@ -59,7 +59,7 @@ def test_generate_commit_message_without_attempt_callback() -> None:
     prompt_service.build_commit_prompt.return_value = "prompt"
 
     ai_service.ask.return_value = ProviderResponse(
-        content='{"message": "feat: add retry progress"}',
+        content="feat: add retry progress",
         provider="test-provider",
         model="test-model",
         input_tokens=10,
@@ -77,7 +77,7 @@ def test_generate_commit_message_without_attempt_callback() -> None:
 
     result = service.generate_commit_message()
 
-    assert result == '{"message": "feat: add retry progress"}'
+    assert result == "feat: add retry progress"
 
     ai_service.ask.assert_called_once_with(
         "prompt",

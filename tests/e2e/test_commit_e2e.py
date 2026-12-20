@@ -145,13 +145,16 @@ def test_commit_reports_unparseable_ai_message(git_repo, fake_provider) -> None:
     """Regression: an AI reply without '<type>: <subject>' was reported as unexpected."""
 
     stage_file(git_repo, "greeting.py", "print('hello')\n")
-    fake_provider.queue("Here is a summary of your change")
+    # Asked once more after the first unusable reply; unusable again, it is reported.
+    fake_provider.queue("Here is a summary of your change", "Still just a summary")
 
     result = runner.invoke(app, ["commit"])
 
     assert result.exit_code == ExitCode.AI_OUTPUT
     assert "✗ The first line must look like '<type>[(scope)][!]: <subject>'" in result.output
-    assert "Got: 'Here is a summary of your change'" in result.output
+    assert "Got: 'Still just a summary'" in result.output
+    assert "still breaks the rules" not in result.output  # said once, by the command
+    assert len(fake_provider.prompts) == 2
     assert UNEXPECTED_ERROR_MESSAGE not in result.output
     assert commit_count(git_repo) == 1
 
@@ -337,7 +340,9 @@ def test_unusable_regeneration_keeps_the_previous_message(git_repo, fake_provide
     """Regression: an unparseable reply on regenerate ended the command."""
 
     stage_file(git_repo, "app.py", "x = 1\n")
-    fake_provider.queue("feat: add app", "Sorry, I cannot help with that.")
+    fake_provider.queue(
+        "feat: add app", "Sorry, I cannot help with that.", "Sorry, I still cannot help."
+    )
 
     result = runner.invoke(app, ["commit"], input="r\ny\n")
 

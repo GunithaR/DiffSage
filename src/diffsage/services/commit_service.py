@@ -82,15 +82,17 @@ class CommitService:
 
         if broken is not None:
             # One more try with the problems spelled out: the AI usually fixes them.
-            logger.info("The draft broke the repository rules; asking once more.")
+            logger.info("The draft could not be used (%s); asking once more.", broken)
             prompt = self._prompt_service.build_commit_prompt(
                 context, notes, self._policy, ticket, broken_rules=broken
             )
             message = self._ai_service.ask(prompt, on_attempt=on_attempt).content
             broken = self._broken_rules(message, ticket)
 
-            if broken is not None and on_notice is not None:
-                on_notice(f"The draft still breaks the repository rules: {broken}")
+            # A reply that still cannot be read is reported by the command itself; one
+            # that can be read but breaks a rule is shown, for the person to fix.
+            if broken is not None and on_notice is not None and self._readable(message):
+                on_notice(f"The draft still breaks the rules: {broken}")
 
         logger.info("Commit message generated successfully.")
 
@@ -118,14 +120,14 @@ class CommitService:
         return match.group(0)
 
     def _broken_rules(self, message: str, ticket: str | None) -> str | None:
-        """What the draft breaks, by the same check as a message written by a person; None
-        when it follows the rules, or when it cannot be read at all (the command reports
-        that itself, as before)."""
+        """What is wrong with the draft, or None when it can be committed: a reply that
+        cannot be read as a commit message (a type that is not allowed, no header), then
+        the same check as a message written by a person."""
 
         try:
             text = CommitMessageParser.parse(message, self._policy).to_text()
-        except InvalidCommitMessageError:
-            return None
+        except InvalidCommitMessageError as error:
+            return error.message
 
         try:
             # As it will be committed: with the ticket footer DiffSage adds itself.
@@ -134,6 +136,14 @@ class CommitService:
             return error.message
 
         return None
+
+    def _readable(self, message: str) -> bool:
+        try:
+            CommitMessageParser.parse(message, self._policy)
+        except InvalidCommitMessageError:
+            return False
+
+        return True
 
     def _with_ticket(self, message: str, ticket: str | None) -> str:
         """Add the branch's ticket as a footer if the draft left it out. Done here, not

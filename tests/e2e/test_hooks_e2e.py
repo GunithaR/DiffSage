@@ -220,7 +220,7 @@ def test_an_unusable_ai_reply_warns_and_lets_the_commit_go_ahead(
     git_repo, message_file, fake_provider
 ) -> None:
     stage_file(git_repo, "greet.sh")
-    fake_provider.queue("Sure! I changed some files.")
+    fake_provider.queue("Sure! I changed some files.", "Sure! Here it is again.")
 
     result = prepare(message_file)
 

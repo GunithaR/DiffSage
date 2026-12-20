@@ -70,8 +70,8 @@ def test_every_rule_is_in_the_prompt() -> None:
     prompt = PromptService().build_commit_prompt(context(), policy=policy, ticket="SHOP-42")
 
     rules = prompt.split("Repository Rules (these override the requirements above):\n", 1)[1]
+    assert "- Use exactly one of these types: feat, fix, hot-fix." in prompt
     assert rules.split("\n\n", 1)[0].splitlines() == [
-        "- Use only these types: feat, fix, hot-fix.",
         "- Use only these scopes: cart, api.",
         "- Always include a scope.",
         "- The first line must be at most 50 characters.",
@@ -120,7 +120,7 @@ def test_a_draft_that_breaks_the_rules_is_asked_for_again() -> None:
     first, second = prompts(ai)
     assert "previous message" not in first
     assert (
-        "Your previous message broke the repository rules: 'ui' is not an allowed scope. "
+        "Your previous message could not be used: 'ui' is not an allowed scope. "
         "Use one of: cart. Write it again and follow every rule."
     ) in second
 
@@ -132,18 +132,30 @@ def test_a_draft_still_broken_is_returned_with_a_notice() -> None:
     assert commits.generate_commit_message(on_notice=notices.append) == "fix(ui): b"
     assert ai.ask.call_count == 2
     assert notices == [
-        "The draft still breaks the repository rules: 'ui' is not an allowed scope. "
-        "Use one of: cart."
+        "The draft still breaks the rules: 'ui' is not an allowed scope. Use one of: cart."
     ]
 
 
-def test_an_unreadable_reply_is_left_to_the_command() -> None:
-    """Reported by the command as before (invalid AI output), not retried here."""
+@pytest.mark.parametrize("policy", [CommitPolicy(), CommitPolicy(scopes=("cart",))])
+def test_a_made_up_type_is_asked_for_again(policy) -> None:
+    """Regression: a draft typed "release" was dropped with no second try, so the hook
+    opened an empty editor; the allowed types were not even in the prompt."""
 
-    commits, ai = service(CommitPolicy(scopes=("cart",)), "Sure! I changed things.")
+    commits, ai = service(policy, "release: bump the version", "chore: bump the version")
 
-    assert commits.generate_commit_message() == "Sure! I changed things."
-    assert ai.ask.call_count == 1
+    assert commits.generate_commit_message() == "chore: bump the version"
+    first, second = prompts(ai)
+    assert "Use exactly one of these types: " in first
+    assert "Your previous message could not be used: 'release' is not a" in second
+
+
+def test_an_unreadable_reply_twice_is_left_to_the_command() -> None:
+    """Asked once more; still unusable, the command reports it as before."""
+
+    commits, ai = service(CommitPolicy(), "Sure! I changed things.", "Sure again.")
+
+    assert commits.generate_commit_message() == "Sure again."
+    assert ai.ask.call_count == 2
 
 
 # The ticket

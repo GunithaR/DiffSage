@@ -1,4 +1,4 @@
-from diffsage.models.commit_policy import CONVENTIONAL_TYPES, DEFAULT_COMMIT_POLICY, CommitPolicy
+from diffsage.models.commit_policy import DEFAULT_COMMIT_POLICY, CommitPolicy
 from diffsage.models.git import CommitContext, PullRequestContext
 from diffsage.models.pull_request import CiState, CiStatus
 from diffsage.models.pull_request_analysis import PullRequestAnalysis
@@ -28,15 +28,20 @@ class PromptService:
 
         return "\n".join(lines)
 
-    def _build_commit_instructions(self) -> str:
-        """Build a prompt for generating a Git commit message."""
+    def _build_commit_instructions(self, types: tuple[str, ...]) -> str:
+        """Build a prompt for generating a Git commit message.
 
-        return """
+        The allowed types are always listed: without the list, models invent types such
+        as "release", and the draft is rejected.
+        """
+
+        return f"""
     Generate a concise Conventional Commit message for the following Git diff.
 
     Requirements:
     - Return only the commit message.
     - Follow the Conventional Commits specification.
+    - Use exactly one of these types: {", ".join(types)}.
     - Keep the subject under 72 characters.
     - Write the subject in the imperative mood.
     - Leave exactly one blank line after the subject.
@@ -79,8 +84,6 @@ class PromptService:
 
         rules: list[str] = []
 
-        if policy.types != CONVENTIONAL_TYPES:
-            rules.append(f"- Use only these types: {', '.join(policy.types)}.")
         if policy.scopes:
             rules.append(f"- Use only these scopes: {', '.join(policy.scopes)}.")
         if policy.scope_required:
@@ -120,12 +123,13 @@ class PromptService:
 
         if broken_rules is not None:
             correction = (
-                "\n\nYour previous message broke the repository rules: "
+                "\n\nYour previous message could not be used: "
                 f"{broken_rules} Write it again and follow every rule."
             )
 
         return (
-            f"{self._build_commit_instructions()}{self._build_commit_rules(policy, ticket)}"
+            f"{self._build_commit_instructions(policy.types)}"
+            f"{self._build_commit_rules(policy, ticket)}"
             f"{correction}\n\n{self._build_commit_context(context)}"
             f"{self._build_diff_notes(notes)}"
         )
