@@ -9,8 +9,11 @@ from diffsage.exceptions import EditorError
 
 
 class EditorService:
-    def edit(self, text: str) -> str | None:
+    def edit(self, text: str, suffix: str = ".txt") -> str | None:
         """Open `text` in the user's editor and return the saved text.
+
+        `suffix` is the temporary file's extension, which editors use for highlighting
+        (".md" for Markdown).
 
         Returns None when the edit is cancelled: the editor exited with a non-zero status
         (for example `:cq` in vim), or the text was saved empty. That matches `git commit`,
@@ -18,7 +21,7 @@ class EditorService:
         """
 
         editor = self._resolve_editor()
-        temp_file = self._create_temp_file(text)
+        temp_file = self._create_temp_file(text, suffix)
 
         command = shlex.split(editor)
         command.append(str(temp_file))
@@ -73,12 +76,12 @@ class EditorService:
 
         return "notepad" if platform.system() == "Windows" else "nano"
 
-    def _create_temp_file(self, text: str) -> Path:
+    def _create_temp_file(self, text: str, suffix: str = ".txt") -> Path:
         with tempfile.NamedTemporaryFile(
             delete=False,
             mode="w",
             encoding="utf-8",
-            suffix=".txt",
+            suffix=suffix,
         ) as temp:
             temp.write(text)
             temp.flush()

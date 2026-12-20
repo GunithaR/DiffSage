@@ -1,5 +1,6 @@
 from diffsage.models.commit_policy import CONVENTIONAL_TYPES, DEFAULT_COMMIT_POLICY, CommitPolicy
 from diffsage.models.git import CommitContext, PullRequestContext
+from diffsage.models.pull_request import CiState, CiStatus
 from diffsage.models.pull_request_analysis import PullRequestAnalysis
 
 
@@ -129,10 +130,48 @@ class PromptService:
             f"{self._build_diff_notes(notes)}"
         )
 
+    def _build_testing_evidence(
+        self,
+        analysis: PullRequestAnalysis,
+        ci_status: CiStatus | None,
+        pull_request_workflows: list[str],
+    ) -> list[str]:
+        """What is known about testing, without running anything: the test files the
+        branch changes, and the CI result for the pushed commit."""
+
+        lines: list[str] = []
+
+        if analysis.test_files:
+            lines.append("Test files changed on this branch: " + ", ".join(analysis.test_files))
+        else:
+            lines.append("No test files changed on this branch.")
+
+        if ci_status is None:
+            lines.append("CI result for the pushed commit: unknown.")
+        elif ci_status.state is CiState.NONE:
+            lines.append("CI result for the pushed commit: no CI runs.")
+        else:
+            link = f" ({ci_status.url})" if ci_status.url else ""
+            lines.append(f"CI result for the pushed commit: {ci_status.state}{link}.")
+
+        has_result = ci_status is not None and ci_status.state is not CiState.NONE
+
+        if pull_request_workflows and not has_result:
+            # Usual for CI that runs on pull requests: it starts once this one is opened.
+            lines.append(
+                "CI runs when the pull request is opened (workflows: "
+                f"{', '.join(pull_request_workflows)}); its result shows on the pull "
+                "request's Checks tab."
+            )
+
+        return lines
+
     def _build_pull_request_context(
         self,
         context: PullRequestContext,
         analysis: PullRequestAnalysis,
+        ci_status: CiStatus | None = None,
+        pull_request_workflows: list[str] | None = None,
     ) -> str:
         lines: list[str] = []
 
@@ -187,7 +226,7 @@ class PromptService:
             [
                 "",
                 "Testing Evidence:",
-                "No repository tests, linters, audits, quality checks were executed by DiffSage.",
+                *self._build_testing_evidence(analysis, ci_status, pull_request_workflows or []),
                 "",
                 "Reviewer Focus:",
             ]
@@ -206,13 +245,14 @@ class PromptService:
     - Explain what changed in the Summary.
     - Explain the motivation or purpose in Why.
     - Describe the significant changes in Changes.
-    - Report testing status only from supplied repository evidence.
-    - Describe repository tests, linters, audits, or quality checks only when
-    the supplied evidence provides information about them.
-    - Do not claim that any check passed unless the supplied evidence explicitly
-    confirms that it was executed and passed.
-    - If testing evidence is unavailable, use a neutral statement such as
-    "Testing status was not provided."
+    - Report testing only from the supplied Testing Evidence: name the test files the
+    branch changes and what they cover, and give the CI result with its link.
+    - Say tests or checks passed only when the CI result is "passed". When CI is still
+    running or failed, say so plainly, with the link.
+    - When CI runs once the pull request is opened, say that CI will check it and that
+    its result shows on the pull request's Checks tab; do not call it untested.
+    - When no test files changed and no CI result or pull request CI is supplied,
+    write exactly: "Not tested yet: add how you tested this before merging."
     - Do not mention DiffSage, its execution, its internal analysis, or whether
     DiffSage itself ran repository checks.
     - The supplied risk level and risk signals come from file-path rules. Use them
@@ -268,9 +308,13 @@ class PromptService:
         analysis: PullRequestAnalysis,
         notes: list[str] | None = None,
         template: str | None = None,
+        ci_status: CiStatus | None = None,
+        pull_request_workflows: list[str] | None = None,
     ) -> str:
         instructions = self._build_pull_request_instructions()
-        evidence = self._build_pull_request_context(context, analysis)
+        evidence = self._build_pull_request_context(
+            context, analysis, ci_status, pull_request_workflows
+        )
 
         if template is None:
             return f"{instructions}\n\n{evidence}{self._build_diff_notes(notes)}"

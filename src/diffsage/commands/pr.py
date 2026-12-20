@@ -1,4 +1,3 @@
-import json
 from collections.abc import Callable
 
 import typer
@@ -21,7 +20,8 @@ from diffsage.commands.options import (
 from diffsage.commands.wiring import pull_request_workflow
 from diffsage.exceptions import InvalidPullRequestDraftError
 from diffsage.logging.logger import get_logger
-from diffsage.models.pull_request import PullRequestDraft
+from diffsage.models.pull_request import CiStatus, PullRequestDraft
+from diffsage.parsers.pull_request_parser import parse_edited, to_editable
 from diffsage.services.pull_request_service import PullRequestService
 from diffsage.ui.json_output import emit
 from diffsage.ui.pull_request_view import PullRequestView
@@ -35,6 +35,7 @@ def _generate_draft(
     base_branch: str,
     base_ref: str,
     notice: Callable[[str], None],
+    ci_status: CiStatus | None,
 ) -> PullRequestDraft:
     """Generate a draft under its own spinner, which shows the current attempt.
 
@@ -51,6 +52,7 @@ def _generate_draft(
             on_notice=notice,
             base_ref=base_ref,
             on_info=notice,
+            ci_status=ci_status,
         )
 
 
@@ -96,7 +98,6 @@ def pr(
     git_service = workflow.git_service
     github_service = workflow.github_service
     pull_request_service = workflow.pull_request_service
-    parser = workflow.parser
     editor_service = workflow.editor
 
     # Notices are shown as they happen and, with --json, also returned in the result.
@@ -124,6 +125,10 @@ def pr(
         # Before the AI call: GitHub would refuse a second open pull request at the end.
         github_service.ensure_no_open_pull_request(head_branch, resolved_base_branch)
 
+        # Testing evidence, read once: DiffSage runs no tests, it reports what CI did.
+        status.update("Checking CI for the pushed commit...")
+        ci_status = github_service.ci_status(git_service.head_commit())
+
         status.update(f"Comparing with origin/{resolved_base_branch}...")
         # Compare with the base as it is on origin, which is what GitHub will show.
         base_ref = git_service.base_comparison_ref(resolved_base_branch, on_notice=notice)
@@ -133,7 +138,9 @@ def pr(
         head_branch=head_branch,
     )
 
-    draft = _generate_draft(view, pull_request_service, resolved_base_branch, base_ref, notice)
+    draft = _generate_draft(
+        view, pull_request_service, resolved_base_branch, base_ref, notice, ci_status
+    )
 
     view.show_generated(draft)
 
@@ -180,6 +187,9 @@ def pr(
 
         return
 
+    # Text of an edit that could not be read; the next E reopens it so nothing is lost.
+    pending_edit: str | None = None
+
     while True:
         choice = view.prompt_action()
 
@@ -191,11 +201,10 @@ def pr(
         if choice == "e":
             logger.info("User selected edit.")
 
+            # Markdown, as GitHub will show it: the title on the first line, then the body.
             edited_content = editor_service.edit(
-                json.dumps(
-                    draft.to_dict(),
-                    indent=2,
-                )
+                pending_edit or to_editable(draft.title, github_service.pull_request_body(draft)),
+                suffix=".md",
             )
 
             if edited_content is None:
@@ -203,19 +212,26 @@ def pr(
                 continue
 
             try:
-                draft = parser.parse(edited_content)
+                draft = parse_edited(edited_content)
             except InvalidPullRequestDraftError as error:
+                pending_edit = edited_content
                 view.show_error(error.message)
+                view.show_warning(
+                    "Your edit was kept. Press E to continue editing it. The draft above is "
+                    "unchanged, and Y creates it."
+                )
                 continue
 
+            pending_edit = None
             view.show_generated(draft)
             continue
 
         if choice == "r":
             logger.info("User selected regenerate.")
+            pending_edit = None
 
             draft = _generate_draft(
-                view, pull_request_service, resolved_base_branch, base_ref, notice
+                view, pull_request_service, resolved_base_branch, base_ref, notice, ci_status
             )
 
             view.show_generated(draft)

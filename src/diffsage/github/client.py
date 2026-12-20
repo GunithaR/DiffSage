@@ -1,6 +1,7 @@
 import json
 import subprocess
 from pathlib import Path
+from typing import Any
 
 
 class GitHubClient:
@@ -81,6 +82,25 @@ class GitHubClient:
             return url if isinstance(url, str) else None
 
         return None
+
+    def workflow_runs(self, commit: str) -> list[dict[str, Any]]:
+        """GitHub Actions runs for `commit`, newest first."""
+
+        result = self._run_gh_command(
+            [
+                "run",
+                "list",
+                "--commit",
+                commit,
+                "--json",
+                "status,conclusion,url,workflowName",
+                "--limit",
+                "50",
+            ]
+        )
+        runs = json.loads(result.stdout or "[]")
+
+        return [run for run in runs if isinstance(run, dict)] if isinstance(runs, list) else []
 
     def create_pull_request(
         self,

@@ -5,7 +5,12 @@ import pytest
 
 from diffsage.exceptions import InvalidPullRequestDraftError
 from diffsage.models.pull_request import PullRequestDraft
-from diffsage.parsers.pull_request_parser import PULL_REQUEST_DRAFT_SCHEMA, PullRequestParser
+from diffsage.parsers.pull_request_parser import (
+    PULL_REQUEST_DRAFT_SCHEMA,
+    PullRequestParser,
+    parse_edited,
+    to_editable,
+)
 
 
 def test_parse_valid_pull_request_response() -> None:
@@ -275,3 +280,35 @@ def test_parse_reads_a_templated_draft() -> None:
 def test_parse_rejects_a_templated_draft_with_an_empty_body() -> None:
     with pytest.raises(InvalidPullRequestDraftError, match="body must be non-empty"):
         PullRequestParser().parse(json.dumps({"title": "Add retries", "body": "  "}))
+
+
+# A draft edited by a person, as Markdown
+
+
+def test_an_edited_draft_round_trips() -> None:
+    body = "## What does this change?\n<!-- Describe it. -->\nAdds retries.\n\n- [ ] Tests"
+
+    draft = parse_edited(to_editable("Add retries", body))
+
+    assert (draft.title, draft.body) == ("Add retries", body)
+
+
+def test_blank_lines_before_the_title_are_ignored() -> None:
+    draft = parse_edited("\n\n# Add retries  \n\nBody line\n\n")
+
+    assert (draft.title, draft.body) == ("Add retries", "Body line")
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        ("Add retries\n\nBody", "The first line must be the pull request title"),
+        ("## Add retries\n\nBody", "The first line must be the pull request title"),
+        ("", "The first line must be the pull request title"),
+        ("#   \n\nBody", "The pull request title is empty."),
+        ("# Add retries\n\n\n", "The pull request body is empty"),
+    ],
+)
+def test_an_edit_that_cannot_be_read_says_why(text, problem) -> None:
+    with pytest.raises(InvalidPullRequestDraftError, match=problem.replace(".", r"\.")):
+        parse_edited(text)

@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 
 @dataclass(slots=True)
@@ -31,3 +32,19 @@ class PullRequestDraft:
             "reviewer_focus": self.reviewer_focus,
             "breaking_changes": self.breaking_changes,
         }
+
+
+class CiState(StrEnum):
+    PASSED = "passed"
+    FAILED = "failed"
+    RUNNING = "still running"
+    NONE = "no CI runs"
+
+
+@dataclass(frozen=True, slots=True)
+class CiStatus:
+    """The GitHub Actions result for the pushed commit, as testing evidence."""
+
+    state: CiState
+    # The run to look at: the first failing or still-running one, else the first.
+    url: str | None = None

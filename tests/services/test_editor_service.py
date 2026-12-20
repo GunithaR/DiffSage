@@ -110,3 +110,23 @@ def test_editor_path_with_non_ascii_characters_is_read_correctly(git_repo) -> No
     run_git(["config", "core.editor", "C:/Users/José/editor --wait"], git_repo)
 
     assert EditorService()._resolve_editor() == "C:/Users/José/editor --wait"
+
+
+@pytest.mark.parametrize(("suffix", "expected"), [(None, ".txt"), (".md", ".md")])
+def test_the_file_extension_tells_the_editor_what_it_holds(
+    tmp_path, monkeypatch, suffix, expected
+) -> None:
+    seen = tmp_path / "suffix.txt"
+    python_editor(
+        tmp_path,
+        monkeypatch,
+        "import sys\nfrom pathlib import Path\n"
+        f"Path({str(seen)!r}).write_text(Path(sys.argv[1]).suffix)\n",
+    )
+
+    if suffix is None:
+        EditorService().edit("text")
+    else:
+        EditorService().edit("text", suffix=suffix)
+
+    assert seen.read_text() == expected

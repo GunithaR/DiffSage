@@ -334,21 +334,47 @@ def test_pr_body_reaches_gh_intact_through_stdin(fake_provider, fake_gh) -> None
     assert all(len(arg) < 1_000 for arg in pr_create_call(fake_gh.calls))
 
 
+@pytest.mark.usefixtures("feature_branch")
+def test_the_draft_is_edited_as_markdown(fake_provider, fake_gh, monkeypatch, tmp_path) -> None:
+    seen = tmp_path / "editor-saw.md"
+    script = tmp_path / "edit_draft.py"
+    script.write_text(
+        "import shutil, sys\n"
+        "path = sys.argv[1]\n"
+        f"shutil.copy(path, {str(seen)!r})\n"
+        "text = open(path, encoding='utf-8').read()\n"
+        "text = text.replace('# Add greeting script', '# Add a friendly greeting script')\n"
+        "open(path, 'w', encoding='utf-8').write(text + '\\nReviewed by hand.\\n')\n"
+    )
+    python = sys.executable.replace("\\", "/")
+    monkeypatch.setenv("GIT_EDITOR", f'"{python}" "{script.as_posix()}"')
+    fake_provider.queue(draft_json())
+
+    result = runner.invoke(app, ["pr"], input="e\ny\n")
+
+    shown = seen.read_text()
+    assert result.exit_code == 0, result.output
+    assert seen.suffix == ".md"
+    assert shown.startswith("# Add greeting script\n\n## Summary\n")
+    assert "\\n" not in shown and "{" not in shown
+    call = pr_create_call(fake_gh.calls)
+    assert call is not None and call[7] == "Add a friendly greeting script"
+    assert fake_gh.bodies[0].endswith("Reviewed by hand.")
+    assert fake_gh.bodies[0].startswith("## Summary\n")
+
+
 @pytest.mark.usefixtures("feature_branch", "fake_gh")
-def test_invalid_pr_edit_names_the_bad_fields_without_blaming_the_ai(
+def test_an_edit_without_the_title_line_is_kept_and_explained(
     fake_provider, monkeypatch, tmp_path
 ) -> None:
-    """Regression: a hand edit with a missing field was reported as "AI response contains
-    invalid or missing pull request fields", without saying which."""
+    """The edit is not lost: the next E reopens it."""
 
-    script = tmp_path / "break_draft.py"
+    script = tmp_path / "drop_title.py"
     script.write_text(
-        "import json, sys\n"
+        "import sys\n"
         "path = sys.argv[1]\n"
-        "draft = json.load(open(path, encoding='utf-8'))\n"
-        "del draft['why']\n"
-        "draft['notes'] = 'extra'\n"
-        "json.dump(draft, open(path, 'w', encoding='utf-8'))\n"
+        "lines = open(path, encoding='utf-8').read().splitlines()\n"
+        "open(path, 'w', encoding='utf-8').write('\\n'.join(lines[1:]))\n"
     )
     python = sys.executable.replace("\\", "/")
     monkeypatch.setenv("GIT_EDITOR", f'"{python}" "{script.as_posix()}"')
@@ -356,11 +382,10 @@ def test_invalid_pr_edit_names_the_bad_fields_without_blaming_the_ai(
 
     result = runner.invoke(app, ["pr"], input="e\nn\n")
 
+    output = " ".join(result.output.split())
     assert result.exit_code == 0, result.output
-    assert (
-        "✗ The pull request draft has invalid fields: missing why; unexpected notes."
-        in " ".join(result.output.split())
-    )
+    assert "✗ The first line must be the pull request title, written as '# <title>'." in output
+    assert "Your edit was kept. Press E to continue editing it." in output
     assert "AI response" not in result.output
 
 
@@ -387,7 +412,8 @@ def test_pr_does_not_spend_a_network_call_on_gh_auth_status(fake_provider, fake_
     runner.invoke(app, ["pr"], input="n\n")
 
     assert ["auth", "status"] not in fake_gh.calls
-    assert [call[:2] for call in fake_gh.calls] == [["--version"], ["pr", "list"]]
+    # The open pull request lookup, then the CI runs of the pushed commit (evidence).
+    assert [call[:2] for call in fake_gh.calls] == [["--version"], ["pr", "list"], ["run", "list"]]
 
 
 def test_pr_diff_limit_follows_the_environment(
@@ -439,3 +465,80 @@ def test_pr_rejects_yes_with_dry_run(fake_provider, fake_gh) -> None:
     assert "--yes and --dry-run cannot be used together." in " ".join(result.output.split())
     assert fake_provider.requests == []
     assert fake_gh.calls == []
+
+
+def test_the_draft_gets_the_test_files_and_the_ci_result(
+    feature_branch, fake_provider, fake_gh
+) -> None:
+    """DiffSage runs no tests: it reports what the branch changed and what CI did."""
+
+    (feature_branch / "tests").mkdir()
+    commit_file(feature_branch, "tests/test_greeting.py", "def test_x(): pass\n", "test: x")
+    run_git(["push"], feature_branch)
+    head = run_git(["rev-parse", "HEAD"], feature_branch).stdout.strip()
+    fake_gh.configure(
+        runs=[
+            {
+                "status": "completed",
+                "conclusion": "success",
+                "url": "https://ci/7",
+                "workflowName": "CI",
+                "headSha": head,
+            },
+            {
+                "status": "completed",
+                "conclusion": "failure",
+                "url": "https://ci/old",
+                "workflowName": "CI",
+                "headSha": "an-older-commit",
+            },
+        ]
+    )
+    fake_provider.queue(draft_json())
+
+    result = runner.invoke(app, ["pr"], input="n\n")
+
+    assert result.exit_code == 0, result.output
+    assert ["run", "list", "--commit", head] == next(
+        call[:4] for call in fake_gh.calls if call[:2] == ["run", "list"]
+    )
+    prompt = fake_provider.prompts[0]
+    assert "Test files changed on this branch: tests/test_greeting.py" in prompt
+    assert "CI result for the pushed commit: passed (https://ci/7)." in prompt
+
+
+@pytest.mark.usefixtures("feature_branch")
+def test_a_gh_problem_reading_ci_does_not_stop_the_pull_request(fake_provider, fake_gh) -> None:
+    fake_gh.configure(run_list_error="HTTP 404: Not Found")
+    fake_provider.queue(draft_json())
+
+    result = runner.invoke(app, ["pr"], input="y\n")
+
+    assert result.exit_code == 0, result.output
+    assert "CI result for the pushed commit: unknown." in fake_provider.prompts[0]
+    assert pr_create_call(fake_gh.calls) is not None
+
+
+@pytest.mark.usefixtures("git_remote", "fake_gh")
+def test_ci_that_runs_on_pull_requests_is_named(git_repo, fake_provider) -> None:
+    """The usual setup: CI runs on pull requests, so the pushed branch has no run yet."""
+
+    (git_repo / ".github" / "workflows").mkdir(parents=True)
+    commit_file(
+        git_repo,
+        ".github/workflows/ci.yml",
+        "name: CI\non:\n  pull_request:\n    branches: [main]\njobs: {}\n",
+        "ci: add CI",
+    )
+    run_git(["push", "origin", "main"], git_repo)
+    run_git(["switch", "-c", "feature/greeting"], git_repo)
+    commit_file(git_repo, "greeting.py", "print('hello')\n", "feat: add greeting script")
+    run_git(["push", "-u", "origin", "feature/greeting"], git_repo)
+    fake_provider.queue(draft_json())
+
+    result = runner.invoke(app, ["pr"], input="n\n")
+
+    assert result.exit_code == 0, result.output
+    prompt = fake_provider.prompts[0]
+    assert "CI result for the pushed commit: no CI runs." in prompt
+    assert "CI runs when the pull request is opened (workflows: CI)" in prompt

@@ -62,6 +62,8 @@ class FakeGitHubCLI:
                 "pr_create_error": None,
                 "pr_list_error": None,
                 "open_prs": [],
+                "runs": [],
+                "run_list_error": None,
                 "bodies": [],
                 "calls": [],
             }
@@ -75,7 +77,8 @@ class FakeGitHubCLI:
 
     def configure(self, **changes: object) -> None:
         """Change fake behaviour: authenticated, pr_url, pr_create_error, pr_list_error,
-        or open_prs (a list of {"url", "head", "base"})."""
+        open_prs (a list of {"url", "head", "base"}), runs (GitHub Actions runs:
+        {"status", "conclusion", "url", "workflowName", "headSha"?}) or run_list_error."""
 
         state = self._load()
         state.update(changes)
