@@ -5,6 +5,7 @@ check as `diffsage commit --check`, so a commit that passes the hook passes here
 """
 
 import subprocess
+from pathlib import Path
 
 from diffsage.exceptions import CommitMessageCheckError, GitError, UsageError
 from diffsage.git.client import GitClient
@@ -57,3 +58,13 @@ def check_commits(
     )
 
     return checked
+
+
+def write_report(path: Path, report: str) -> None:
+    """Add `report` to the end of `path`: a job summary may already hold other steps'."""
+
+    try:
+        with path.open("a", encoding="utf-8") as file:
+            file.write(report)
+    except OSError as error:
+        raise UsageError(f"Cannot write the report to {path}: {error.strerror}.") from error

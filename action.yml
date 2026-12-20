@@ -18,6 +18,16 @@ inputs:
     description: The Python that runs DiffSage (3.12 or newer).
     required: false
     default: "3.12"
+  comment:
+    description: >-
+      Keep one comment with the report on the pull request: added when a commit breaks
+      the rules, updated on every push. Needs `pull-requests: write`.
+    required: false
+    default: "true"
+  token:
+    description: The token for the pull request comment.
+    required: false
+    default: ${{ github.token }}
 
 runs:
   using: composite
@@ -38,6 +48,9 @@ runs:
         RANGE: ${{ inputs.range }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        COMMENT: ${{ inputs.comment }}
+        GH_TOKEN: ${{ inputs.token }}
       run: |
         if [ -z "$RANGE" ]; then
           if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
@@ -54,4 +67,13 @@ runs:
           git fetch --quiet --no-tags --unshallow origin
         fi
 
-        diffsage check-commits "$RANGE"
+        # The report goes to the job summary, and to the pull request comment.
+        set --
+        if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+          set -- --summary "$GITHUB_STEP_SUMMARY"
+        fi
+        if [ "$COMMENT" = "true" ] && [ -n "$PR_NUMBER" ]; then
+          set -- "$@" --comment-on "$PR_NUMBER"
+        fi
+
+        diffsage check-commits "$RANGE" "$@"

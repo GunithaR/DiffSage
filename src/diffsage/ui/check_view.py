@@ -3,6 +3,10 @@ from diffsage.ui.base import BaseView
 
 
 class CheckView(BaseView):
+    def show_comment(self, number: int, done: str) -> None:
+        if done != "none":
+            self._console.print(f"The report comment on pull request #{number} was {done}.")
+
     def show_results(
         self, revision_range: str, commits: list[CheckedCommit], rules: str | None
     ) -> None:

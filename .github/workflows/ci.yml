@@ -61,6 +61,10 @@ jobs:
     name: Commit messages
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    # The report comment on the pull request.
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - name: Checkout repository

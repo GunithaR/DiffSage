@@ -736,10 +736,19 @@ on: pull_request
 jobs:
   commit-messages:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # for the comment
     steps:
       - uses: actions/checkout@v4
       - uses: GunithaR/DiffSage@v1.7.0
 ```
+
+The result shows as the check's pass or fail, as a table in the run's job summary, and,
+when a commit breaks a rule, as one comment on the pull request listing each commit and
+what to fix. The same comment is updated on every push, until it says all commits pass.
+A pull request from a fork gets a read-only token, so it gets no comment; the job
+summary still has the report. Set `comment: false` to turn the comment off.
 
 The action reads the rules from the pull request's own files (`.diffsage.toml`, or a
 commitlint configuration; a JavaScript one needs an `npm ci` step before it). A rule

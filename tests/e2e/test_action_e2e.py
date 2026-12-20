@@ -37,6 +37,7 @@ def test_diffsage_runs_its_own_action_on_its_pull_requests() -> None:
 
     assert job["if"] == "github.event_name == 'pull_request'"
     assert {"name": "Check every commit of the pull request", "uses": "./"} in job["steps"]
+    assert job["permissions"]["pull-requests"] == "write"
 
 
 @pytest.fixture
@@ -67,6 +68,9 @@ def pull_request(tmp_path, git_repo):
 
 
 def run_action(clone: Path, **env: str) -> subprocess.CompletedProcess[str]:
+    env.setdefault("GITHUB_STEP_SUMMARY", "")
+    env.setdefault("PR_NUMBER", "")
+    env.setdefault("COMMENT", "true")
     path = str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")
     return subprocess.run(
         ["bash", "-e", "-c", STEPS["Check commit messages"]["run"]],
@@ -80,15 +84,30 @@ def run_action(clone: Path, **env: str) -> subprocess.CompletedProcess[str]:
 
 @pytest.mark.skipif(os.name == "nt", reason="the runner script is bash")
 @pytest.mark.usefixtures("separate_home")
-def test_the_action_script_checks_a_shallow_clone(pull_request) -> None:
+def test_the_action_script_checks_a_shallow_clone(pull_request, tmp_path) -> None:
     clone, base, head = pull_request
+    summary = tmp_path / "step-summary.md"
     assert run_git(["rev-parse", "--is-shallow-repository"], clone).stdout.strip() == "true"
 
-    result = run_action(clone, BASE_SHA=base, HEAD_SHA=head)
+    # No PR_NUMBER: no comment, so no real gh is called.
+    result = run_action(
+        clone, BASE_SHA=base, HEAD_SHA=head, GITHUB_STEP_SUMMARY=str(summary), PR_NUMBER=""
+    )
 
     assert result.returncode == 9, result.stdout + result.stderr
     assert "fixed stuff" in result.stdout
     assert "1 of 3 commits break the rules." in " ".join(result.stdout.split())
+    assert "### ✗ 1 of 3 commits break the commit rules" in summary.read_text()
+
+
+def test_the_action_comments_with_the_token_it_is_given() -> None:
+    step = STEPS["Check commit messages"]
+
+    assert ACTION["inputs"]["comment"]["default"] == "true"
+    assert ACTION["inputs"]["token"]["default"] == "${{ github.token }}"
+    assert step["env"]["GH_TOKEN"] == "${{ inputs.token }}"
+    assert step["env"]["PR_NUMBER"] == "${{ github.event.pull_request.number }}"
+    assert '--comment-on "$PR_NUMBER"' in step["run"]
 
 
 @pytest.mark.skipif(os.name == "nt", reason="the runner script is bash")
