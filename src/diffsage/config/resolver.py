@@ -7,8 +7,8 @@ from pydantic import ValidationError
 
 from diffsage.config.defaults import DEFAULT_CONFIG
 from diffsage.config.file_loader import load_config
-from diffsage.config.paths import get_global_config_path, get_local_config_path
-from diffsage.config.schema import DiffSageConfig, PartialDiffSageConfig
+from diffsage.config.paths import display_path, get_global_config_path, get_local_config_path
+from diffsage.config.schema import CONFIG_KEYS, DiffSageConfig, PartialDiffSageConfig
 from diffsage.config.scope import ConfigScope
 from diffsage.config.settings import Settings
 from diffsage.exceptions import ConfigError, LocalConfigUnavailableError, UsageError
@@ -200,3 +200,42 @@ def configuration_sources(command_line: dict[str, Any] | None = None) -> ConfigS
         environment=[name for name in ENVIRONMENT_VARIABLES if name in os.environ],
         command_line=[flag for flag in COMMAND_LINE_OPTIONS if flag in (command_line or {})],
     )
+
+
+def setting_origins(command_line: dict[str, Any] | None = None) -> dict[str, str]:
+    """For each setting (CONFIG_KEYS name), the last place that set it, in the order
+    resolve_settings() applies them: "default", a config file, a variable or a flag."""
+
+    def keys(partial: PartialDiffSageConfig) -> set[tuple[str, str]]:
+        dumped = partial.model_dump(exclude_unset=True, exclude={"commit"})
+        return {(section, option) for section, values in dumped.items() for option in values}
+
+    layers: list[tuple[str, set[tuple[str, str]]]] = []
+    global_path = get_global_config_path()
+
+    if global_path.exists():
+        layers.append((display_path(global_path), keys(load_config(global_path))))
+
+    local_path = get_local_config_path()
+
+    if local_path is not None and local_path.exists():
+        layers.append((local_path.name, keys(load_config(local_path))))
+
+    for name, location in ENVIRONMENT_VARIABLES.items():
+        if name in os.environ:
+            layers.append((name, {location}))
+
+    for flag, location in COMMAND_LINE_OPTIONS.items():
+        if flag in (command_line or {}):
+            layers.append((flag, {location}))
+
+    origins: dict[str, str] = {}
+
+    for key, location in CONFIG_KEYS.items():
+        origins[key] = "default"
+
+        for source, locations in layers:
+            if location in locations:
+                origins[key] = source
+
+    return origins

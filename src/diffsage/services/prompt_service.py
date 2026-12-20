@@ -1,3 +1,4 @@
+from diffsage.models.commit_policy import CONVENTIONAL_TYPES, DEFAULT_COMMIT_POLICY, CommitPolicy
 from diffsage.models.git import CommitContext, PullRequestContext
 from diffsage.models.pull_request_analysis import PullRequestAnalysis
 
@@ -71,9 +72,60 @@ class PromptService:
 
         return "\n".join(lines)
 
-    def build_commit_prompt(self, context: CommitContext, notes: list[str] | None = None) -> str:
+    def _build_commit_rules(self, policy: CommitPolicy, ticket: str | None) -> str:
+        """The repository's [commit] rules, so the draft follows the rules it is checked
+        against. Empty for a repository without rules."""
+
+        rules: list[str] = []
+
+        if policy.types != CONVENTIONAL_TYPES:
+            rules.append(f"- Use only these types: {', '.join(policy.types)}.")
+        if policy.scopes:
+            rules.append(f"- Use only these scopes: {', '.join(policy.scopes)}.")
+        if policy.scope_required:
+            rules.append("- Always include a scope.")
+        if policy.max_subject_length is not None:
+            rules.append(
+                f"- The first line must be at most {policy.max_subject_length} characters."
+            )
+        if policy.body_required:
+            rules.append("- Always include a body, even for simple changes.")
+        if not policy.allow_breaking:
+            rules.append("- Never mark the change as breaking (no '!', no BREAKING CHANGE).")
+        elif policy.breaking_needs_footer:
+            rules.append(
+                "- If the change is breaking, end the body with a line "
+                "'BREAKING CHANGE: <what breaks>'."
+            )
+        if ticket is not None:
+            rules.append(f"- Mention the ticket {ticket} at the end of the first line.")
+
+        if not rules:
+            return ""
+
+        return "\n\nRepository Rules (these override the requirements above):\n" + "\n".join(rules)
+
+    def build_commit_prompt(
+        self,
+        context: CommitContext,
+        notes: list[str] | None = None,
+        policy: CommitPolicy = DEFAULT_COMMIT_POLICY,
+        ticket: str | None = None,
+        broken_rules: str | None = None,
+    ) -> str:
+        """`broken_rules`: what the previous draft got wrong, to correct on a second try."""
+
+        correction = ""
+
+        if broken_rules is not None:
+            correction = (
+                "\n\nYour previous message broke the repository rules: "
+                f"{broken_rules} Write it again and follow every rule."
+            )
+
         return (
-            f"{self._build_commit_instructions()}\n\n{self._build_commit_context(context)}"
+            f"{self._build_commit_instructions()}{self._build_commit_rules(policy, ticket)}"
+            f"{correction}\n\n{self._build_commit_context(context)}"
             f"{self._build_diff_notes(notes)}"
         )
 

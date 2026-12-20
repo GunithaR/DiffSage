@@ -4,6 +4,7 @@ Config files, DIFFSAGE_* environment variables and `diffsage config set` are all
 validated against these models, so the same value is accepted or rejected everywhere.
 """
 
+import re
 from typing import Annotated, Any, Literal
 
 from pydantic import (
@@ -12,6 +13,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    StrictBool,
     StringConstraints,
 )
 from pydantic_core import PydanticCustomError
@@ -78,6 +80,62 @@ LogLevel = Annotated[
 ]
 
 
+# A commit type as Git users write it: "feat", "fix", "hotfix", "release-notes".
+_COMMIT_TYPE = re.compile(r"^[a-z][a-z0-9-]*$")
+MIN_SUBJECT_LENGTH = 20
+MAX_SUBJECT_LENGTH = 500
+
+
+def _commit_types(values: list[str]) -> list[str]:
+    types = [value.strip().lower() for value in values]
+
+    if not types:
+        raise PydanticCustomError("commit_types", "List at least one commit type")
+
+    for commit_type in types:
+        if not _COMMIT_TYPE.match(commit_type):
+            raise PydanticCustomError(
+                "commit_type",
+                "'{value}' is not a commit type: use lowercase letters, digits and -",
+                {"value": commit_type},
+            )
+
+    return list(dict.fromkeys(types))
+
+
+def _scopes(values: list[str]) -> list[str]:
+    scopes = [value.strip() for value in values]
+
+    for scope in scopes:
+        if not scope or "(" in scope or ")" in scope:
+            raise PydanticCustomError(
+                "scope", "'{value}' is not a scope: no empty names or brackets", {"value": scope}
+            )
+
+    return list(dict.fromkeys(scopes))
+
+
+def _regular_expression(value: str) -> str:
+    try:
+        re.compile(value)
+    except re.error as error:
+        raise PydanticCustomError(
+            "ticket_pattern",
+            "'{value}' is not a valid regular expression: {problem}",
+            {"value": value, "problem": str(error)},
+        ) from error
+
+    return value
+
+
+CommitTypes = Annotated[list[str], AfterValidator(_commit_types)]
+Scopes = Annotated[list[str], AfterValidator(_scopes)]
+SubjectLength = Annotated[int, Field(ge=MIN_SUBJECT_LENGTH, le=MAX_SUBJECT_LENGTH)]
+TicketPattern = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1), AfterValidator(_regular_expression)
+]
+
+
 class _Section(BaseModel):
     # A misspelled key or section is an error, not silently ignored.
     model_config = ConfigDict(extra="forbid")
@@ -100,10 +158,35 @@ class LoggingConfig(_Section):
     level: LogLevel
 
 
+class PartialCommitConfig(_Section):
+    """[commit]: the repository's commit message rules. Read on its own by
+    config/policy.py, never from DIFFSAGE_* variables or flags."""
+
+    types: CommitTypes | None = None
+    scopes: Scopes | None = None
+    scope_required: StrictBool | None = None
+    max_subject_length: SubjectLength | None = None
+    body_required: StrictBool | None = None
+    allow_breaking: StrictBool | None = None
+    breaking_needs_footer: StrictBool | None = None
+    ticket_pattern: TicketPattern | None = None
+    ticket_required: StrictBool | None = None
+
+
+class PartialHooksConfig(_Section):
+    """[hooks]: what the Git hooks do. Read on its own by config/draft.py."""
+
+    # false: the prepare-commit-msg hook drafts no message; the check still runs.
+    draft: StrictBool | None = None
+
+
 class DiffSageConfig(_Section):
     ai: AIConfig
     network: NetworkConfig
     logging: LoggingConfig
+    # Accepted here so a file with [commit] loads; resolved by config/policy.py.
+    commit: PartialCommitConfig = PartialCommitConfig()
+    hooks: PartialHooksConfig = PartialHooksConfig()
 
 
 class PartialAIConfig(_Section):
@@ -127,3 +210,5 @@ class PartialDiffSageConfig(_Section):
     ai: PartialAIConfig | None = None
     network: PartialNetworkConfig | None = None
     logging: PartialLoggingConfig | None = None
+    commit: PartialCommitConfig | None = None
+    hooks: PartialHooksConfig | None = None

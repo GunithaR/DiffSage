@@ -215,6 +215,9 @@ setting in one of these places; each one overrides those above it:
 
 `diffsage config list` shows the resolved values and which of these places were used;
 add the same flags to preview a run, for example `diffsage config list --model gemini-2.5-pro`.
+`diffsage config show` lists every setting and [commit rule](#commit-rules) with the place
+that set it: `default`, a config file, a `DIFFSAGE_*` variable, a flag, or a commitlint
+rule such as `commitlint.config.js (scope-enum)`.
 
 | Setting | Config file | Environment variable | Flag | Default | Allowed |
 |---------|-------------|----------------------|------|---------|---------|
@@ -248,6 +251,73 @@ diffsage config get model
 diffsage config set timeout 90 --local
 diffsage config unset timeout --local
 ```
+
+## Commit Rules
+
+A team's commit message rules go in the `[commit]` section of the repository's
+`.diffsage.toml`, committed with the code, so every machine applies the same ones.
+`diffsage commit --check` and the `commit-msg` hook reject a message that breaks them and
+list every rule it breaks at once.
+
+`diffsage init` writes a starter `.diffsage.toml` at the repository root with every rule
+explained and commented out, so it changes nothing until you uncomment a rule. It never
+overwrites an existing file.
+
+```toml
+# .diffsage.toml
+[commit]
+types = ["feat", "fix", "docs", "chore"]   # allowed types
+scopes = ["cart", "api", "ui"]             # allowed scopes; leave out for any scope
+scope_required = false                     # every message needs a scope
+max_subject_length = 72                    # characters in the first line
+body_required = false                      # a body after the first line
+allow_breaking = true                      # breaking changes (`feat!:`) are allowed
+breaking_needs_footer = false              # `!` needs a "BREAKING CHANGE: ..." line
+ticket_pattern = "SHOP-[0-9]+"             # a regular expression
+ticket_required = false                    # every message mentions a ticket
+```
+
+Every rule is optional. Without any, a message only has to follow Conventional Commits:
+the 11 standard types, any scope, no length limit.
+
+The AI drafts by the same rules: `diffsage commit` and the `prepare-commit-msg` hook put
+them in the prompt, check the draft with the same check as `commit-msg`, and ask the AI
+once more if it broke one. With `ticket_required`, the ticket comes from the branch name
+(`feature/SHOP-42-cart` gives `SHOP-42`), and DiffSage adds `Refs: SHOP-42` itself if the
+draft leaves it out. `diffsage commit` never commits a message that breaks the rules:
+`Y` says why and asks again, and `--yes` stops with exit code 9.
+
+The rules come only from config files. A repository with rules of its own (a `[commit]`
+section, or a commitlint configuration) uses exactly those on every machine; the
+`[commit]` rules in your global config file apply only in repositories without any.
+`DIFFSAGE_*` variables and flags never change them, so no one loosens a team's rules for
+one commit.
+
+### With commitlint
+
+A repository that already uses [commitlint](https://commitlint.js.org) keeps one rule
+set: DiffSage reads the rules from its commitlint configuration (`commitlint.config.js`,
+`.commitlintrc.json` and the other names commitlint reads, or `package.json`). It asks
+the repository's own commitlint (`node_modules/.bin/commitlint --print-config json`), so
+every file format and preset is read as commitlint reads it. Without commitlint
+installed, a JSON configuration or `package.json` is read directly, with
+`@commitlint/config-conventional` built in; any other one needs `npm install` first.
+
+DiffSage applies these commitlint rules when they are errors (level 2):
+
+| commitlint | DiffSage |
+|------------|----------|
+| `type-enum` | `types` |
+| `scope-enum` | `scopes` |
+| `scope-empty: never` | `scope_required` |
+| `header-max-length` | `max_subject_length` |
+| `body-empty: never` | `body_required` |
+
+commitlint still checks its other rules (such as `subject-case`) wherever the team runs
+it; DiffSage does not. With commitlint, `.diffsage.toml` holds only what commitlint
+lacks: `ticket_pattern`, `ticket_required`, `allow_breaking` and
+`breaking_needs_footer`. Setting one of the five rules above there too is an error, so the
+two never disagree.
 
 ## API Keys
 
@@ -398,6 +468,7 @@ diffsage auth unset gemini
 | `diffsage pr` | Generate, review, and create a GitHub pull request |
 | `diffsage pr <base-branch>` | Generate and create a pull request against a specific base branch |
 | `diffsage config list` | Display the current DiffSage configuration |
+| `diffsage config show` | Display every setting and commit rule, and where each one came from |
 | `diffsage config get` | Display the value of a configuration setting |
 | `diffsage config set` | Update a configuration setting |
 | `diffsage config unset` | Remove a configuration setting |
@@ -405,6 +476,7 @@ diffsage auth unset gemini
 | `diffsage auth get` | Display a credential with the API key masked |
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
+| `diffsage init` | Write a commented `.diffsage.toml` with the commit rules, ready to uncomment |
 | `diffsage hooks install` | Add DiffSage's Git hooks to this repository (see [Git Hooks](#git-hooks)) |
 | `diffsage hooks uninstall` | Remove DiffSage's Git hooks, putting back any hook they kept |
 
@@ -525,6 +597,22 @@ They go where Git runs hooks from, `core.hooksPath` included. A hook already the
 kept as `<hook>.pre-diffsage` and still runs first. `diffsage hooks uninstall` removes
 DiffSage's hooks and puts that hook back.
 
+### Turning the draft off
+
+The draft asks the AI on every plain `git commit`. Turn it off, and the editor opens
+empty while the check still runs:
+
+| For | How |
+|-----|-----|
+| One commit | `DIFFSAGE_DRAFT=off git commit` |
+| You, in every repository | `[hooks]` `draft = false` in your global config file |
+| Everyone in a repository (no code sent to an AI) | `[hooks]` `draft = false` in `.diffsage.toml` |
+| A repository, from the start | `diffsage hooks install --check-only` installs only the check |
+
+Off anywhere wins: nothing turns the draft back on over another place's "off".
+`diffsage config show` says where it was turned off. The check has no off switch of its
+own: `git commit --no-verify` skips it for one commit, and CI checks every commit anyway.
+
 If the repository uses a hook manager, add DiffSage to it instead: `diffsage hooks
 install` stops and says so, because the manager would replace or skip DiffSage's hooks.
 
@@ -595,6 +683,7 @@ and exits with code 9 when the message does not follow the rules:
 
 - the first line is `<type>[(scope)][!]: <subject>`, with a Conventional Commits type
 - a blank line separates the first line from the body
+- the repository's own rules, if it has any (see [Commit Rules](#commit-rules))
 
 To check every commit, install the hooks (see [Git Hooks](#git-hooks)).
 

@@ -1,10 +1,11 @@
 import tomllib
 from pathlib import Path
+from typing import Any
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from diffsage.config.paths import display_path
-from diffsage.config.schema import PartialDiffSageConfig
+from diffsage.config.schema import PartialCommitConfig, PartialDiffSageConfig, PartialHooksConfig
 from diffsage.exceptions import ConfigError
 
 
@@ -25,12 +26,10 @@ def _describe_validation_error(error: ValidationError) -> str:
     return "; ".join(problems)
 
 
-def load_config(path: Path) -> PartialDiffSageConfig:
-    """Load a configuration file."""
-
+def _read_toml(path: Path) -> dict[str, Any]:
     try:
         with path.open("rb") as file:
-            data = tomllib.load(file)
+            return tomllib.load(file)
 
     except FileNotFoundError as error:
         raise ConfigError(f"Configuration file not found: {display_path(path)}") from error
@@ -43,6 +42,12 @@ def load_config(path: Path) -> PartialDiffSageConfig:
             f"Cannot read configuration file {display_path(path)}: {error.strerror}"
         ) from error
 
+
+def load_config(path: Path) -> PartialDiffSageConfig:
+    """Load a configuration file."""
+
+    data = _read_toml(path)
+
     try:
         return PartialDiffSageConfig.model_validate(data)
 
@@ -50,3 +55,36 @@ def load_config(path: Path) -> PartialDiffSageConfig:
         raise ConfigError(
             f"Invalid configuration in {display_path(path)}: {_describe_validation_error(error)}"
         ) from error
+
+
+def _load_section[M: BaseModel](path: Path, name: str, model: type[M]) -> M:
+    """Load only the [name] section of a configuration file.
+
+    The commit check and the hooks read nothing else, so a mistake in another section
+    (an unknown model, say) never stops them.
+    """
+
+    section = _read_toml(path).get(name, {})
+
+    if not isinstance(section, dict):
+        raise ConfigError(
+            f"Invalid configuration in {display_path(path)}: {name}: must be a [{name}] section"
+        )
+
+    try:
+        return model.model_validate(section)
+
+    except ValidationError as error:
+        problems = _describe_validation_error(error)
+        raise ConfigError(
+            f"Invalid configuration in {display_path(path)}: "
+            + "; ".join(f"{name}.{problem}" for problem in problems.split("; "))
+        ) from error
+
+
+def load_commit_section(path: Path) -> PartialCommitConfig:
+    return _load_section(path, "commit", PartialCommitConfig)
+
+
+def load_hooks_section(path: Path) -> PartialHooksConfig:
+    return _load_section(path, "hooks", PartialHooksConfig)

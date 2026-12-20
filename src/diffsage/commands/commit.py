@@ -21,10 +21,12 @@ from diffsage.commands.options import (
     load_run_settings,
 )
 from diffsage.commands.wiring import commit_workflow
+from diffsage.config.policy import load_commit_policy
 from diffsage.exceptions import CommitMessageCheckError, InvalidCommitMessageError, UsageError
 from diffsage.git.client import GitClient
 from diffsage.logging.logger import get_logger
 from diffsage.models.commit_message import CommitMessage
+from diffsage.models.commit_policy import CommitPolicy
 from diffsage.parsers.commit_message_parser import CommitMessageParser, check_commit_message
 from diffsage.services.commit_service import CommitService
 from diffsage.ui.commit_view import CommitView
@@ -42,6 +44,18 @@ def generate_message(
         on_attempt=on_attempt,
         on_notice=on_notice,
     )
+
+
+def _broken_rules(commit_message: CommitMessage, policy: CommitPolicy) -> str | None:
+    """What the message breaks of the repository's rules: the same check as the
+    commit-msg hook, so DiffSage never commits a message the hook or CI would reject."""
+
+    try:
+        check_commit_message(commit_message.to_text(), policy)
+    except CommitMessageCheckError as error:
+        return error.message
+
+    return None
 
 
 def _create_commit(git_client: GitClient, view: CommitView, commit_message: CommitMessage) -> None:
@@ -122,7 +136,7 @@ def _check_message(source: str, view: CommitView, json_output: bool) -> None:
     """`diffsage commit --check`: validate a message without generating one."""
 
     try:
-        result = check_commit_message(_read_message(source))
+        result = check_commit_message(_read_message(source), load_commit_policy())
     except CommitMessageCheckError as error:
         raise CommitMessageCheckError(
             f"The commit message does not follow Conventional Commits. {error.message}"
@@ -189,7 +203,8 @@ def commit(
         )
     )
 
-    workflow = commit_workflow(settings)
+    policy = load_commit_policy()
+    workflow = commit_workflow(settings, policy)
     git_client = workflow.git_client
     commit_service = workflow.commit_service
     editor = workflow.editor
@@ -209,7 +224,7 @@ def commit(
             ),
             on_notice=notice,
         )
-        commit_message = CommitMessageParser.parse(raw_message)
+        commit_message = CommitMessageParser.parse(raw_message, policy)
 
     view.show_generated()
     view.show_commit(commit_message)
@@ -224,6 +239,13 @@ def commit(
         return
 
     if yes:
+        broken = _broken_rules(commit_message, policy)
+
+        if broken is not None:
+            raise CommitMessageCheckError(
+                f"Nothing was committed: the message breaks the repository rules. {broken}"
+            )
+
         logger.info("Committing without asking (--yes).")
         _create_commit(git_client, view, commit_message)
 
@@ -239,6 +261,13 @@ def commit(
         choice = view.prompt_action()
 
         if choice in ("", "y"):
+            broken = _broken_rules(commit_message, policy)
+
+            if broken is not None:
+                view.show_error(f"Not committed: the message breaks the repository rules. {broken}")
+                view.show_warning("Press E to edit it, or R for a new suggestion.")
+                continue
+
             logger.info("User selected commit.")
             _create_commit(git_client, view, commit_message)
             break
@@ -253,7 +282,7 @@ def commit(
                 continue
 
             try:
-                commit_message = CommitMessageParser.parse(edited)
+                commit_message = CommitMessageParser.parse(edited, policy)
             except InvalidCommitMessageError as error:
                 pending_edit = edited
                 view.show_error(error.message)
@@ -279,7 +308,7 @@ def commit(
                 )
 
             try:
-                commit_message = CommitMessageParser.parse(raw_message)
+                commit_message = CommitMessageParser.parse(raw_message, policy)
             except InvalidCommitMessageError as error:
                 view.show_error(error.message)
                 view.show_warning(

@@ -7,7 +7,9 @@ import typer
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import load_run_settings
 from diffsage.commands.wiring import commit_workflow, hook_service
+from diffsage.config.draft import draft_switch
 from diffsage.config.paths import get_log_file_path
+from diffsage.config.policy import load_commit_policy
 from diffsage.exceptions import (
     CommitMessageCheckError,
     DiffSageError,
@@ -41,14 +43,20 @@ app = typer.Typer(
 
 @app.command("install")
 @handle_command_errors("hooks install")
-def install() -> None:
+def install(
+    check_only: bool = typer.Option(
+        False,
+        "--check-only",
+        help="Install only the commit-msg check: no AI drafts, no API key needed.",
+    ),
+) -> None:
     """Install the prepare-commit-msg and commit-msg hooks in this repository.
 
     They go where Git runs hooks from, core.hooksPath included. A hook already there is
     kept and still runs first.
     """
 
-    HooksView().show_changes(hook_service().install())
+    HooksView().show_changes(hook_service().install(check_only=check_only))
 
 
 @app.command("uninstall")
@@ -70,6 +78,13 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
         logger.info("No draft: Git already has a message (source '%s').", source)
         return
 
+    switch = draft_switch()
+
+    if not switch.enabled:
+        # Turned off on purpose: the editor opens as without DiffSage, with no message.
+        logger.info("No draft: turned off by %s.", switch.source)
+        return
+
     if has_message(message_file):
         # Before the AI is asked: a draft would only be thrown away.
         logger.info("No draft: the message file already has a message.")
@@ -82,12 +97,13 @@ def _prepare_commit_message(message_file: Path, source: str) -> None:
 
     try:
         settings = load_run_settings({})
-        commit_service = commit_workflow(settings).commit_service
+        policy = load_commit_policy()
+        commit_service = commit_workflow(settings, policy).commit_service
 
         with commit_view.generating():
             raw_message = commit_service.generate_commit_message(on_notice=view.show_warning)
 
-        commit_message = CommitMessageParser.parse(raw_message)
+        commit_message = CommitMessageParser.parse(raw_message, policy)
 
     except NoStagedChangesError:
         # `git commit --allow-empty`: nothing to describe.
@@ -176,7 +192,7 @@ def _check_commit_message(message_file: str) -> None:
         return
 
     try:
-        result = check_commit_message(text)
+        result = check_commit_message(text, load_commit_policy())
     except CommitMessageCheckError as error:
         logger.info("Commit message rejected: %s", error.message)
         raise CommitMessageCheckError(
