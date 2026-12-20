@@ -1,0 +1,57 @@
+name: DiffSage commit check
+description: >-
+  Check every commit of a pull request against your team's commit rules: Conventional
+  Commits, a .diffsage.toml [commit] section or a commitlint config. No AI, no API key.
+author: Gunitha Rathnayake
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  range:
+    description: >-
+      The commits to check, as <base>..<head>. Leave empty on pull request events to
+      check the pull request's commits.
+    required: false
+    default: ""
+  python-version:
+    description: The Python that runs DiffSage (3.12 or newer).
+    required: false
+    default: "3.12"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    # From the action's own files, so this tag of the action runs this version of DiffSage.
+    - name: Install DiffSage
+      shell: bash
+      run: python -m pip install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
+
+    - name: Check commit messages
+      shell: bash
+      env:
+        RANGE: ${{ inputs.range }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        if [ -z "$RANGE" ]; then
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+            echo "::error::Not a pull request event: set the action's range input, such as origin/main..HEAD."
+            exit 2
+          fi
+          RANGE="$BASE_SHA..$HEAD_SHA"
+        fi
+
+        # actions/checkout fetches one commit by default; the check needs every commit of
+        # the range. The pull request's merge commit has its head as a parent, so the full
+        # history holds all of them.
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          git fetch --quiet --no-tags --unshallow origin
+        fi
+
+        diffsage check-commits "$RANGE"
