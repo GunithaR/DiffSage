@@ -131,7 +131,10 @@ class PromptService:
         )
 
     def _build_testing_evidence(
-        self, analysis: PullRequestAnalysis, ci_status: CiStatus | None
+        self,
+        analysis: PullRequestAnalysis,
+        ci_status: CiStatus | None,
+        pull_request_workflows: list[str],
     ) -> list[str]:
         """What is known about testing, without running anything: the test files the
         branch changes, and the CI result for the pushed commit."""
@@ -151,6 +154,16 @@ class PromptService:
             link = f" ({ci_status.url})" if ci_status.url else ""
             lines.append(f"CI result for the pushed commit: {ci_status.state}{link}.")
 
+        has_result = ci_status is not None and ci_status.state is not CiState.NONE
+
+        if pull_request_workflows and not has_result:
+            # Usual for CI that runs on pull requests: it starts once this one is opened.
+            lines.append(
+                "CI runs when the pull request is opened (workflows: "
+                f"{', '.join(pull_request_workflows)}); its result shows on the pull "
+                "request's Checks tab."
+            )
+
         return lines
 
     def _build_pull_request_context(
@@ -158,6 +171,7 @@ class PromptService:
         context: PullRequestContext,
         analysis: PullRequestAnalysis,
         ci_status: CiStatus | None = None,
+        pull_request_workflows: list[str] | None = None,
     ) -> str:
         lines: list[str] = []
 
@@ -212,7 +226,7 @@ class PromptService:
             [
                 "",
                 "Testing Evidence:",
-                *self._build_testing_evidence(analysis, ci_status),
+                *self._build_testing_evidence(analysis, ci_status, pull_request_workflows or []),
                 "",
                 "Reviewer Focus:",
             ]
@@ -235,7 +249,9 @@ class PromptService:
     branch changes and what they cover, and give the CI result with its link.
     - Say tests or checks passed only when the CI result is "passed". When CI is still
     running or failed, say so plainly, with the link.
-    - When no test files changed and there is no CI result (no CI runs, or unknown),
+    - When CI runs once the pull request is opened, say that CI will check it and that
+    its result shows on the pull request's Checks tab; do not call it untested.
+    - When no test files changed and no CI result or pull request CI is supplied,
     write exactly: "Not tested yet: add how you tested this before merging."
     - Do not mention DiffSage, its execution, its internal analysis, or whether
     DiffSage itself ran repository checks.
@@ -293,9 +309,12 @@ class PromptService:
         notes: list[str] | None = None,
         template: str | None = None,
         ci_status: CiStatus | None = None,
+        pull_request_workflows: list[str] | None = None,
     ) -> str:
         instructions = self._build_pull_request_instructions()
-        evidence = self._build_pull_request_context(context, analysis, ci_status)
+        evidence = self._build_pull_request_context(
+            context, analysis, ci_status, pull_request_workflows
+        )
 
         if template is None:
             return f"{instructions}\n\n{evidence}{self._build_diff_notes(notes)}"

@@ -9,6 +9,7 @@ import pytest
 from diffsage.models.git import PullRequestContext
 from diffsage.models.pull_request import CiState, CiStatus
 from diffsage.models.pull_request_analysis import PullRequestAnalysis
+from diffsage.services.git_service import runs_on_pull_requests, workflow_name
 from diffsage.services.github_service import GitHubService
 from diffsage.services.prompt_service import PromptService
 from diffsage.services.pull_request_analysis_service import PullRequestAnalysisService
@@ -85,7 +86,7 @@ def test_the_analysis_lists_the_changed_test_files() -> None:
     assert analysis.test_files == ["tests/test_app.py", "web/cart.spec.ts"]
 
 
-def evidence(test_files: list[str], ci: CiStatus | None) -> str:
+def evidence(test_files: list[str], ci: CiStatus | None, workflows: list[str] | None = None) -> str:
     context = PullRequestContext(
         current_branch="feature/x",
         base_branch="main",
@@ -95,7 +96,10 @@ def evidence(test_files: list[str], ci: CiStatus | None) -> str:
         diff="",
     )
     prompt = PromptService().build_pull_request_prompt(
-        context, PullRequestAnalysis(test_files=test_files), ci_status=ci
+        context,
+        PullRequestAnalysis(test_files=test_files),
+        ci_status=ci,
+        pull_request_workflows=workflows,
     )
     return prompt.split("Testing Evidence:\n", 1)[1].split("\n\n", 1)[0]
 
@@ -151,3 +155,55 @@ def test_the_prompt_says_what_to_write_without_evidence(template) -> None:
     assert 'Say tests or checks passed only when the CI result is "passed".' in " ".join(
         prompt.split()
     )
+
+
+# CI that runs on pull requests
+
+
+@pytest.mark.parametrize(
+    ("workflow", "expected"),
+    [
+        ("name: CI\non: pull_request\njobs: {}\n", True),
+        ("on: [push, pull_request]\n", True),
+        (
+            "on:\n  push:\n    branches: [main]\n  pull_request:\n    branches: [main]\njobs:\n",
+            True,
+        ),
+        ("on:\n  pull_request_target:\n", True),
+        ('"on":\n  pull_request:\n', True),
+        ("true:\n  pull_request:\n", True),
+        ("on:\n  push:\n    tags: ['v*']\njobs:\n  pull_request_bot:\n", False),
+        ("on: push  # not pull_request\n", False),
+        ("on:\n  # pull_request: switched off\n  push:\n", False),
+        ("name: no triggers\n", False),
+    ],
+)
+def test_workflows_that_run_on_pull_requests(workflow, expected) -> None:
+    assert runs_on_pull_requests(workflow) is expected
+
+
+@pytest.mark.parametrize(
+    ("workflow", "expected"),
+    [
+        ("name: CI\non: push\n", "CI"),
+        ("name: 'Lint & test'\n", "Lint & test"),
+        ("on: push\n", None),
+    ],
+)
+def test_workflow_names(workflow, expected) -> None:
+    assert workflow_name(workflow) == expected
+
+
+def test_no_result_yet_but_ci_runs_on_the_pull_request() -> None:
+    assert evidence([], CiStatus(CiState.NONE), ["CI", "Lint"]) == (
+        "No test files changed on this branch.\n"
+        "CI result for the pushed commit: no CI runs.\n"
+        "CI runs when the pull request is opened (workflows: CI, Lint); its result shows "
+        "on the pull request's Checks tab."
+    )
+
+
+def test_a_real_result_needs_no_pull_request_note() -> None:
+    text = evidence([], CiStatus(CiState.PASSED, "https://ci/1"), ["CI"])
+
+    assert "Checks tab" not in text

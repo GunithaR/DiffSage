@@ -543,8 +543,11 @@ Display pull request URL
 DiffSage never runs your tests. The draft's testing section reports what is known
 instead: the test files the branch adds or changes, and the GitHub Actions result for the
 pushed commit (passed, failed or still running, with a link to the run). It says tests
-passed only when CI did. With neither, it says "Not tested yet: add how you tested this
-before merging.", so the author fills it in rather than leaving a gap.
+passed only when CI did. CI that runs on pull requests has no result yet when the draft
+is written, so the draft says instead that CI runs once the pull request is opened and
+shows on its Checks tab (DiffSage reads the base branch's `.github/workflows`). With no
+evidence at all, it says "Not tested yet: add how you tested this before merging.", so
+the author fills it in rather than leaving a gap.
 
 **Edit** opens the draft in your editor as Markdown, exactly as GitHub will show it: the
 title on the first line, written as `# <title>`, then the body. An edit DiffSage cannot

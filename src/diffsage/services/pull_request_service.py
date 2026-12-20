@@ -60,6 +60,7 @@ class PullRequestService:
                 on_info(f"Filling in the repository's pull request template ({template[0]}).")
 
         analysis = self._analysis_service.analyze(context)
+        pull_request_workflows = self._git_service.pull_request_workflows(base_ref or base_branch)
 
         sanitized = sanitize(context.diff, max_characters=self._max_diff_characters)
 
@@ -90,6 +91,7 @@ class PullRequestService:
             notes,
             template=template[1] if template else None,
             ci_status=ci_status,
+            pull_request_workflows=pull_request_workflows,
         )
 
         response = self._ai_service.ask(

@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 
 from diffsage.exceptions import (
@@ -19,6 +20,58 @@ logger = get_logger(__name__)
 PULL_REQUEST_TEMPLATE_NAME = "pull_request_template.md"
 # Where GitHub looks for a single pull request template, in this order.
 PULL_REQUEST_TEMPLATE_DIRECTORIES = (".github", None, "docs")
+
+
+WORKFLOWS_DIRECTORY = ".github/workflows"
+
+# A top-level `on:` key; YAML 1.1 also reads an unquoted `on` as `true`.
+_TRIGGERS = re.compile(r"""^(?:on|"on"|'on'|true)\s*:(.*)$""")
+_PULL_REQUEST = re.compile(r"\bpull_request(?:_target)?\b")
+_NAME = re.compile(r"""^name\s*:\s*["']?(.*?)["']?\s*$""")
+
+
+def _without_comment(line: str) -> str:
+    return line.split(" #", 1)[0] if not line.lstrip().startswith("#") else ""
+
+
+def runs_on_pull_requests(workflow: str) -> bool:
+    """Whether a workflow file's `on:` section names pull_request (or
+    pull_request_target), written inline (`on: [push, pull_request]`) or as a block.
+
+    A text check rather than a YAML parser: DiffSage needs nothing else from YAML.
+    """
+
+    lines = workflow.splitlines()
+
+    for index, line in enumerate(lines):
+        match = _TRIGGERS.match(line)
+
+        if match is None:
+            continue
+
+        section = [_without_comment(match.group(1))]
+
+        for following in lines[index + 1 :]:
+            # The section ends at the next top-level key.
+            if following and not following[0].isspace() and not following.startswith("#"):
+                break
+            section.append(_without_comment(following))
+
+        return bool(_PULL_REQUEST.search("\n".join(section)))
+
+    return False
+
+
+def workflow_name(workflow: str) -> str | None:
+    """The workflow's top-level `name:`, as GitHub shows it."""
+
+    for line in workflow.splitlines():
+        match = _NAME.match(line)
+
+        if match is not None and match.group(1):
+            return match.group(1)
+
+    return None
 
 
 def _remote_tracking_ref(branch: str) -> str:
@@ -205,6 +258,26 @@ class GitService:
                     return path, text
 
         return None
+
+    def pull_request_workflows(self, ref: str) -> list[str]:
+        """Names of the GitHub Actions workflows at `ref` that run on pull requests.
+
+        Read from the base branch, as GitHub does. Such CI has no result yet when the
+        draft is written, because it starts only once the pull request is opened.
+        """
+
+        names: list[str] = []
+
+        for path in self._git_client.list_files(ref, WORKFLOWS_DIRECTORY):
+            if not path.endswith((".yml", ".yaml")):
+                continue
+
+            text = self._git_client.read_file(ref, path)
+
+            if text is not None and runs_on_pull_requests(text):
+                names.append(workflow_name(text) or path.rsplit("/", 1)[-1])
+
+        return names
 
     def update_from_origin(self) -> None:
         """Fetch origin once, so the remote checks that follow need no connection."""

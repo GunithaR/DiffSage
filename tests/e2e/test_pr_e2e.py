@@ -517,3 +517,28 @@ def test_a_gh_problem_reading_ci_does_not_stop_the_pull_request(fake_provider, f
     assert result.exit_code == 0, result.output
     assert "CI result for the pushed commit: unknown." in fake_provider.prompts[0]
     assert pr_create_call(fake_gh.calls) is not None
+
+
+@pytest.mark.usefixtures("git_remote", "fake_gh")
+def test_ci_that_runs_on_pull_requests_is_named(git_repo, fake_provider) -> None:
+    """The usual setup: CI runs on pull requests, so the pushed branch has no run yet."""
+
+    (git_repo / ".github" / "workflows").mkdir(parents=True)
+    commit_file(
+        git_repo,
+        ".github/workflows/ci.yml",
+        "name: CI\non:\n  pull_request:\n    branches: [main]\njobs: {}\n",
+        "ci: add CI",
+    )
+    run_git(["push", "origin", "main"], git_repo)
+    run_git(["switch", "-c", "feature/greeting"], git_repo)
+    commit_file(git_repo, "greeting.py", "print('hello')\n", "feat: add greeting script")
+    run_git(["push", "-u", "origin", "feature/greeting"], git_repo)
+    fake_provider.queue(draft_json())
+
+    result = runner.invoke(app, ["pr"], input="n\n")
+
+    assert result.exit_code == 0, result.output
+    prompt = fake_provider.prompts[0]
+    assert "CI result for the pushed commit: no CI runs." in prompt
+    assert "CI runs when the pull request is opened (workflows: CI)" in prompt

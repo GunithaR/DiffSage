@@ -164,6 +164,7 @@ def test_generate_draft_returns_generated_pull_request_draft() -> None:
         [],
         template=None,
         ci_status=None,
+        pull_request_workflows=git_service.pull_request_workflows.return_value,
     )
 
     call = ai_service.ask.call_args
