@@ -7,6 +7,7 @@ lacks (the ticket and breaking-change rules), so a team keeps one rule set. DIFF
 command-line flags are never read here, so no one can loosen a team's rules for one run.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +34,7 @@ def _or[T](value: T | None, default: T) -> T:
     return default if value is None else value
 
 
-def _commitlint_values(root: Path, config: Path) -> dict[str, Any]:
+def _commitlint_values(root: Path, config: Path) -> tuple[dict[str, Any], list[str]]:
     values, unsupported = policy_values(CommitlintClient(root).rules(config))
 
     if unsupported:
@@ -43,7 +44,7 @@ def _commitlint_values(root: Path, config: Path) -> dict[str, Any]:
         )
 
     try:
-        return PartialCommitConfig.model_validate(values).model_dump(exclude_none=True)
+        checked = PartialCommitConfig.model_validate(values).model_dump(exclude_none=True)
     except ValidationError as error:
         problems = "; ".join(
             f"{COMMITLINT_RULE_FOR.get(str(detail['loc'][0]), detail['loc'][0])}: {detail['msg']}"
@@ -53,10 +54,34 @@ def _commitlint_values(root: Path, config: Path) -> dict[str, Any]:
             f"Cannot use the commitlint rules in {config.name}: {problems}"
         ) from error
 
+    return checked, sorted(unsupported)
+
+
+@dataclass(frozen=True, slots=True)
+class CommitPolicyResolution:
+    """The rules, and for `diffsage config show` where each one came from."""
+
+    policy: CommitPolicy
+    # Rule -> where it was set; a rule left out has its built-in default.
+    origins: dict[str, str]
+    # Active commitlint rules DiffSage does not apply (commitlint still does).
+    unsupported: list[str]
+
 
 def load_commit_policy() -> CommitPolicy:
+    return resolve_commit_policy().policy
+
+
+def resolve_commit_policy() -> CommitPolicyResolution:
     rules: dict[str, Any] = {}
+    origins: dict[str, str] = {}
     sources: list[str] = []
+    unsupported: list[str] = []
+
+    def take(values: dict[str, Any], source: str) -> None:
+        rules.update(values)
+        origins.update(dict.fromkeys(values, source))
+        sources.append(source)
 
     global_path = get_global_config_path()
 
@@ -64,19 +89,23 @@ def load_commit_policy() -> CommitPolicy:
         values = load_commit_section(global_path).model_dump(exclude_none=True)
 
         if values:
-            rules.update(values)
-            sources.append(display_path(global_path))
+            take(values, display_path(global_path))
 
     root = find_repository_root()
     commitlint_config = find_config(root) if root is not None else None
 
     if root is not None and commitlint_config is not None:
-        # The repository's commitlint wins over personal rules for what it covers.
+        # The repository's commitlint is the only source of the rules it can express,
+        # even ones it leaves unset: no personal rule adds to the team's rule set.
         for key in COMMITLINT_KEYS:
             rules.pop(key, None)
+            origins.pop(key, None)
 
-        rules.update(_commitlint_values(root, commitlint_config))
-        sources.append(commitlint_config.name)
+        values, unsupported = _commitlint_values(root, commitlint_config)
+        take(values, commitlint_config.name)
+
+        for key in values:
+            origins[key] = f"{commitlint_config.name} ({COMMITLINT_RULE_FOR[key]})"
 
     local_path = get_local_config_path()
 
@@ -95,9 +124,8 @@ def load_commit_policy() -> CommitPolicy:
                 )
 
         if values:
-            rules.update(values)
             # The repository's file is always at its root: its name says enough.
-            sources.append(local_path.name)
+            take(values, local_path.name)
 
     merged = PartialCommitConfig.model_validate(rules)
     default = DEFAULT_COMMIT_POLICY
@@ -112,7 +140,7 @@ def load_commit_policy() -> CommitPolicy:
         breaking_needs_footer=_or(merged.breaking_needs_footer, default.breaking_needs_footer),
         ticket_pattern=_or(merged.ticket_pattern, default.ticket_pattern),
         ticket_required=_or(merged.ticket_required, default.ticket_required),
-        source=" and ".join(sources) or None,
+        source=" and ".join(dict.fromkeys(sources)) or None,
     )
 
     if policy.ticket_required and policy.ticket_pattern is None:
@@ -121,4 +149,4 @@ def load_commit_policy() -> CommitPolicy:
             'there is no commit.ticket_pattern to look for. Add one, such as "SHOP-[0-9]+".'
         )
 
-    return policy
+    return CommitPolicyResolution(policy, origins, unsupported)

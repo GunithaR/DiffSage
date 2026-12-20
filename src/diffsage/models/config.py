@@ -45,3 +45,13 @@ class ConfigSources:
 class ConfigValueReport:
     key: str
     value: str | int | None
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigOrigin:
+    """One line of `diffsage config show`: a setting or commit rule, its value, and the
+    place that set it ("default" for a built-in default)."""
+
+    key: str
+    value: object
+    source: str

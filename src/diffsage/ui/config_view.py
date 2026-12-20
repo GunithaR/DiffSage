@@ -4,12 +4,53 @@ from rich.panel import Panel
 from rich.table import Table
 
 from diffsage.config.paths import display_path
-from diffsage.models.config import ConfigReport, ConfigSources, ConfigValueReport, RawConfigReport
+from diffsage.models.config import (
+    ConfigOrigin,
+    ConfigReport,
+    ConfigSources,
+    ConfigValueReport,
+    RawConfigReport,
+)
 from diffsage.ui.base import BaseView
+
+
+def _shown(value: object) -> str:
+    """A value as it would be written in a config file, or what its absence means."""
+
+    if value is None:
+        return "none"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, list | tuple):
+        return ", ".join(str(item) for item in value) or "any"
+
+    return str(value)
 
 
 class ConfigView(BaseView):
     """Handles terminal rendering for the config command."""
+
+    def show_origins(self, title: str, origins: list[ConfigOrigin]) -> None:
+        table = Table(box=None, expand=False, padding=(0, 2, 0, 0), header_style="dim")
+        table.add_column("Setting", no_wrap=True)
+        table.add_column("Value", overflow="fold")
+        table.add_column("From", overflow="fold")
+
+        for origin in origins:
+            # Values set somewhere stand out; built-in defaults are dimmed.
+            style = "dim" if origin.source == "default" else ""
+            table.add_row(origin.key, _shown(origin.value), origin.source, style=style)
+
+        self._console.print(
+            Panel(table, title=f"[bold cyan]{title}[/bold cyan]", expand=False), highlight=False
+        )
+
+    def show_unsupported_commitlint_rules(self, rules: list[str]) -> None:
+        self._console.print(
+            "[dim]commitlint rules DiffSage does not apply (commitlint still does): "
+            f"{', '.join(rules)}[/dim]",
+            soft_wrap=True,
+        )
 
     def _display_value(self, value: str | int | None) -> str:
         if value is None:

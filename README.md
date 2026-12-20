@@ -215,6 +215,9 @@ setting in one of these places; each one overrides those above it:
 
 `diffsage config list` shows the resolved values and which of these places were used;
 add the same flags to preview a run, for example `diffsage config list --model gemini-2.5-pro`.
+`diffsage config show` lists every setting and [commit rule](#commit-rules) with the place
+that set it: `default`, a config file, a `DIFFSAGE_*` variable, a flag, or a commitlint
+rule such as `commitlint.config.js (scope-enum)`.
 
 | Setting | Config file | Environment variable | Flag | Default | Allowed |
 |---------|-------------|----------------------|------|---------|---------|
@@ -453,6 +456,7 @@ diffsage auth unset gemini
 | `diffsage pr` | Generate, review, and create a GitHub pull request |
 | `diffsage pr <base-branch>` | Generate and create a pull request against a specific base branch |
 | `diffsage config list` | Display the current DiffSage configuration |
+| `diffsage config show` | Display every setting and commit rule, and where each one came from |
 | `diffsage config get` | Display the value of a configuration setting |
 | `diffsage config set` | Update a configuration setting |
 | `diffsage config unset` | Remove a configuration setting |

@@ -17,11 +17,13 @@ from diffsage.commands.options import (
     command_line_overrides,
 )
 from diffsage.config.loader import load_settings, load_settings_or_defaults
-from diffsage.config.resolver import configuration_sources, resolve_config_path
+from diffsage.config.policy import resolve_commit_policy
+from diffsage.config.resolver import configuration_sources, resolve_config_path, setting_origins
+from diffsage.config.schema import CONFIG_KEYS
 from diffsage.config.scope import ConfigScope
 from diffsage.exceptions import ConfigError, UsageError
 from diffsage.logging.logger import get_logger
-from diffsage.models.config import ConfigSources
+from diffsage.models.config import ConfigOrigin, ConfigSources
 from diffsage.services.config_service import ConfigService
 from diffsage.storage.config_repository import ConfigRepository
 from diffsage.ui.config_view import ConfigView
@@ -153,6 +155,41 @@ def list_config(
 
     view.show_sources(sources)
     view.show_configuration(report)
+
+
+@app.command("show")
+@handle_command_errors("config show")
+def show_config(
+    provider: ProviderOverride = None,
+    model: ModelOverride = None,
+    profile: ProfileOverride = None,
+    timeout: TimeoutOverride = None,
+    max_retries: MaxRetriesOverride = None,
+) -> None:
+    """Show every setting and commit rule in effect here, and where each one came from."""
+
+    command_line = command_line_overrides(
+        provider=provider, model=model, profile=profile, timeout=timeout, max_retries=max_retries
+    )
+    report = asdict(ConfigService(load_settings(command_line)).get_configuration())
+    origins = setting_origins(command_line)
+    rules = resolve_commit_policy()
+
+    view = ConfigView()
+    view.show_origins(
+        "Settings", [ConfigOrigin(key, report[key], origins[key]) for key in CONFIG_KEYS]
+    )
+    view.show_origins(
+        "Commit Rules",
+        [
+            ConfigOrigin(key, value, rules.origins.get(key, "default"))
+            for key, value in asdict(rules.policy).items()
+            if key != "source"
+        ],
+    )
+
+    if rules.unsupported:
+        view.show_unsupported_commitlint_rules(rules.unsupported)
 
 
 @app.command("get")
