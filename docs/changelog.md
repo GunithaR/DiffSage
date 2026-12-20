@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
+DiffSage becomes a team tool: Git hooks bring the AI draft and the commit check into plain `git commit`, a repository's commit rules live in `.diffsage.toml` or its existing commitlint configuration, and a GitHub Action checks every commit of a pull request. `diffsage pr` edits drafts as Markdown and fills the testing section from real evidence.
+
 ### Upgrade notes
 
 - The `ask` command was removed. It sent any question to the AI, which made DiffSage a chat tool, and chat is out of scope for a Git workflow tool (ADR-009). `diffsage ask` now fails with "No such command 'ask'" (exit code 2); `commit` and `pr` are unchanged.
@@ -348,7 +352,8 @@ your edits.
 ### Fixed
 - Documentation consistency.
 
-[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/GunithaR/Diffsage/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/GunithaR/Diffsage/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/GunithaR/Diffsage/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/GunithaR/Diffsage/compare/v1.3.1...v1.4.0

@@ -100,8 +100,9 @@ The reasoning is recorded in
 > **Current stage:** Alpha, published on [PyPI](https://pypi.org/project/diffsage/).
 
 The commit, pull request, check and automation features above work today, with one AI
-provider (Gemini). The team features that complete the positioning, Git hooks, team
-rules, a GitHub Action, and local or company AI endpoints, are next; see the [Roadmap](#roadmap).
+provider (Gemini), and so do the team features: Git hooks, team commit rules (or your
+commitlint configuration) and a GitHub Action. Local and company AI endpoints, and
+release notes, are next; see the [Roadmap](#roadmap).
 
 ---
 
@@ -930,17 +931,12 @@ Additional project documentation is available within the repository.
 
 Planned, in this order:
 
-1. **Git hooks**: `prepare-commit-msg` drafts the message inside plain `git commit`, from
-   any IDE or terminal, and `commit-msg` checks it.
-2. **Team policy** in `.diffsage.toml`: allowed types and scopes, maximum subject length,
-   and an issue ID taken from the branch name.
-3. **A GitHub Action** that checks every commit of a pull request.
-4. **Any model your company chooses**, through one OpenAI-compatible provider with a
+1. **Any model your company chooses**, through one OpenAI-compatible provider with a
    configurable endpoint: a local model (Ollama, LM Studio), a self-hosted server (vLLM)
    or an enterprise gateway (Azure OpenAI, LiteLLM). Your code goes only where your
    company allows: to your own machine, or to a provider whose terms keep it out of
    training.
-5. **Release notes** from Conventional Commits, between two tags.
+2. **Release notes** from Conventional Commits, between two tags.
 
 Not planned: merge and conflict assistance, repository summaries and branch naming. Coding
 agents do these better with the whole codebase as context ([ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md)).
