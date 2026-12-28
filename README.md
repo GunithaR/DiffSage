@@ -556,6 +556,7 @@ diffsage auth unset gemini
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
 | `diffsage check-commits <base>..<head>` | Check every commit in a range against the commit rules, without the AI |
+| `diffsage release-notes <old>..<new>` | Write release notes from the commits between two tags |
 | `diffsage init` | Write a commented `.diffsage.toml` with the commit rules, ready to uncomment |
 | `diffsage hooks install` | Add DiffSage's Git hooks to this repository (see [Git Hooks](#git-hooks)) |
 | `diffsage hooks uninstall` | Remove DiffSage's Git hooks, putting back any hook they kept |
@@ -785,6 +786,23 @@ In CI, check the latest commit through standard input:
 ```bash
 git log -1 --format=%B | diffsage commit --check -
 ```
+
+---
+
+# Release Notes
+
+`diffsage release-notes` turns the commits between two tags into Markdown:
+
+```bash
+diffsage release-notes v1.6.0..v1.7.0 > notes.md
+```
+
+Each commit goes into a section by its type: breaking changes first, then features, fixes,
+performance, reverts, documentation and maintenance. Your team's own types get a section
+each, and commits that do not follow Conventional Commits are listed under "Other changes".
+The text of a `BREAKING CHANGE:` line is shown under its commit. Merge commits are left
+out, and so are a commit and its revert when both are in the range. The grouping uses no AI
+and no API key: the same commits always give the same notes.
 
 ---
 
