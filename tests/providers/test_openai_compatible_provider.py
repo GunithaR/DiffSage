@@ -129,6 +129,7 @@ def test_a_reply_becomes_a_provider_response(server) -> None:
             "messages": [{"role": "user", "content": "the prompt"}],
             "temperature": 0.2,
             "max_tokens": 1000,
+            "reasoning_effort": "none",
         }
     ]
 
@@ -159,6 +160,7 @@ def test_options_the_server_rejects_are_left_out(server) -> None:
     """As a reasoning model behind a company gateway does."""
 
     server.queue(400, {"error": {"message": "response_format json_schema is not supported"}})
+    server.queue(400, {"error": {"message": "'none' is wrong", "param": "reasoning_effort"}})
     server.queue(400, {"error": {"message": "Unsupported parameter", "param": "max_tokens"}})
     server.queue(400, {"error": {"message": "Unsupported value", "param": "temperature"}})
     server.queue_text("feat: add cart")
@@ -436,11 +438,12 @@ def test_doctor_reports_a_missing_profile_once(server, monkeypatch) -> None:
     assert "AI server" not in checks
 
 
-def test_own_servers_get_more_time_and_longer_replies(monkeypatch) -> None:
+def test_own_servers_get_defaults_that_suit_a_local_model(monkeypatch) -> None:
     assert (load_settings().timeout, load_settings().max_output_tokens) == (30, 1000)
 
     own = load_settings({"--provider": "openai-compatible"})
     assert (own.timeout, own.max_output_tokens) == (180, 4000)
+    assert own.max_diff_characters == 30_000
 
     monkeypatch.setenv("DIFFSAGE_TIMEOUT", "30")
     chosen = load_settings({"--provider": "openai-compatible"})

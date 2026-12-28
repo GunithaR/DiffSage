@@ -101,14 +101,17 @@ def _without_rejected_option(body: dict[str, Any], error: dict[str, Any]) -> dic
     """The request again, without the option the server says it does not take.
 
     "OpenAI-compatible" servers differ: reasoning models take `max_completion_tokens`
-    and no `temperature`, and older servers have no JSON schema mode. None of the three
-    is essential, because every reply is validated afterwards (ADR-014).
+    and no `temperature`, not every model can stop reasoning, and older servers have no
+    JSON schema mode. None of them is essential, because every reply is validated
+    afterwards (ADR-014).
     """
 
     complaint = f"{error.get('param')} {error.get('message')}"
 
     if "response_format" in body and re.search("response_format|json_schema", complaint):
         option = "response_format"
+    elif "reasoning_effort" in body and re.search("reasoning|think", complaint):
+        option = "reasoning_effort"
     elif "max_tokens" in body and "max_tokens" in complaint:
         option = "max_tokens"
     elif "temperature" in body and "temperature" in complaint:
@@ -251,6 +254,9 @@ class OpenAICompatibleProvider(BaseProvider):
             "messages": [{"role": "user", "content": request.prompt}],
             "temperature": request.temperature,
             "max_tokens": request.max_tokens,
+            # Describing a diff needs no reasoning, and a local model that reasons first
+            # took 2 minutes for a message it writes in seconds without.
+            "reasoning_effort": "none",
         }
 
         if request.response_schema is not None:
@@ -261,7 +267,7 @@ class OpenAICompatibleProvider(BaseProvider):
 
         response = self._post(body)
 
-        # Each pass drops one option from the request, so this ends after three at most.
+        # Each pass drops one option from the request, so this ends.
         while response.status_code != 200:
             error = _error_fields(response)
             adapted = (

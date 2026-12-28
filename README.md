@@ -227,7 +227,7 @@ rule such as `commitlint.config.js (scope-enum)`.
 | `base_url` | `[ai] base_url` | `DIFFSAGE_BASE_URL` | `--base-url` | none | the address of an OpenAI-compatible server; not in `.diffsage.toml` |
 | `credential_profile` | `[ai] credential_profile` | `DIFFSAGE_CREDENTIAL_PROFILE` | `--profile` | `default` | a profile stored with `auth set --name` |
 | `max_output_tokens` | `[ai] max_output_tokens` | `DIFFSAGE_MAX_OUTPUT_TOKENS` | | `1000`; 4000 for `openai-compatible` | 1–65536 |
-| `max_diff_characters` | `[ai] max_diff_characters` | `DIFFSAGE_MAX_DIFF_CHARACTERS` | | `100000` | 1000–1000000 |
+| `max_diff_characters` | `[ai] max_diff_characters` | `DIFFSAGE_MAX_DIFF_CHARACTERS` | | `100000`; 30000 for `openai-compatible` | 1000–1000000 |
 | `timeout` | `[network] timeout` | `DIFFSAGE_TIMEOUT` | `--timeout` | `30` (seconds); 180 for `openai-compatible` | 1–600 |
 | `max_retries` | `[network] max_retries` | `DIFFSAGE_MAX_RETRIES` | `--max-retries` | `3` | 0–10 |
 | `log_level` | `[logging] level` | `DIFFSAGE_LOG_LEVEL` | | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
