@@ -45,7 +45,7 @@ DiffSage competes on guarantees, not on intelligence:
 | Cost and speed | A full agent session on a large model | One small request to a cheap model |
 | Team consistency | Each developer's own prompts | One policy in the repository's `.diffsage.toml` (shared settings today; team rules planned) |
 | Where it runs | Inside the agent's session | Plain `git commit` (message check today, drafting planned), any IDE, and CI |
-| Model choice | The vendor's models | Any local, self-hosted or enterprise model through one OpenAI-compatible provider (planned; Gemini today) |
+| Model choice | The vendor's models | Any local, self-hosted or enterprise model through one OpenAI-compatible provider (or Gemini) |
 
 No single row is a moat; an agent can run in CI too. The combination is the position:
 determinism, minimal permissions, low cost, team policy and provider choice together.
