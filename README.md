@@ -226,9 +226,9 @@ rule such as `commitlint.config.js (scope-enum)`.
 | `model` | `[ai] model` | `DIFFSAGE_AI_MODEL` | `--model` | `gemini-3.5-flash-lite` | any model the provider offers |
 | `base_url` | `[ai] base_url` | `DIFFSAGE_BASE_URL` | `--base-url` | none | the address of an OpenAI-compatible server; not in `.diffsage.toml` |
 | `credential_profile` | `[ai] credential_profile` | `DIFFSAGE_CREDENTIAL_PROFILE` | `--profile` | `default` | a profile stored with `auth set --name` |
-| `max_output_tokens` | `[ai] max_output_tokens` | `DIFFSAGE_MAX_OUTPUT_TOKENS` | | `1000` | 1–65536 |
+| `max_output_tokens` | `[ai] max_output_tokens` | `DIFFSAGE_MAX_OUTPUT_TOKENS` | | `1000`; 4000 for `openai-compatible` | 1–65536 |
 | `max_diff_characters` | `[ai] max_diff_characters` | `DIFFSAGE_MAX_DIFF_CHARACTERS` | | `100000` | 1000–1000000 |
-| `timeout` | `[network] timeout` | `DIFFSAGE_TIMEOUT` | `--timeout` | `30` (seconds) | 1–600 |
+| `timeout` | `[network] timeout` | `DIFFSAGE_TIMEOUT` | `--timeout` | `30` (seconds); 180 for `openai-compatible` | 1–600 |
 | `max_retries` | `[network] max_retries` | `DIFFSAGE_MAX_RETRIES` | `--max-retries` | `3` | 0–10 |
 | `log_level` | `[logging] level` | `DIFFSAGE_LOG_LEVEL` | | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 
@@ -768,7 +768,7 @@ And from a script, generate a commit message without committing, and read it:
 DIFFSAGE_API_KEY="$GEMINI_API_KEY" diffsage commit --dry-run --json
 ```
 
-`diffsage doctor --json` checks the whole setup (Git, configuration, API key, GitHub CLI)
+`diffsage doctor --json` checks the whole setup (Git, configuration, API key, your own AI server, GitHub CLI)
 and exits with the code of the first failed check, so it works as a first CI step.
 
 ---

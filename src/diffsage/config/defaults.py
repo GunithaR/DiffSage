@@ -3,6 +3,9 @@ from diffsage.config.schema import (
     DiffSageConfig,
     LoggingConfig,
     NetworkConfig,
+    PartialAIConfig,
+    PartialDiffSageConfig,
+    PartialNetworkConfig,
 )
 
 DEFAULT_CONFIG = DiffSageConfig(
@@ -21,3 +24,13 @@ DEFAULT_CONFIG = DiffSageConfig(
         level="INFO",
     ),
 )
+
+# Defaults that differ for a provider; any setting from a file, variable or flag still wins.
+# A model on your own computer loads for its first reply and then writes slowly, and may
+# spend part of its output on reasoning.
+PROVIDER_DEFAULTS: dict[str, PartialDiffSageConfig] = {
+    "openai-compatible": PartialDiffSageConfig(
+        ai=PartialAIConfig(max_output_tokens=4000),
+        network=PartialNetworkConfig(timeout=180),
+    ),
+}

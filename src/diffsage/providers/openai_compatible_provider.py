@@ -29,13 +29,16 @@ from diffsage.exceptions import (
 )
 from diffsage.logging.logger import get_logger
 from diffsage.models.credentials import Credential
-from diffsage.models.provider import ProviderRequest, ProviderResponse
+from diffsage.models.provider import ProviderRequest, ProviderResponse, ServerStatus
 from diffsage.providers.base import BaseProvider
 
 logger = get_logger(__name__)
 
 # Longest part of a server's own error text that is shown.
 MAX_SERVER_MESSAGE = 300
+
+# Listing the models needs no model to load, so it is never slow for a good reason.
+STATUS_TIMEOUT_SECONDS = 10
 
 # Some servers leave a reasoning model's thinking in the reply instead of removing it.
 _THINKING = re.compile(r"^\s*<think>.*?</think>", re.DOTALL)
@@ -136,7 +139,6 @@ class OpenAICompatibleProvider(BaseProvider):
         self._timeout = settings.timeout
         self._local = _is_this_computer(settings.base_url)
         self._client = httpx.Client(
-            timeout=settings.timeout,
             headers={"Authorization": f"Bearer {credential.api_key}"} if credential else None,
             # A redirect could carry the diff to another server; it is reported instead.
             follow_redirects=False,
@@ -144,9 +146,13 @@ class OpenAICompatibleProvider(BaseProvider):
             trust_env=not self._local,
         )
 
-    def _post(self, body: dict[str, Any]) -> httpx.Response:
+    def _send(
+        self, method: str, path: str, timeout: int, body: dict[str, Any] | None = None
+    ) -> httpx.Response:
         try:
-            return self._client.post(f"{self._base_url}/chat/completions", json=body)
+            return self._client.request(
+                method, f"{self._base_url}{path}", json=body, timeout=timeout
+            )
 
         except httpx.ConnectTimeout as error:
             raise ProviderUnavailableError(
@@ -156,9 +162,9 @@ class OpenAICompatibleProvider(BaseProvider):
         except httpx.TimeoutException as error:
             # Not retried: the same model would need as long again.
             raise ProviderError(
-                f"The AI server at {self._base_url} did not answer within {self._timeout} "
+                f"The AI server at {self._base_url} did not answer within {timeout} "
                 "seconds. A local model can need longer, above all for its first reply; allow "
-                "more: diffsage config set timeout 120"
+                "more: diffsage config set timeout <seconds>"
             ) from error
 
         except httpx.TransportError as error:
@@ -172,6 +178,27 @@ class OpenAICompatibleProvider(BaseProvider):
             raise ProviderUnavailableError(
                 f"The AI server at {self._base_url} could not be reached: {error}"
             ) from error
+
+    def _post(self, body: dict[str, Any]) -> httpx.Response:
+        return self._send("POST", "/chat/completions", self._timeout, body)
+
+    def server_status(self) -> ServerStatus:
+        response = self._send("GET", "/models", min(self._timeout, STATUS_TIMEOUT_SECONDS))
+        models = None
+
+        if response.status_code == 200:
+            listed = _json_object(response).get("data")
+
+            if isinstance(listed, list):
+                models = [
+                    entry["id"]
+                    for entry in listed
+                    if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+                ]
+        elif response.status_code in (401, 403, 429) or response.status_code >= 500:
+            self._raise_error(response, _error_fields(response), model="")
+
+        return ServerStatus(self._base_url, models, self._local)
 
     def _raise_error(self, response: httpx.Response, error: dict[str, Any], model: str) -> None:
         status = response.status_code

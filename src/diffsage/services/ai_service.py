@@ -4,19 +4,15 @@ from collections.abc import Callable
 from typing import Any
 
 from diffsage.config.settings import Settings
-from diffsage.exceptions import (
-    CredentialNotFoundError,
-    ProviderUnavailableError,
-    RateLimitError,
-)
+from diffsage.exceptions import ProviderUnavailableError, RateLimitError
 from diffsage.logging.logger import get_logger
-from diffsage.models.credentials import Credential
 from diffsage.models.provider import ProviderRequest, ProviderResponse
 from diffsage.providers.base import BaseProvider
-from diffsage.providers.factory import create_provider, works_without_key
+from diffsage.providers.factory import create_provider
 from diffsage.services.credentials_service import (
     API_KEY_ENVIRONMENT_VARIABLE,
     CredentialService,
+    credential_for,
 )
 
 logger = get_logger(__name__)
@@ -46,17 +42,7 @@ class AIService:
         if provider is not None:
             self._provider = provider
         else:
-            credential: Credential | None
-
-            try:
-                credential = credential_service.resolve_credential(
-                    settings.provider, settings.credential_profile
-                )
-            except CredentialNotFoundError:
-                if not works_without_key(settings):
-                    raise
-
-                credential = None
+            credential = credential_for(settings, credential_service)
 
             if credential is None:
                 logger.debug("API key: none stored; %s can work without one.", settings.provider)

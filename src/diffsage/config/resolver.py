@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from diffsage.config.defaults import DEFAULT_CONFIG
+from diffsage.config.defaults import DEFAULT_CONFIG, PROVIDER_DEFAULTS
 from diffsage.config.file_loader import load_config, load_repository_config
 from diffsage.config.paths import display_path, get_global_config_path, get_local_config_path
 from diffsage.config.schema import CONFIG_KEYS, DiffSageConfig, PartialDiffSageConfig
@@ -123,6 +123,13 @@ def _merge_config(
     return DiffSageConfig.model_validate(merged)
 
 
+def _merge_layers(base: DiffSageConfig, layers: list[PartialDiffSageConfig]) -> DiffSageConfig:
+    for layer in layers:
+        base = _merge_config(base, layer)
+
+    return base
+
+
 def _to_settings(config: DiffSageConfig) -> Settings:
     """Convert a configuration model into runtime settings."""
 
@@ -155,24 +162,29 @@ def resolve_settings(command_line: dict[str, Any] | None = None) -> Settings:
     secrets, into DiffSage's environment and every git/gh subprocess it starts.
     """
 
-    config = DEFAULT_CONFIG
+    layers: list[PartialDiffSageConfig] = []
     global_config_path = get_global_config_path()
 
     if global_config_path.exists():
-        config = _merge_config(
-            config,
-            load_config(global_config_path),
-        )
+        layers.append(load_config(global_config_path))
 
     local_config_path = get_local_config_path()
 
     if local_config_path is not None and local_config_path.exists():
-        config = _merge_config(config, load_repository_config(local_config_path))
+        layers.append(load_repository_config(local_config_path))
 
-    config = _merge_config(config, _environment_overrides())
+    layers.append(_environment_overrides())
 
     if command_line:
-        config = _merge_config(config, _command_line_overrides(command_line))
+        layers.append(_command_line_overrides(command_line))
+
+    config = _merge_layers(DEFAULT_CONFIG, layers)
+    provider_defaults = PROVIDER_DEFAULTS.get(config.ai.provider)
+
+    if provider_defaults is not None:
+        # Any layer can name the provider, so its defaults are known only now; they still
+        # go below every layer.
+        config = _merge_layers(DEFAULT_CONFIG, [provider_defaults, *layers])
 
     return _to_settings(config)
 

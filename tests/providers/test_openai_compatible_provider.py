@@ -12,6 +12,7 @@ import pytest
 from typer.testing import CliRunner
 
 from diffsage.cli import app
+from diffsage.config.loader import load_settings
 from diffsage.config.paths import get_global_config_path
 from diffsage.exceptions import (
     AuthenticationError,
@@ -67,6 +68,12 @@ def server() -> Iterator[AIServer]:
         def do_POST(self) -> None:
             sent = self.rfile.read(int(self.headers["Content-Length"]))
             state.requests.append(json.loads(sent))
+            self.answer()
+
+        def do_GET(self) -> None:
+            self.answer()
+
+        def answer(self) -> None:
             state.headers.append(self.headers)
             state.paths.append(self.path)
             # Not time.sleep, which conftest switches off for every test.
@@ -288,7 +295,7 @@ def test_an_unreachable_company_server_can_be_retried(monkeypatch, failure) -> N
     def post(*_args: Any, **_kwargs: Any) -> None:
         raise failure
 
-    monkeypatch.setattr(httpx.Client, "post", post)
+    monkeypatch.setattr(httpx.Client, "request", post)
 
     with pytest.raises(ProviderUnavailableError, match=r"ai\.example\.com"):
         ask("https://ai.example.com/v1")
@@ -339,13 +346,105 @@ def test_a_named_profile_must_exist(server, git_repo) -> None:
     assert server.requests == []
 
 
+def doctor() -> tuple[int, dict[str, dict[str, Any]]]:
+    result = runner.invoke(app, ["doctor", "--json"])
+    checks = {check["name"]: check for check in json.loads(result.stdout)["checks"]}
+
+    return result.exit_code, checks
+
+
+def models(*names: str) -> dict[str, Any]:
+    return {"object": "list", "data": [{"id": name} for name in names]}
+
+
 @pytest.mark.usefixtures("fake_gh")
-def test_doctor_accepts_a_missing_key(server) -> None:
+def test_doctor_finds_the_server_and_the_model(server) -> None:
     configure(server)
+    server.queue(200, models("llama", "qwen:latest"))
 
-    result = runner.invoke(app, ["doctor"])
+    exit_code, checks = doctor()
 
-    assert "None stored; openai-compatible needs one only if your server does." in result.output
+    assert exit_code == ExitCode.OK
+    assert "needs one only if your server does" in checks["API key"]["detail"]
+    assert checks["AI server"]["status"] == "ok"
+    assert server.paths == ["/v1/models"]
+
+
+@pytest.mark.usefixtures("fake_gh")
+@pytest.mark.parametrize(
+    ("status", "body", "detail"),
+    [
+        (200, models(), "It has no models yet."),
+        (200, models("a", "b"), "It has: a, b."),
+        (200, models(*"abcdefg"), "It has: a, b, c, d, e and 2 more."),
+        (404, "404 page not found", "does not list its models"),
+        (200, "<html>", "does not list its models"),
+        (401, {"error": "no key"}, "refused the API key"),
+        (500, "", "HTTP 500"),
+    ],
+)
+def test_doctor_reports_a_server_that_cannot_be_used(server, status, body, detail) -> None:
+    configure(server)
+    server.queue(status, body)
+
+    exit_code, checks = doctor()
+
+    assert exit_code in (ExitCode.AI_PROVIDER, ExitCode.CREDENTIALS)
+    assert checks["AI server"]["status"] == "error"
+    assert detail in checks["AI server"]["detail"]
+
+
+@pytest.mark.usefixtures("fake_gh")
+def test_doctor_only_warns_when_a_company_gateway_lists_other_names(monkeypatch) -> None:
+    """Azure OpenAI, for one, takes deployment names but lists model names."""
+
+    monkeypatch.setenv("DIFFSAGE_PROVIDER", "openai-compatible")
+    monkeypatch.setenv("DIFFSAGE_BASE_URL", "https://ai.example.com/v1")
+    monkeypatch.setattr(
+        httpx.Client, "request", lambda *_args, **_kwargs: httpx.Response(200, json=models("gpt"))
+    )
+
+    exit_code, checks = doctor()
+
+    assert exit_code == ExitCode.OK
+    assert checks["AI server"]["status"] == "warning"
+
+
+@pytest.mark.usefixtures("fake_gh")
+def test_doctor_says_how_to_set_a_missing_address(monkeypatch) -> None:
+    monkeypatch.setenv("DIFFSAGE_PROVIDER", "openai-compatible")
+
+    exit_code, checks = doctor()
+
+    assert exit_code == ExitCode.CONFIGURATION
+    assert "config set base_url" in checks["AI server"]["detail"]
+
+
+@pytest.mark.usefixtures("fake_gh", "credential")
+def test_doctor_does_not_contact_gemini() -> None:
+    assert "AI server" not in doctor()[1]
+
+
+@pytest.mark.usefixtures("fake_gh")
+def test_doctor_reports_a_missing_profile_once(server, monkeypatch) -> None:
+    configure(server)
+    monkeypatch.setenv("DIFFSAGE_CREDENTIAL_PROFILE", "wrok")
+
+    exit_code, checks = doctor()
+
+    assert exit_code == ExitCode.CREDENTIALS
+    assert "AI server" not in checks
+
+
+def test_own_servers_get_more_time_and_longer_replies(monkeypatch) -> None:
+    assert (load_settings().timeout, load_settings().max_output_tokens) == (30, 1000)
+
+    own = load_settings({"--provider": "openai-compatible"})
+    assert (own.timeout, own.max_output_tokens) == (180, 4000)
+
+    monkeypatch.setenv("DIFFSAGE_TIMEOUT", "30")
+    chosen = load_settings({"--provider": "openai-compatible"})
+    assert (chosen.timeout, chosen.max_output_tokens) == (30, 4000)
 
 
 def test_a_repository_cannot_choose_where_code_is_sent(server, git_repo, monkeypatch) -> None:

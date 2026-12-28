@@ -8,7 +8,7 @@ from diffsage.exceptions.credentials import CredentialNotFoundError
 from diffsage.models.credentials import Credential
 from diffsage.providers.base import BaseProvider
 
-# The credential is None only for a provider in OPTIONAL_KEY_PROVIDERS.
+# The credential is None only for a provider in OWN_SERVER_PROVIDERS.
 ProviderFactory = Callable[[Settings, Credential | None], BaseProvider]
 
 
@@ -37,15 +37,16 @@ PROVIDERS: dict[str, ProviderFactory] = {
     "openai-compatible": _openai_compatible,
 }
 
-# Providers whose server may need no key, as a model on your own machine does not.
-OPTIONAL_KEY_PROVIDERS = {"openai-compatible"}
+# Providers whose server the user runs or chooses. It may need no key, as a model on your
+# own computer does not, and `diffsage doctor` checks that it is there.
+OWN_SERVER_PROVIDERS = {"openai-compatible"}
 
 
 def works_without_key(settings: Settings) -> bool:
     """Whether a missing API key is fine. A profile chosen by name must exist: carrying
     on without it would hide a misspelled name behind the server's "unauthorized"."""
 
-    return settings.provider in OPTIONAL_KEY_PROVIDERS and settings.credential_profile == "default"
+    return settings.provider in OWN_SERVER_PROVIDERS and settings.credential_profile == "default"
 
 
 def create_provider(settings: Settings, credential: Credential | None) -> BaseProvider:

@@ -13,6 +13,16 @@ class ProviderRequest:
     response_schema: dict[str, Any] | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class ServerStatus:
+    """What `diffsage doctor` learns from an AI server that answered."""
+
+    url: str
+    # The models it says it has, or None if it does not list them.
+    models: list[str] | None
+    on_this_computer: bool
+
+
 @dataclass(slots=True)
 class ProviderResponse:
     content: str

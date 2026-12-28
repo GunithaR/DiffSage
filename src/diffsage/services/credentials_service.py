@@ -1,7 +1,9 @@
 import os
 
+from diffsage.config.settings import Settings
 from diffsage.exceptions import CredentialNotFoundError, InvalidCredentialError
 from diffsage.models.credentials import Credential
+from diffsage.providers.factory import works_without_key
 from diffsage.storage.credentials_repository import CredentialsRepository
 
 API_KEY_ENVIRONMENT_VARIABLE = "DIFFSAGE_API_KEY"
@@ -118,3 +120,16 @@ class CredentialService:
             raise InvalidCredentialError("Credential profile cannot be empty.")
 
         return self._repository.delete(provider, name)
+
+
+def credential_for(settings: Settings, service: CredentialService) -> Credential | None:
+    """The credential the configured provider should use; None when it has none and can
+    work without one."""
+
+    try:
+        return service.resolve_credential(settings.provider, settings.credential_profile)
+    except CredentialNotFoundError:
+        if works_without_key(settings):
+            return None
+
+        raise
