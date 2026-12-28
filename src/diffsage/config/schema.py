@@ -6,6 +6,7 @@ validated against these models, so the same value is accepted or rejected everyw
 
 import re
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
 from pydantic import (
     AfterValidator,
@@ -35,6 +36,7 @@ MAX_DIFF_CHARACTERS = 1_000_000
 CONFIG_KEYS: dict[str, tuple[str, str]] = {
     "provider": ("ai", "provider"),
     "model": ("ai", "model"),
+    "base_url": ("ai", "base_url"),
     "credential_profile": ("ai", "credential_profile"),
     "max_output_tokens": ("ai", "max_output_tokens"),
     "max_diff_characters": ("ai", "max_diff_characters"),
@@ -42,6 +44,14 @@ CONFIG_KEYS: dict[str, tuple[str, str]] = {
     "max_retries": ("network", "max_retries"),
     "log_level": ("logging", "level"),
 }
+
+# Options a repository's .diffsage.toml may not set. The server address decides where the
+# diff and the API key go, so a cloned repository must not be able to choose it.
+PERSONAL_KEYS = frozenset({"base_url"})
+PERSONAL_KEY_REASON = (
+    "it decides where your code and API key are sent, so a repository cannot choose it. "
+    "Set it for yourself: diffsage config set {key} <value> --global"
+)
 
 
 def _lower(value: Any) -> Any:
@@ -65,8 +75,41 @@ def _supported_provider(value: str) -> str:
     return value
 
 
+def _base_url(value: str) -> str:
+    """The address the API's paths are added to, such as http://localhost:11434/v1."""
+
+    def reject(problem: str) -> PydanticCustomError:
+        return PydanticCustomError("base_url", "{problem}", {"problem": problem})
+
+    try:
+        parts = urlsplit(value)
+        host, _port = parts.hostname, parts.port  # .port raises for a port that is no number
+    except ValueError:
+        host = None
+
+    if not host or parts.scheme.lower() not in ("http", "https"):
+        raise reject("Not a server address; it looks like http://localhost:11434/v1")
+
+    if parts.username is not None or parts.password is not None:
+        # Settings are shown by `config list`; keys are stored by `auth set` instead.
+        raise reject("Leave the user name and password out; store a key with 'diffsage auth set'")
+
+    if parts.query or parts.fragment:
+        raise reject("Leave out everything from '?' or '#' on")
+
+    value = value.rstrip("/")
+
+    if value.endswith("/chat/completions"):
+        raise reject("Leave out /chat/completions; DiffSage adds it")
+
+    return value
+
+
 Provider = Annotated[str, BeforeValidator(_lower), AfterValidator(_supported_provider)]
 Model = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+BaseUrl = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1), AfterValidator(_base_url)
+]
 # Profile names are stored lowercased by `diffsage auth set --name`.
 CredentialProfile = Annotated[
     str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1)
@@ -144,6 +187,7 @@ class _Section(BaseModel):
 class AIConfig(_Section):
     provider: Provider
     model: Model
+    base_url: BaseUrl | None = None
     credential_profile: CredentialProfile
     max_output_tokens: MaxOutputTokens
     max_diff_characters: MaxDiffCharacters
@@ -192,6 +236,7 @@ class DiffSageConfig(_Section):
 class PartialAIConfig(_Section):
     provider: Provider | None = None
     model: Model | None = None
+    base_url: BaseUrl | None = None
     credential_profile: CredentialProfile | None = None
     max_output_tokens: MaxOutputTokens | None = None
     max_diff_characters: MaxDiffCharacters | None = None

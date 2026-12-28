@@ -3,6 +3,7 @@ import re
 import time
 from typing import Any
 
+import httpx
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
@@ -214,6 +215,24 @@ class GeminiProvider(BaseProvider):
                 raise ProviderUnavailableError("Gemini service is currently unavailable.") from e
 
             raise ProviderError(f"Gemini API request failed: {e}") from e
+
+        # Gemini never answered, so the SDK has no API error to raise and lets its HTTP
+        # library's error through.
+        except httpx.ConnectTimeout as e:
+            raise ProviderUnavailableError(
+                "Gemini could not be reached. Check your internet connection."
+            ) from e
+
+        except httpx.TimeoutException as e:
+            raise ProviderUnavailableError(
+                f"Gemini did not answer within {self._settings.timeout} seconds. To wait "
+                "longer: diffsage config set timeout <seconds>"
+            ) from e
+
+        except httpx.TransportError as e:
+            raise ProviderUnavailableError(
+                f"Gemini could not be reached. Check your internet connection. ({e})"
+            ) from e
 
         latency_ms = round((time.perf_counter() - start_time) * 1000)
 

@@ -63,6 +63,7 @@ class ConfigView(BaseView):
 
         table.add_row("Provider", self._display_value(report.provider))
         table.add_row("Model", self._display_value(report.model))
+        table.add_row("Base URL", self._display_value(report.base_url))
         table.add_row("Credential Profile", self._display_value(report.credential_profile))
         table.add_row("Max Output Tokens", self._display_value(report.max_output_tokens))
         table.add_row("Max Diff Characters", self._display_value(report.max_diff_characters))

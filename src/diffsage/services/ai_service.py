@@ -12,6 +12,7 @@ from diffsage.providers.factory import create_provider
 from diffsage.services.credentials_service import (
     API_KEY_ENVIRONMENT_VARIABLE,
     CredentialService,
+    credential_for,
 )
 
 logger = get_logger(__name__)
@@ -41,11 +42,11 @@ class AIService:
         if provider is not None:
             self._provider = provider
         else:
-            credential = credential_service.resolve_credential(
-                settings.provider, settings.credential_profile
-            )
+            credential = credential_for(settings, credential_service)
 
-            if credential.name == API_KEY_ENVIRONMENT_VARIABLE:
+            if credential is None:
+                logger.debug("API key: none stored; %s can work without one.", settings.provider)
+            elif credential.name == API_KEY_ENVIRONMENT_VARIABLE:
                 logger.debug("API key: from %s.", API_KEY_ENVIRONMENT_VARIABLE)
             else:
                 logger.debug(

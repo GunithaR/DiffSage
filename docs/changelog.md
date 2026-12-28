@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- The `openai-compatible` provider drafts with any server that speaks OpenAI's chat completions API: a local model (Ollama, LM Studio), a self-hosted server (vLLM) or a company gateway. Set its address with `base_url` (`DIFFSAGE_BASE_URL`, `--base-url`). An API key is sent if you stored one and is not needed otherwise. A request to your own computer ignores `HTTP_PROXY`, so it stays on it. A local model loads for its first reply and may reason first, so this provider's defaults are a 180-second `timeout`, 4000 `max_output_tokens` and 30000 `max_diff_characters`. The model is asked not to reason first, which took a 12B model on a laptop two minutes per message.
+- `diffsage doctor` checks an `openai-compatible` server: that it answers at `base_url` and has the configured model, and says how to fix what is missing.
+- `base_url` is refused in a repository's `.diffsage.toml`: it decides where your code and API key are sent, so a cloned repository cannot choose it.
+
+### Fixed
+
+- With no internet connection, or when Gemini did not answer in time, DiffSage said only "An unexpected error occurred" and did not retry. It now says Gemini could not be reached or how to wait longer, retries like any other outage, and exits with code 6.
+
 ## [1.7.1] - 2026-12-21
 
 The GitHub Action can be listed on the GitHub Marketplace.

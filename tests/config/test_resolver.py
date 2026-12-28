@@ -97,16 +97,18 @@ def test_resolver_uses_local_config_values():
         ),
         patch(
             "diffsage.config.resolver.load_config",
-            side_effect=[
-                global_config,
-                local_config,
-            ],
+            return_value=global_config,
         ) as mock_loader,
+        patch(
+            "diffsage.config.resolver.load_repository_config",
+            return_value=local_config,
+        ) as mock_repository_loader,
     ):
         settings = resolve_settings()
 
     assert settings.timeout == 100
-    assert mock_loader.call_count == 2
+    mock_loader.assert_called_once()
+    mock_repository_loader.assert_called_once()
 
 
 @pytest.mark.usefixtures("clean_diffsage_env")
@@ -140,11 +142,12 @@ def test_resolver_uses_env_config_values(monkeypatch):
         ),
         patch(
             "diffsage.config.resolver.load_config",
-            side_effect=[
-                global_config,
-                local_config,
-            ],
+            return_value=global_config,
         ) as mock_loader,
+        patch(
+            "diffsage.config.resolver.load_repository_config",
+            return_value=local_config,
+        ) as mock_repository_loader,
     ):
         monkeypatch.setenv(
             "DIFFSAGE_TIMEOUT",
@@ -153,7 +156,8 @@ def test_resolver_uses_env_config_values(monkeypatch):
         settings = resolve_settings()
 
         assert settings.timeout == 200
-        assert mock_loader.call_count == 2
+        mock_loader.assert_called_once()
+    mock_repository_loader.assert_called_once()
 
 
 @pytest.mark.usefixtures("isolated_env")

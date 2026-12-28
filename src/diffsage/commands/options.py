@@ -53,6 +53,14 @@ ModelOverride = Annotated[
     str | None,
     typer.Option("--model", help="AI model to use.", rich_help_panel=OVERRIDES_PANEL),
 ]
+BaseUrlOverride = Annotated[
+    str | None,
+    typer.Option(
+        "--base-url",
+        help="Address of an OpenAI-compatible server, such as http://localhost:11434/v1.",
+        rich_help_panel=OVERRIDES_PANEL,
+    ),
+]
 ProfileOverride = Annotated[
     str | None,
     typer.Option(
@@ -77,6 +85,7 @@ def command_line_overrides(
     *,
     provider: str | None,
     model: str | None,
+    base_url: str | None,
     profile: str | None,
     timeout: int | None,
     max_retries: int | None,
@@ -86,6 +95,7 @@ def command_line_overrides(
     given = {
         "--provider": provider,
         "--model": model,
+        "--base-url": base_url,
         "--profile": profile,
         "--timeout": timeout,
         "--max-retries": max_retries,
@@ -113,10 +123,11 @@ def load_run_settings(overrides: dict[str, Any]) -> Settings:
 
     logger.debug("Configuration from: %s (later ones win).", "; ".join(described))
     logger.debug(
-        "Settings: provider %s, model %s, credential profile '%s', timeout %d s, "
+        "Settings: provider %s, model %s, server %s, credential profile '%s', timeout %d s, "
         "%d retries, output limit %d tokens, diff limit %s characters.",
         settings.provider,
         settings.ai_model,
+        settings.base_url or "default",
         settings.credential_profile,
         settings.timeout,
         settings.max_retries,

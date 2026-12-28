@@ -5,7 +5,9 @@ import httpx
 import pytest
 from google.genai import errors as genai_errors
 from google.genai import types
+from typer.testing import CliRunner
 
+from diffsage.cli import app
 from diffsage.exceptions import (
     AuthenticationError,
     ContentBlockedError,
@@ -17,10 +19,11 @@ from diffsage.exceptions import (
     RateLimitError,
     ResponseTruncatedError,
 )
+from diffsage.exit_codes import ExitCode
 from diffsage.models.credentials import Credential
 from diffsage.models.provider import ProviderRequest
 from diffsage.providers.gemini_provider import GeminiProvider
-from tests.helpers import create_settings
+from tests.helpers import create_settings, run_git
 
 
 def create_request() -> ProviderRequest:
@@ -553,3 +556,35 @@ def test_gemini_provider_requests_plain_text_without_a_schema() -> None:
 
     assert config.response_mime_type is None
     assert config.response_json_schema is None
+
+
+@pytest.mark.parametrize(
+    ("failure", "message"),
+    [
+        (httpx.ConnectError("nodename nor servname provided"), "Check your internet connection"),
+        (httpx.ConnectTimeout("timed out"), "Check your internet connection"),
+        (httpx.RemoteProtocolError("Server disconnected"), "Server disconnected"),
+        (httpx.ReadTimeout("timed out"), "within 30 seconds.*config set timeout"),
+    ],
+)
+def test_gemini_provider_reports_a_lost_connection_as_an_outage(failure, message) -> None:
+    """Regression: with no internet, users saw only "An unexpected error occurred"."""
+
+    with pytest.raises(ProviderUnavailableError, match=message):
+        generate_with_error(failure)
+
+
+@pytest.mark.usefixtures("credential")
+def test_commit_without_internet_retries_and_says_what_is_wrong(git_repo) -> None:
+    (git_repo / "greeting.py").write_text("print('hello')\n")
+    run_git(["add", "greeting.py"], git_repo)
+
+    with patch("diffsage.providers.gemini_provider.genai.Client") as mock_client:
+        generate = mock_client.return_value.models.generate_content
+        generate.side_effect = httpx.ConnectError("no route to host")
+
+        result = CliRunner().invoke(app, ["commit", "--dry-run", "--max-retries", "2"])
+
+    assert result.exit_code == ExitCode.AI_PROVIDER
+    assert "Gemini could not be reached. Check your internet connection." in result.output
+    assert generate.call_count == 3

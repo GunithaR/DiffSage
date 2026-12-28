@@ -14,6 +14,7 @@ from tests.helpers import init_git_repo, init_git_repo_with_initial_commit, run_
 DIFFSAGE_ENV_VARIABLES = [
     "DIFFSAGE_PROVIDER",
     "DIFFSAGE_AI_MODEL",
+    "DIFFSAGE_BASE_URL",
     "DIFFSAGE_TIMEOUT",
     "DIFFSAGE_MAX_RETRIES",
     "DIFFSAGE_LOG_LEVEL",

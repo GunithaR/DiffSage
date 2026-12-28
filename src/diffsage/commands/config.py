@@ -8,6 +8,7 @@ from typer.core import TyperCommand
 
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import (
+    BaseUrlOverride,
     JsonOption,
     MaxRetriesOverride,
     ModelOverride,
@@ -20,7 +21,7 @@ from diffsage.config.draft import draft_switch
 from diffsage.config.loader import load_settings, load_settings_or_defaults
 from diffsage.config.policy import resolve_commit_policy
 from diffsage.config.resolver import configuration_sources, resolve_config_path, setting_origins
-from diffsage.config.schema import CONFIG_KEYS
+from diffsage.config.schema import CONFIG_KEYS, PERSONAL_KEY_REASON, PERSONAL_KEYS
 from diffsage.config.scope import ConfigScope
 from diffsage.exceptions import ConfigError, UsageError
 from diffsage.logging.logger import get_logger
@@ -104,6 +105,7 @@ def list_config(
     json_output: JsonOption = False,
     provider: ProviderOverride = None,
     model: ModelOverride = None,
+    base_url: BaseUrlOverride = None,
     profile: ProfileOverride = None,
     timeout: TimeoutOverride = None,
     max_retries: MaxRetriesOverride = None,
@@ -111,7 +113,12 @@ def list_config(
     """List the current DiffSage configuration."""
 
     command_line = command_line_overrides(
-        provider=provider, model=model, profile=profile, timeout=timeout, max_retries=max_retries
+        provider=provider,
+        model=model,
+        base_url=base_url,
+        profile=profile,
+        timeout=timeout,
+        max_retries=max_retries,
     )
     _check_overrides(command_line, local=local, global_=global_)
 
@@ -163,6 +170,7 @@ def list_config(
 def show_config(
     provider: ProviderOverride = None,
     model: ModelOverride = None,
+    base_url: BaseUrlOverride = None,
     profile: ProfileOverride = None,
     timeout: TimeoutOverride = None,
     max_retries: MaxRetriesOverride = None,
@@ -170,7 +178,12 @@ def show_config(
     """Show every setting and commit rule in effect here, and where each one came from."""
 
     command_line = command_line_overrides(
-        provider=provider, model=model, profile=profile, timeout=timeout, max_retries=max_retries
+        provider=provider,
+        model=model,
+        base_url=base_url,
+        profile=profile,
+        timeout=timeout,
+        max_retries=max_retries,
     )
     report = asdict(ConfigService(load_settings(command_line)).get_configuration())
     origins = setting_origins(command_line)
@@ -205,6 +218,7 @@ def get_config(
     json_output: JsonOption = False,
     provider: ProviderOverride = None,
     model: ModelOverride = None,
+    base_url: BaseUrlOverride = None,
     profile: ProfileOverride = None,
     timeout: TimeoutOverride = None,
     max_retries: MaxRetriesOverride = None,
@@ -212,7 +226,12 @@ def get_config(
     """Get the value of a DiffSage configuration."""
 
     command_line = command_line_overrides(
-        provider=provider, model=model, profile=profile, timeout=timeout, max_retries=max_retries
+        provider=provider,
+        model=model,
+        base_url=base_url,
+        profile=profile,
+        timeout=timeout,
+        max_retries=max_retries,
     )
     _check_overrides(command_line, local=local, global_=global_)
 
@@ -287,12 +306,19 @@ def set_config(
     settings = load_settings_or_defaults()
 
     scope = _resolve_scope(local=local, global_=global_)
+    key = key.strip().lower()
+
+    if scope is ConfigScope.LOCAL and key in PERSONAL_KEYS:
+        raise ConfigError(
+            f"{key} cannot be set in .diffsage.toml: {PERSONAL_KEY_REASON.format(key=key)}"
+        )
+
     path = resolve_config_path(scope)
     repository = ConfigRepository(path)
 
     service = ConfigService(settings, repository)
 
-    report = service.set_value(key.strip().lower(), value)
+    report = service.set_value(key, value)
 
     view.show_success(f"{scope.value.capitalize()} configuration updated.")
     view.show_path(path)

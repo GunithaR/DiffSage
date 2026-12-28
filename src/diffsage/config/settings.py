@@ -10,3 +10,5 @@ class Settings(BaseModel):
     timeout: int
     max_retries: int
     log_level: str
+    # Only for providers with a configurable server (openai-compatible).
+    base_url: str | None = None

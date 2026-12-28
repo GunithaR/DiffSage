@@ -10,6 +10,7 @@ from diffsage.config.settings import Settings
 from diffsage.exceptions import (
     ConfigError,
     CredentialNotFoundError,
+    DiffSageError,
     InvalidCredentialError,
     InvalidCredentialsFileError,
 )
@@ -18,12 +19,20 @@ from diffsage.git.client import GitClient
 from diffsage.github.client import GitHubClient
 from diffsage.logging.logger import get_logger
 from diffsage.models.doctor import CheckStatus, DoctorCheck, DoctorReport
-from diffsage.services.credentials_service import API_KEY_ENVIRONMENT_VARIABLE, CredentialService
+from diffsage.providers.factory import OWN_SERVER_PROVIDERS, create_provider
+from diffsage.services.credentials_service import (
+    API_KEY_ENVIRONMENT_VARIABLE,
+    CredentialService,
+    credential_for,
+)
 from diffsage.storage.credentials_repository import CredentialsRepository
 
 logger = get_logger(__name__)
 
 OK, WARNING, ERROR = CheckStatus.OK, CheckStatus.WARNING, CheckStatus.ERROR
+
+# A gateway can offer hundreds of models.
+MAX_MODELS_SHOWN = 5
 
 
 def _open_to_others(path: Path) -> bool:
@@ -92,9 +101,7 @@ class DoctorService:
 
     def _check_api_key(self, settings: Settings) -> DoctorCheck:
         try:
-            credential = self._credential_service.resolve_credential(
-                settings.provider, settings.credential_profile
-            )
+            credential = credential_for(settings, self._credential_service)
         except CredentialNotFoundError as error:
             return DoctorCheck(
                 name="API key",
@@ -110,12 +117,74 @@ class DoctorService:
                 exit_code=ExitCode.CREDENTIALS,
             )
 
-        if credential.name == API_KEY_ENVIRONMENT_VARIABLE:
+        if credential is None:
+            detail = f"None stored; {settings.provider} needs one only if your server does."
+        elif credential.name == API_KEY_ENVIRONMENT_VARIABLE:
             detail = f"From {API_KEY_ENVIRONMENT_VARIABLE}."
         else:
             detail = f"Stored for {credential.provider}, profile '{credential.name}'."
 
         return DoctorCheck(name="API key", status=OK, detail=detail)
+
+    def _check_ai_server(self, settings: Settings) -> DoctorCheck | None:
+        """For a server the user runs or chooses: is it there, and has it the model?"""
+
+        if settings.provider not in OWN_SERVER_PROVIDERS:
+            return None
+
+        def result(
+            status: CheckStatus,
+            detail: str,
+            fix: str | None = None,
+            exit_code: int = ExitCode.ERROR,
+        ) -> DoctorCheck:
+            return DoctorCheck(
+                name="AI server", status=status, detail=detail, fix=fix, exit_code=exit_code
+            )
+
+        try:
+            credential = credential_for(settings, self._credential_service)
+        except DiffSageError:
+            return None  # the API key check has said what is wrong
+
+        try:
+            server = create_provider(settings, credential).server_status()
+        except DiffSageError as error:
+            return result(ERROR, error.message, exit_code=error.exit_code)
+
+        if server is None:
+            return None
+
+        # A company gateway may hide its models or list them by other names than it takes;
+        # a server on this computer has no reason to, so there it is a real problem.
+        problem = ERROR if server.on_this_computer else WARNING
+
+        if server.models is None:
+            return result(
+                problem,
+                f"{server.url} answers, but does not list its models as OpenAI's API does.",
+                "Check the address; it usually ends in /v1: diffsage config set base_url <url>",
+                ExitCode.AI_PROVIDER,
+            )
+
+        model = settings.ai_model
+
+        # Ollama adds ":latest" to a model pulled without a tag.
+        if model in server.models or f"{model}:latest" in server.models:
+            return result(OK, f"{server.url} answers and has the model '{model}'.")
+
+        listed = ", ".join(server.models[:MAX_MODELS_SHOWN])
+        more = len(server.models) - MAX_MODELS_SHOWN
+        listed += f" and {more} more" if more > 0 else ""
+
+        return result(
+            problem,
+            f"{server.url} answers, but does not list the model '{model}'. "
+            + (f"It has: {listed}." if listed else "It has no models yet."),
+            "Choose one with 'diffsage config set model <name>', or download it first "
+            "(for Ollama: ollama pull <name>).",
+            ExitCode.AI_PROVIDER,
+        )
 
     def _check_credentials_file(self, path: Path, was_open: bool) -> DoctorCheck | None:
         if not path.exists():
@@ -183,6 +252,7 @@ class DoctorService:
             self._check_repository(),
             self._check_configuration(configuration_error),
             self._check_api_key(settings),
+            self._check_ai_server(settings),
             self._check_credentials_file(credentials_path, was_open),
             self._check_github_cli(),
         ]

@@ -43,6 +43,7 @@ dependencies = [
     "platformdirs>=4.0.0",
     "tomlkit>=0.13,<1",
     "google-genai>=1,<2",
+    "httpx>=0.28,<1",
 ]
 
 [project.optional-dependencies]

@@ -34,7 +34,7 @@ tight permissions and a predictable cost. That is what DiffSage is for:
 | Without AI | — | `diffsage commit --check` enforces the commit format in a git hook or CI, with no API key |
 | Team rules | Each developer's own prompts | Shared settings in the repository's `.diffsage.toml` today; team rules planned |
 | Where it runs | Inside the agent's session | Your terminal, git hooks and CI |
-| Model choice | The vendor's models | Gemini today; planned: any local, self-hosted or enterprise model through one OpenAI-compatible provider |
+| Model choice | The vendor's models | Gemini, or any local, self-hosted or company model with an OpenAI-compatible API (see [below](#using-a-local-model-or-your-companys-ai-endpoint)) |
 
 No single row is unique; together they are the point. DiffSage also works *with* agents:
 an agent can call it through `--json` and exit codes, and gets your team's rules applied.
@@ -99,10 +99,10 @@ The reasoning is recorded in
 
 > **Current stage:** Alpha, published on [PyPI](https://pypi.org/project/diffsage/).
 
-The commit, pull request, check and automation features above work today, with one AI
-provider (Gemini), and so do the team features: Git hooks, team commit rules (or your
-commitlint configuration) and a GitHub Action. Local and company AI endpoints, and
-release notes, are next; see the [Roadmap](#roadmap).
+The commit, pull request, check and automation features above work today, with Gemini
+or any model behind an OpenAI-compatible API, and so do the team features: Git hooks, team
+commit rules (or your commitlint configuration) and a GitHub Action. Release notes are
+next; see the [Roadmap](#roadmap).
 
 ---
 
@@ -222,12 +222,13 @@ rule such as `commitlint.config.js (scope-enum)`.
 
 | Setting | Config file | Environment variable | Flag | Default | Allowed |
 |---------|-------------|----------------------|------|---------|---------|
-| `provider` | `[ai] provider` | `DIFFSAGE_PROVIDER` | `--provider` | `gemini` | `gemini` |
+| `provider` | `[ai] provider` | `DIFFSAGE_PROVIDER` | `--provider` | `gemini` | `gemini`, `openai-compatible` |
 | `model` | `[ai] model` | `DIFFSAGE_AI_MODEL` | `--model` | `gemini-3.5-flash-lite` | any model the provider offers |
+| `base_url` | `[ai] base_url` | `DIFFSAGE_BASE_URL` | `--base-url` | none | the address of an OpenAI-compatible server; not in `.diffsage.toml` |
 | `credential_profile` | `[ai] credential_profile` | `DIFFSAGE_CREDENTIAL_PROFILE` | `--profile` | `default` | a profile stored with `auth set --name` |
-| `max_output_tokens` | `[ai] max_output_tokens` | `DIFFSAGE_MAX_OUTPUT_TOKENS` | | `1000` | 1–65536 |
-| `max_diff_characters` | `[ai] max_diff_characters` | `DIFFSAGE_MAX_DIFF_CHARACTERS` | | `100000` | 1000–1000000 |
-| `timeout` | `[network] timeout` | `DIFFSAGE_TIMEOUT` | `--timeout` | `30` (seconds) | 1–600 |
+| `max_output_tokens` | `[ai] max_output_tokens` | `DIFFSAGE_MAX_OUTPUT_TOKENS` | | `1000`; 4000 for `openai-compatible` | 1–65536 |
+| `max_diff_characters` | `[ai] max_diff_characters` | `DIFFSAGE_MAX_DIFF_CHARACTERS` | | `100000`; 30000 for `openai-compatible` | 1000–1000000 |
+| `timeout` | `[network] timeout` | `DIFFSAGE_TIMEOUT` | `--timeout` | `30` (seconds); 180 for `openai-compatible` | 1–600 |
 | `max_retries` | `[network] max_retries` | `DIFFSAGE_MAX_RETRIES` | `--max-retries` | `3` | 0–10 |
 | `log_level` | `[logging] level` | `DIFFSAGE_LOG_LEVEL` | | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
 
@@ -243,6 +244,10 @@ max_diff_characters = 300000
 [network]
 timeout = 90
 ```
+
+`base_url` is the one setting `.diffsage.toml` may not hold: it decides where your code and
+your API key are sent, so a repository you clone cannot choose it. DiffSage stops with an
+error if one tries.
 
 Change files from the command line with `config set` (repository file with `--local`,
 global file with `--global`), and remove a value with `config unset`:
@@ -350,6 +355,73 @@ diffsage config set max_diff_characters 300000
 
 ---
 
+# Using a Local Model or Your Company's AI Endpoint
+
+The `openai-compatible` provider sends your diff only to the server you name in `base_url`:
+a model on your own computer, a server your company runs, or its AI gateway. Any server
+with OpenAI's chat completions API works. Three settings choose it.
+
+**Ollama, on your own computer.** No API key, and it works with no internet connection:
+
+```bash
+diffsage config set provider openai-compatible
+diffsage config set base_url http://localhost:11434/v1
+diffsage config set model gemma4:12b
+```
+
+Download the model first with `ollama pull gemma4:12b`. It needs about 8.4 GB of free
+memory; on a laptop with 16 GB (Apple M5) it took 9 seconds for a small commit and 40 for a
+large pull request. Give Ollama a context length of at least 16k in its settings; its
+default on such a laptop is 4k, less than the prompt of a large diff.
+
+**A server your company runs**, such as vLLM, with the key it was started with, if any:
+
+```bash
+diffsage config set provider openai-compatible
+diffsage config set base_url https://ai.example.com/v1
+diffsage config set model your-model-name
+```
+
+**A company gateway**, such as LiteLLM or Azure OpenAI, set the same way, plus its key,
+entered at a hidden prompt:
+
+```bash
+diffsage auth set openai-compatible
+diffsage config set base_url https://your-resource.openai.azure.com/openai/v1
+diffsage config set model your-deployment-name
+```
+
+`diffsage doctor` then checks that the server answers and has the model.
+
+Without a `timeout`, `max_output_tokens` or `max_diff_characters` of your own, this provider
+uses values that suit a local model (see the [settings table](#configuration)). A fast
+company server can take larger diffs: raise `max_diff_characters`.
+
+## Switching Between Models
+
+DiffSage uses one model per run: the current `provider` and `model`. It never falls back
+to another one, so if your local server is stopped the command fails, and your code is not
+sent to a cloud provider instead. API keys are stored per provider, so both stay set up.
+
+`provider` and `model` belong together; change both. For one run:
+
+```bash
+diffsage commit --provider gemini --model gemini-3.5-flash-lite
+```
+
+With the Git hooks, `git commit` takes no DiffSage flags; use variables:
+
+```bash
+DIFFSAGE_PROVIDER=gemini DIFFSAGE_AI_MODEL=gemini-3.5-flash-lite git commit
+```
+
+A repository's `.diffsage.toml` overrides your own config file, `provider` and `model`
+included. If your code must only ever go to your own server, set `DIFFSAGE_PROVIDER` and
+`DIFFSAGE_AI_MODEL` in your shell profile: variables win over a repository's file.
+`diffsage config show` lists the model in use and what chose it.
+
+---
+
 # What Is Sent to the AI Provider
 
 `diffsage commit` and `diffsage pr` send your Git diff to the configured AI provider. Before
@@ -360,7 +432,7 @@ anything is sent, DiffSage:
 - omits lockfile contents (`package-lock.json`, `poetry.lock`, `uv.lock`, ...)
 - replaces values that look like credentials with `[REDACTED]`: Google, GitHub, AWS, Slack,
   OpenAI and Anthropic keys, private key blocks, and `key = "value"` style secret assignments
-- limits the diff to 100,000 characters, keeping whole files and listing any that are left out
+- limits the diff to `max_diff_characters`, keeping whole files and listing any that are left out
 
 `diffsage pr` also sends the names of the files the branch changes and, as testing
 evidence, the result of the GitHub Actions runs for the pushed commit (passed, failed or
@@ -374,7 +446,9 @@ your repository.
 
 # Quick Start
 
-Set up your provider credential. DiffSage asks for the API key at a hidden prompt, so it
+To use a model on your own computer, with no API key, see
+[Using a Local Model or Your Company's AI Endpoint](#using-a-local-model-or-your-companys-ai-endpoint).
+For Gemini, the default, set up your credential. DiffSage asks for the API key at a hidden prompt, so it
 never appears on screen, in your shell history or in the process list:
 
 ```bash
@@ -494,7 +568,7 @@ diffsage auth unset gemini
 | `--dry-run` | Show the result, change nothing, and do not ask |
 | `--json` | Print the result as one JSON document on stdout ([docs/automation.md](docs/automation.md)) |
 | `--verbose`, `-v` | Show on stderr what DiffSage decided and how long each step took |
-| `--provider`, `--model`, `--profile`, `--timeout`, `--max-retries` | Override a setting for this run only (see [Configuration](#configuration)) |
+| `--provider`, `--model`, `--base-url`, `--profile`, `--timeout`, `--max-retries` | Override a setting for this run only (see [Configuration](#configuration)) |
 | `--check FILE` | `commit` only: check a commit message without the AI (see [Checking Commit Messages](#checking-commit-messages)) |
 
 `diffsage --version` (or `-v`, `-V`) prints the version; `diffsage <command> --help` lists
@@ -763,7 +837,7 @@ And from a script, generate a commit message without committing, and read it:
 DIFFSAGE_API_KEY="$GEMINI_API_KEY" diffsage commit --dry-run --json
 ```
 
-`diffsage doctor --json` checks the whole setup (Git, configuration, API key, GitHub CLI)
+`diffsage doctor --json` checks the whole setup (Git, configuration, API key, your own AI server, GitHub CLI)
 and exits with the code of the first failed check, so it works as a first CI step.
 
 ---
@@ -931,12 +1005,7 @@ Additional project documentation is available within the repository.
 
 Planned, in this order:
 
-1. **Any model your company chooses**, through one OpenAI-compatible provider with a
-   configurable endpoint: a local model (Ollama, LM Studio), a self-hosted server (vLLM)
-   or an enterprise gateway (Azure OpenAI, LiteLLM). Your code goes only where your
-   company allows: to your own machine, or to a provider whose terms keep it out of
-   training.
-2. **Release notes** from Conventional Commits, between two tags.
+1. **Release notes** from Conventional Commits, between two tags.
 
 Not planned: merge and conflict assistance, repository summaries and branch naming. Coding
 agents do these better with the whole codebase as context ([ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md)).

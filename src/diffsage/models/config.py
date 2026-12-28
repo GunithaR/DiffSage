@@ -12,6 +12,7 @@ class ConfigReport:
     timeout: int | None
     max_retries: int | None
     log_level: str | None
+    base_url: str | None = None
 
 
 @dataclass(slots=True)
@@ -29,6 +30,7 @@ class RawConfigReport:
     timeout: str | int | None
     max_retries: str | int | None
     log_level: str | int | None
+    base_url: str | int | None = None
 
 
 @dataclass(slots=True)

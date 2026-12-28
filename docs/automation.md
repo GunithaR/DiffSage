@@ -140,6 +140,7 @@ The resolved settings, and where they came from.
 | `values` | object | Every setting, by its `config set` key. |
 | `values.provider` | string | |
 | `values.model` | string | |
+| `values.base_url` | string or null | The AI server's address; `null` for the provider's own. |
 | `values.credential_profile` | string | |
 | `values.max_output_tokens` | integer | |
 | `values.max_diff_characters` | integer | |
@@ -167,6 +168,7 @@ the file, and keys missing from the file are `null`.
 | `values` | object | The file's values, by `config set` key. |
 | `values.provider` | string, integer or null | |
 | `values.model` | string, integer or null | |
+| `values.base_url` | string, integer or null | |
 | `values.credential_profile` | string, integer or null | |
 | `values.max_output_tokens` | string, integer or null | |
 | `values.max_diff_characters` | string, integer or null | |

@@ -4,6 +4,7 @@ import typer
 
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import (
+    BaseUrlOverride,
     DryRunOption,
     JsonOption,
     MaxRetriesOverride,
@@ -68,6 +69,7 @@ def pr(
     verbose: VerboseOption = False,  # noqa: ARG001 (used by handle_command_errors)
     provider: ProviderOverride = None,
     model: ModelOverride = None,
+    base_url: BaseUrlOverride = None,
     profile: ProfileOverride = None,
     timeout: TimeoutOverride = None,
     max_retries: MaxRetriesOverride = None,
@@ -88,6 +90,7 @@ def pr(
         command_line_overrides(
             provider=provider,
             model=model,
+            base_url=base_url,
             profile=profile,
             timeout=timeout,
             max_retries=max_retries,

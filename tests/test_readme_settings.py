@@ -53,7 +53,11 @@ def test_each_row_matches_the_code(key) -> None:
     assert flag == (f"`{flags[0]}`" if flags else "")
 
     expected_default = getattr(getattr(DEFAULT_CONFIG, section), option)
-    assert re.match(rf"`{re.escape(str(expected_default))}`", default), default
+
+    if expected_default is None:
+        assert default == "none"
+    else:
+        assert re.match(rf"`{re.escape(str(expected_default))}`", default), default
 
     if key in RANGES:
         low, high = RANGES[key]
