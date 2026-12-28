@@ -91,4 +91,6 @@ def test_unknown_provider_lists_every_registered_provider() -> None:
     result = runner.invoke(app, ["config", "set", "provider", "openai", "--global"])
 
     assert result.exit_code == ExitCode.CONFIGURATION
-    assert "Input should be 'gemini' or 'local'" in " ".join(result.output.split())
+    assert "Input should be 'gemini' or 'openai-compatible' or 'local'" in " ".join(
+        result.output.split()
+    )

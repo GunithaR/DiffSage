@@ -5,7 +5,14 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from diffsage.config.paths import display_path
-from diffsage.config.schema import PartialCommitConfig, PartialDiffSageConfig, PartialHooksConfig
+from diffsage.config.schema import (
+    CONFIG_KEYS,
+    PERSONAL_KEY_REASON,
+    PERSONAL_KEYS,
+    PartialCommitConfig,
+    PartialDiffSageConfig,
+    PartialHooksConfig,
+)
 from diffsage.exceptions import ConfigError
 
 
@@ -55,6 +62,26 @@ def load_config(path: Path) -> PartialDiffSageConfig:
         raise ConfigError(
             f"Invalid configuration in {display_path(path)}: {_describe_validation_error(error)}"
         ) from error
+
+
+def load_repository_config(path: Path) -> PartialDiffSageConfig:
+    """Load a repository's .diffsage.toml, refusing the settings only a person may choose.
+
+    Refused rather than ignored: a team that put one there must learn it has no effect.
+    """
+
+    config = load_config(path)
+
+    for key in sorted(PERSONAL_KEYS):
+        section, option = CONFIG_KEYS[key]
+
+        if getattr(getattr(config, section), option, None) is not None:
+            raise ConfigError(
+                f"{display_path(path)} sets {section}.{option}: "
+                + PERSONAL_KEY_REASON.format(key=key)
+            )
+
+    return config
 
 
 def _load_section[M: BaseModel](path: Path, name: str, model: type[M]) -> M:

@@ -6,7 +6,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from diffsage.config.defaults import DEFAULT_CONFIG
-from diffsage.config.file_loader import load_config
+from diffsage.config.file_loader import load_config, load_repository_config
 from diffsage.config.paths import display_path, get_global_config_path, get_local_config_path
 from diffsage.config.schema import CONFIG_KEYS, DiffSageConfig, PartialDiffSageConfig
 from diffsage.config.scope import ConfigScope
@@ -18,6 +18,7 @@ from diffsage.models.config import ConfigSources
 ENVIRONMENT_VARIABLES: dict[str, tuple[str, str]] = {
     "DIFFSAGE_PROVIDER": ("ai", "provider"),
     "DIFFSAGE_AI_MODEL": ("ai", "model"),
+    "DIFFSAGE_BASE_URL": ("ai", "base_url"),
     "DIFFSAGE_CREDENTIAL_PROFILE": ("ai", "credential_profile"),
     "DIFFSAGE_MAX_OUTPUT_TOKENS": ("ai", "max_output_tokens"),
     "DIFFSAGE_MAX_DIFF_CHARACTERS": ("ai", "max_diff_characters"),
@@ -31,6 +32,7 @@ ENVIRONMENT_VARIABLES: dict[str, tuple[str, str]] = {
 COMMAND_LINE_OPTIONS: dict[str, tuple[str, str]] = {
     "--provider": ("ai", "provider"),
     "--model": ("ai", "model"),
+    "--base-url": ("ai", "base_url"),
     "--profile": ("ai", "credential_profile"),
     "--timeout": ("network", "timeout"),
     "--max-retries": ("network", "max_retries"),
@@ -133,6 +135,7 @@ def _to_settings(config: DiffSageConfig) -> Settings:
         timeout=config.network.timeout,
         max_retries=config.network.max_retries,
         log_level=config.logging.level,
+        base_url=config.ai.base_url,
     )
 
 
@@ -164,7 +167,7 @@ def resolve_settings(command_line: dict[str, Any] | None = None) -> Settings:
     local_config_path = get_local_config_path()
 
     if local_config_path is not None and local_config_path.exists():
-        config = _merge_config(config, load_config(local_config_path))
+        config = _merge_config(config, load_repository_config(local_config_path))
 
     config = _merge_config(config, _environment_overrides())
 
@@ -219,7 +222,7 @@ def setting_origins(command_line: dict[str, Any] | None = None) -> dict[str, str
     local_path = get_local_config_path()
 
     if local_path is not None and local_path.exists():
-        layers.append((local_path.name, keys(load_config(local_path))))
+        layers.append((local_path.name, keys(load_repository_config(local_path))))
 
     for name, location in ENVIRONMENT_VARIABLES.items():
         if name in os.environ:

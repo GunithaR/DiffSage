@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- The `openai-compatible` provider drafts with any server that speaks OpenAI's chat completions API: a local model (Ollama, LM Studio), a self-hosted server (vLLM) or a company gateway. Set its address with `base_url` (`DIFFSAGE_BASE_URL`, `--base-url`). An API key is sent if you stored one and is not needed otherwise. A request to your own computer ignores `HTTP_PROXY`, so it stays on it.
+- `base_url` is refused in a repository's `.diffsage.toml`: it decides where your code and API key are sent, so a cloned repository cannot choose it.
+
 ## [1.7.1] - 2026-12-21
 
 The GitHub Action can be listed on the GitHub Marketplace.

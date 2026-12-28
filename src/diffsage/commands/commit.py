@@ -7,6 +7,7 @@ import typer
 
 from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.options import (
+    BaseUrlOverride,
     DryRunOption,
     JsonOption,
     MaxRetriesOverride,
@@ -167,6 +168,7 @@ def commit(
     check: CheckOption = None,
     provider: ProviderOverride = None,
     model: ModelOverride = None,
+    base_url: BaseUrlOverride = None,
     profile: ProfileOverride = None,
     timeout: TimeoutOverride = None,
     max_retries: MaxRetriesOverride = None,
@@ -178,7 +180,10 @@ def commit(
         if (
             yes
             or dry_run
-            or any(value is not None for value in (provider, model, profile, timeout, max_retries))
+            or any(
+                value is not None
+                for value in (provider, model, base_url, profile, timeout, max_retries)
+            )
         ):
             raise UsageError(
                 "--check cannot be combined with --yes, --dry-run or configuration overrides."
@@ -197,6 +202,7 @@ def commit(
         command_line_overrides(
             provider=provider,
             model=model,
+            base_url=base_url,
             profile=profile,
             timeout=timeout,
             max_retries=max_retries,

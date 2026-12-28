@@ -153,7 +153,7 @@ diffsage pr --profile paid
 diffsage config list --model gemini-2.5-pro
 ```
 
-The options are `--provider`, `--model`, `--profile`, `--timeout` and `--max-retries`.
+The options are `--provider`, `--model`, `--base-url`, `--profile`, `--timeout` and `--max-retries`.
 They are validated by the same schema as files and environment variables; an invalid value
 is a usage error (exit code 2) naming the option. They apply only to the current execution
 and are never persisted. `config list` shows them under Sources as "command line".

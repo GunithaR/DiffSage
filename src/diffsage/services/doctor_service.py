@@ -18,6 +18,7 @@ from diffsage.git.client import GitClient
 from diffsage.github.client import GitHubClient
 from diffsage.logging.logger import get_logger
 from diffsage.models.doctor import CheckStatus, DoctorCheck, DoctorReport
+from diffsage.providers.factory import works_without_key
 from diffsage.services.credentials_service import API_KEY_ENVIRONMENT_VARIABLE, CredentialService
 from diffsage.storage.credentials_repository import CredentialsRepository
 
@@ -96,6 +97,13 @@ class DoctorService:
                 settings.provider, settings.credential_profile
             )
         except CredentialNotFoundError as error:
+            if works_without_key(settings):
+                return DoctorCheck(
+                    name="API key",
+                    status=OK,
+                    detail=f"None stored; {settings.provider} needs one only if your server does.",
+                )
+
             return DoctorCheck(
                 name="API key",
                 status=ERROR,

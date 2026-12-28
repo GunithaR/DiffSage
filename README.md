@@ -222,8 +222,9 @@ rule such as `commitlint.config.js (scope-enum)`.
 
 | Setting | Config file | Environment variable | Flag | Default | Allowed |
 |---------|-------------|----------------------|------|---------|---------|
-| `provider` | `[ai] provider` | `DIFFSAGE_PROVIDER` | `--provider` | `gemini` | `gemini` |
+| `provider` | `[ai] provider` | `DIFFSAGE_PROVIDER` | `--provider` | `gemini` | `gemini`, `openai-compatible` |
 | `model` | `[ai] model` | `DIFFSAGE_AI_MODEL` | `--model` | `gemini-3.5-flash-lite` | any model the provider offers |
+| `base_url` | `[ai] base_url` | `DIFFSAGE_BASE_URL` | `--base-url` | none | the address of an OpenAI-compatible server; not in `.diffsage.toml` |
 | `credential_profile` | `[ai] credential_profile` | `DIFFSAGE_CREDENTIAL_PROFILE` | `--profile` | `default` | a profile stored with `auth set --name` |
 | `max_output_tokens` | `[ai] max_output_tokens` | `DIFFSAGE_MAX_OUTPUT_TOKENS` | | `1000` | 1–65536 |
 | `max_diff_characters` | `[ai] max_diff_characters` | `DIFFSAGE_MAX_DIFF_CHARACTERS` | | `100000` | 1000–1000000 |
@@ -243,6 +244,10 @@ max_diff_characters = 300000
 [network]
 timeout = 90
 ```
+
+`base_url` is the one setting `.diffsage.toml` may not hold: it decides where your code and
+your API key are sent, so a repository you clone cannot choose it. DiffSage stops with an
+error if one tries.
 
 Change files from the command line with `config set` (repository file with `--local`,
 global file with `--global`), and remove a value with `config unset`:
@@ -494,7 +499,7 @@ diffsage auth unset gemini
 | `--dry-run` | Show the result, change nothing, and do not ask |
 | `--json` | Print the result as one JSON document on stdout ([docs/automation.md](docs/automation.md)) |
 | `--verbose`, `-v` | Show on stderr what DiffSage decided and how long each step took |
-| `--provider`, `--model`, `--profile`, `--timeout`, `--max-retries` | Override a setting for this run only (see [Configuration](#configuration)) |
+| `--provider`, `--model`, `--base-url`, `--profile`, `--timeout`, `--max-retries` | Override a setting for this run only (see [Configuration](#configuration)) |
 | `--check FILE` | `commit` only: check a commit message without the AI (see [Checking Commit Messages](#checking-commit-messages)) |
 
 `diffsage --version` (or `-v`, `-V`) prints the version; `diffsage <command> --help` lists

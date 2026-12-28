@@ -16,6 +16,7 @@ class ConfigService:
     _ATTRIBUTE_MAP = {
         "provider": "provider",
         "model": "ai_model",
+        "base_url": "base_url",
         "credential_profile": "credential_profile",
         "max_output_tokens": "max_output_tokens",
         "max_diff_characters": "max_diff_characters",
@@ -62,6 +63,7 @@ class ConfigService:
             timeout=settings.timeout,
             max_retries=settings.max_retries,
             log_level=settings.log_level,
+            base_url=settings.base_url,
         )
 
     def get_configuration_raw(self) -> RawConfigReport:
@@ -76,6 +78,7 @@ class ConfigService:
             timeout=config.get("timeout"),
             max_retries=config.get("max_retries"),
             log_level=config.get("log_level"),
+            base_url=config.get("base_url"),
         )
 
     def get_configuration_value_raw(self, key: str) -> ConfigValueReport:
