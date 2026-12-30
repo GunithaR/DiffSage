@@ -49,6 +49,7 @@ EXPECTED = {
     "ResponseTruncatedError": ExitCode.AI_PROVIDER,
     "InvalidCommitMessageError": ExitCode.AI_OUTPUT,
     "InvalidPullRequestDraftError": ExitCode.AI_OUTPUT,
+    "InvalidReleaseOverviewError": ExitCode.AI_OUTPUT,
     "GitHubError": ExitCode.GITHUB,
     "GitHubCLIUnavailableError": ExitCode.GITHUB,
     "PullRequestExistsError": ExitCode.GITHUB,

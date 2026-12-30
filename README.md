@@ -438,6 +438,10 @@ anything is sent, DiffSage:
 evidence, the result of the GitHub Actions runs for the pushed commit (passed, failed or
 still running, and the run's link).
 
+`diffsage release-notes --overview` sends no diff, only the commit list it prints (the
+commits' first lines and `BREAKING CHANGE:` texts), with values that look like credentials
+replaced. Without `--overview`, nothing is sent.
+
 Whenever something is removed, DiffSage prints a `!` notice, so nothing is hidden silently.
 This is a safety net, not a guarantee: review what you stage, and keep secrets out of
 your repository.
@@ -803,6 +807,16 @@ each, and commits that do not follow Conventional Commits are listed under "Othe
 The text of a `BREAKING CHANGE:` line is shown under its commit. Merge commits are left
 out, and so are a commit and its revert when both are in the range. The grouping uses no AI
 and no API key: the same commits always give the same notes.
+
+Add `--overview` to start with a short paragraph written by the AI:
+
+```bash
+diffsage release-notes v1.6.0..v1.7.0 --overview > notes.md
+```
+
+The AI is sent only the commit list, never your code, and only writes that paragraph: it
+cannot add, change or remove anything in the sections. Check the paragraph before you
+publish. `--provider`, `--model` and the other one-run settings work as for `commit`.
 
 ---
 

@@ -8,6 +8,7 @@
 - `diffsage doctor` checks an `openai-compatible` server: that it answers at `base_url` and has the configured model, and says how to fix what is missing.
 - `base_url` is refused in a repository's `.diffsage.toml`: it decides where your code and API key are sent, so a cloned repository cannot choose it.
 - `diffsage release-notes <old>..<new>` writes release notes from the commits between two tags, as Markdown on stdout. Commits are grouped by type with breaking changes first, using no AI; merge commits, and a commit together with its revert, are left out.
+- `diffsage release-notes --overview` starts the notes with a paragraph written by the AI. It is sent only the commit list, never code, and cannot change the sections.
 
 ### Fixed
 

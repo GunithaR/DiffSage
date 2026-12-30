@@ -174,3 +174,10 @@ def markdown_changes(changes: ReleaseChanges) -> str:
         parts.append("\n".join(lines))
 
     return "\n\n".join(parts) + "\n" if parts else ""
+
+
+def markdown_notes(changes: ReleaseChanges, overview: str | None = None) -> str:
+    """The release notes: the overview, when there is one, then the sections."""
+
+    start = f"## Overview\n\n{overview}\n\n" if overview else ""
+    return start + markdown_changes(changes)

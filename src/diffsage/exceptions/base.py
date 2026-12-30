@@ -43,6 +43,12 @@ class InvalidPullRequestDraftError(DiffSageError):
     exit_code = ExitCode.AI_OUTPUT
 
 
+class InvalidReleaseOverviewError(DiffSageError):
+    """Raised when an AI-written release overview is not one plain paragraph."""
+
+    exit_code = ExitCode.AI_OUTPUT
+
+
 class DetachedHeadError(GitError):
     """Raised when git repository HEAD is detached."""
 

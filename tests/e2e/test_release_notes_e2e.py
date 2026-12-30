@@ -156,3 +156,137 @@ def test_a_wrong_range_is_explained(repo, revision_range, exit_code, message) ->
 
     assert result.exit_code == exit_code
     assert message in " ".join(result.output.split())
+
+
+@pytest.mark.usefixtures("repo")
+def test_an_error_is_not_written_into_the_saved_notes() -> None:
+    result = runner.invoke(app, ["release-notes", "v1.0.0..v9.9.9"])
+
+    assert result.stdout == ""
+    assert "Cannot read the commits" in " ".join(result.stderr.split())
+
+
+OVERVIEW = "Checkout is now part of the shop."
+
+
+def with_overview(*options: str):
+    return runner.invoke(app, ["release-notes", "v1.0.0..HEAD", "--overview", *options])
+
+
+def test_the_overview_comes_first_and_the_sections_stay_the_same(repo, fake_provider) -> None:
+    commit(repo, "feat: add checkout")
+    fake_provider.queue(OVERVIEW)
+
+    result = with_overview()
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout == f"## Overview\n\n{OVERVIEW}\n\n{notes().stdout}"
+    assert "✓ The AI wrote the overview: check it before publishing." in result.stderr
+    assert len(fake_provider.requests) == 1
+
+
+def test_the_ai_is_sent_the_commit_list_and_no_code(repo, fake_provider) -> None:
+    (repo / "shop.py").write_text("price = 'only in the code'\n")
+    run_git(["add", "shop.py"], repo)
+    commit(repo, "feat: add checkout\n\nBody text.\n\nBREAKING CHANGE: carts are emptied")
+    fake_provider.queue(OVERVIEW)
+
+    with_overview()
+
+    prompt = fake_provider.prompts[0]
+    assert "add checkout" in prompt
+    assert "carts are emptied" in prompt
+    assert "only in the code" not in prompt
+    assert "Body text." not in prompt
+
+
+@pytest.mark.usefixtures("fake_provider")
+def test_without_overview_the_ai_is_not_used(repo) -> None:
+    commit(repo, "feat: one")
+
+    # FakeProvider fails any request that has no queued reply.
+    assert "Overview" not in notes().stdout
+
+
+def test_a_key_in_a_commit_message_is_not_sent(repo, fake_provider) -> None:
+    key = "ghp_" + "a1B2" * 10
+    commit(repo, f"fix: remove {key}")
+    fake_provider.queue(OVERVIEW)
+
+    result = with_overview()
+
+    assert key not in fake_provider.prompts[0]
+    assert "[REDACTED]" in fake_provider.prompts[0]
+    assert "1 value(s) that looked like secrets" in " ".join(result.stderr.split())
+
+
+def test_a_long_commit_list_is_cut_and_said_so(repo, fake_provider, monkeypatch) -> None:
+    monkeypatch.setenv("DIFFSAGE_MAX_DIFF_CHARACTERS", "1000")
+    for number in range(15):
+        commit(repo, f"feat: change number {number} {'x' * 80}")
+    fake_provider.queue(OVERVIEW)
+
+    result = with_overview()
+
+    assert "change number 0 " in fake_provider.prompts[0]
+    assert "change number 14 " not in fake_provider.prompts[0]
+    assert "change number 14 " in result.stdout
+    assert "may miss some changes" in " ".join(result.stderr.split())
+
+
+def test_an_unusable_overview_is_asked_for_once_more(repo, fake_provider) -> None:
+    commit(repo, "feat: add checkout")
+    fake_provider.queue("- a list\n- of things", OVERVIEW)
+
+    result = with_overview()
+
+    assert result.exit_code == 0, result.output
+    assert OVERVIEW in result.stdout
+    assert "a list" not in result.stdout
+    assert "no headings, lists or tables" in fake_provider.prompts[1]
+
+
+def test_two_unusable_overviews_are_an_error(repo, fake_provider) -> None:
+    commit(repo, "feat: add checkout")
+    fake_provider.queue("- a list", "- a list")
+
+    result = with_overview()
+
+    assert result.exit_code == ExitCode.AI_OUTPUT
+    assert result.stdout == ""
+    assert "leave out --overview" in " ".join(result.stderr.split())
+
+
+def test_nothing_is_asked_when_every_commit_was_undone(repo, fake_provider) -> None:
+    undone = commit(repo, "feat: undone")
+    commit(repo, f"revert: undone\n\nThis reverts commit {undone}.")
+
+    result = with_overview()
+
+    assert result.exit_code == 0
+    assert result.stdout == ""
+    assert fake_provider.requests == []
+
+
+def test_overview_without_a_key_fails_with_the_credentials_code(repo) -> None:
+    commit(repo, "feat: one")
+
+    assert with_overview().exit_code == ExitCode.CREDENTIALS
+
+
+def test_the_model_can_be_chosen_for_one_run(repo, fake_provider) -> None:
+    commit(repo, "feat: one")
+    fake_provider.queue(OVERVIEW)
+
+    with_overview("--model", "other-model")
+
+    assert fake_provider.requests[0].model == "other-model"
+
+
+def test_ai_options_without_overview_are_refused(repo) -> None:
+    commit(repo, "feat: one")
+
+    result = runner.invoke(app, ["release-notes", "v1.0.0..HEAD", "--model", "x"])
+
+    assert result.exit_code == ExitCode.USAGE
+    assert "--model is only used with --overview." in result.stderr
