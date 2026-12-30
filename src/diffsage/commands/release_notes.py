@@ -18,6 +18,7 @@ from diffsage.commands.wiring import release_overview_service
 from diffsage.config.policy import load_commit_policy
 from diffsage.exceptions import UsageError
 from diffsage.git.client import GitClient
+from diffsage.services.release_compatibility import requirements
 from diffsage.services.release_notes_service import group_changes, markdown_notes
 from diffsage.ui.release_notes_view import ReleaseNotesView
 
@@ -30,6 +31,11 @@ OverviewOption = Annotated[
     ),
 ]
 
+TitleOption = Annotated[
+    str | None,
+    typer.Option("--title", help="Start with this title, such as 'Shop v1.1.0: checkout'."),
+]
+
 
 @handle_command_errors("release-notes", stderr=True)
 def release_notes(
@@ -37,6 +43,7 @@ def release_notes(
         ..., metavar="OLD..NEW", help="The releases to compare, such as v1.0.0..v1.1.0."
     ),
     overview: OverviewOption = False,
+    title: TitleOption = None,
     verbose: VerboseOption = False,  # noqa: ARG001 (used by handle_command_errors)
     provider: ProviderOverride = None,
     model: ModelOverride = None,
@@ -47,7 +54,8 @@ def release_notes(
 ) -> None:
     """Write release notes from the commits between two tags, as Markdown on stdout.
 
-    The commits are grouped by type without the AI; only --overview uses it.
+    Overview, Highlights, the changes by type, and Compatibility. Only the overview
+    (--overview) is written by the AI.
     """
 
     overrides = command_line_overrides(
@@ -63,7 +71,8 @@ def release_notes(
         raise UsageError(f"{', '.join(overrides)} is only used with --overview.")
 
     view = ReleaseNotesView()
-    changes = group_changes(GitClient(), revision_range, load_commit_policy())
+    git_client = GitClient()
+    changes = group_changes(git_client, revision_range, load_commit_policy())
     view.show_left_out(changes)
 
     paragraph = None
@@ -83,4 +92,12 @@ def release_notes(
 
         view.show_overview_written()
 
-    view.write(markdown_notes(changes, paragraph))
+    view.write(
+        markdown_notes(
+            changes,
+            # One line, whatever was pasted in.
+            title=" ".join(title.split()) if title else None,
+            overview=paragraph,
+            compatibility=requirements(git_client, revision_range),
+        )
+    )

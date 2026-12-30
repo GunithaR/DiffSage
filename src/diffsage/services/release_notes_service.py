@@ -16,12 +16,14 @@ from diffsage.services.commit_range import read_commits
 logger = get_logger(__name__)
 
 BREAKING = "Breaking changes"
+FEATURES = "Features"
 OTHER = "Other changes"
+MAX_HIGHLIGHTS = 5
 
 # Section title -> commit types, in the order readers need them. A team's own types get a
 # section each, after these.
 SECTIONS: dict[str, tuple[str, ...]] = {
-    "Features": ("feat",),
+    FEATURES: ("feat",),
     "Fixes": ("fix",),
     "Performance": ("perf",),
     "Reverts": ("revert",),
@@ -176,8 +178,55 @@ def markdown_changes(changes: ReleaseChanges) -> str:
     return "\n\n".join(parts) + "\n" if parts else ""
 
 
-def markdown_notes(changes: ReleaseChanges, overview: str | None = None) -> str:
-    """The release notes: the overview, when there is one, then the sections."""
+def highlights(changes: ReleaseChanges) -> list[str]:
+    """The main new features: one line for each of the topics (scopes) with the most of
+    them, described by its first, which is normally the one that introduced it.
 
-    start = f"## Overview\n\n{overview}\n\n" if overview else ""
-    return start + markdown_changes(changes)
+    Empty when that would only repeat the list of features.
+    """
+
+    features = next((s.changes for s in changes.sections if s.title == FEATURES), ())
+    topics: dict[str, list[ReleaseChange]] = {}
+
+    for change in features:
+        # A feature without a scope is a topic of its own.
+        topics.setdefault(change.scope or change.hash, []).append(change)
+
+    if len(topics) < 2 or len(topics) == len(features) <= MAX_HIGHLIGHTS:
+        return []
+
+    # sorted() is stable: topics with equally many features stay oldest first.
+    largest = sorted(topics.values(), key=len, reverse=True)[:MAX_HIGHLIGHTS]
+    lines = []
+
+    for first, *others in largest:
+        scope = f"**{first.scope}:** " if first.scope else ""
+        more = f" (and {len(others)} more)" if others else ""
+        lines.append(f"{scope}{first.subject}{more}")
+
+    return lines
+
+
+def markdown_notes(
+    changes: ReleaseChanges,
+    *,
+    title: str | None = None,
+    overview: str | None = None,
+    compatibility: tuple[str, ...] = (),
+) -> str:
+    """The release notes: title, Overview, Highlights, the sections, Compatibility. A
+    part with nothing to say is left out."""
+
+    if not changes.sections:
+        return ""
+
+    main = highlights(changes)
+    parts = [
+        f"# {title}" if title else "",
+        f"## Overview\n\n{overview}" if overview else "",
+        "## Highlights\n\n" + "\n".join(f"- {line}" for line in main) if main else "",
+        markdown_changes(changes).rstrip("\n"),
+        "## Compatibility\n\n" + "\n\n".join(compatibility) if compatibility else "",
+    ]
+
+    return "\n\n".join(part for part in parts if part) + "\n"
