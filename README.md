@@ -1084,6 +1084,7 @@ Additional project documentation is available within the repository.
 | `docs/conventions.md` | Coding conventions and project standards |
 | `docs/vision.md` | Project vision and scope |
 | `docs/automation.md` | `--json` output and exit codes: the contract for hooks, scripts and CI |
+| `docs/coding-agents-windows.md` | Setting DiffSage up on Windows for a coding agent, step by step |
 | `docs/changelog.md` | Project changes and milestones |
 | `docs/adrs/ADR-*` | Architecture Decision Records (ADRs) |
 | `CONTRIBUTING.md` | Setting up, the checks, and how changes are merged |
@@ -1117,6 +1118,9 @@ re-implementing those steps, and the team's rules then apply to its work too:
 
 See [Using DiffSage in Scripts and CI](#using-diffsage-in-scripts-and-ci) and
 [docs/automation.md](docs/automation.md).
+
+An agent that writes its own messages needs only the check, with no API key: step by step in
+[Using DiffSage with a Coding Agent on Windows](docs/coding-agents-windows.md).
 
 ---
 

@@ -10,10 +10,15 @@
 - `diffsage release-notes <old>..<new>` writes release notes from the commits between two tags, as Markdown on stdout. Commits are grouped by type with breaking changes first, using no AI; merge commits, and a commit together with its revert, are left out.
 - The notes open with Highlights, the scopes with the most new features, and end with Compatibility, the Python or Node.js version the release needs and whether that changed. `--title` adds a title.
 - `diffsage release-notes --overview` adds an opening paragraph written by the AI. It is sent only the commit list, never code, and cannot change the sections.
+- A step-by-step guide for people whose commits are written by a coding agent on Windows: `docs/coding-agents-windows.md`.
 
 ### Fixed
 
 - With no internet connection, or when Gemini did not answer in time, DiffSage said only "An unexpected error occurred" and did not retry. It now says Gemini could not be reached or how to wait longer, retries like any other outage, and exits with code 6.
+
+### Development
+
+- CI runs the installed hooks with real `git commit` runs on Windows too. Those tests were skipped there, so the hooks had only been proven on macOS and Linux.
 
 ## [1.7.1] - 2026-12-21
 
