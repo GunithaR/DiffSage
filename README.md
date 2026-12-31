@@ -1094,8 +1094,8 @@ Additional project documentation is available within the repository.
 
 # Roadmap
 
-The planned features are all in place. Next is showing how well they work: measuring
-DiffSage on real repositories, and a documentation site.
+The planned features are all in place, and [measured on real commits](#how-well-it-works).
+Next are a documentation site and what people outside the project find when they use it.
 
 Not planned: merge and conflict assistance, repository summaries and branch naming. Coding
 agents do these better with the whole codebase as context ([ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md)).
