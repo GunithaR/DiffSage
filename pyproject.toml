@@ -90,6 +90,9 @@ branch = true
 fail_under = 95
 show_missing = true
 skip_covered = true
+# The copy of the source that the site's checker runs in the browser. A test runs it, and
+# it would count a second time, as if most of DiffSage were untested.
+omit = ["*/diffsage.zip/*"]
 
 [tool.ruff]
 line-length = 100
