@@ -25,6 +25,7 @@ from diffsage.services.hook_service import HookService
 from diffsage.services.prompt_service import PromptService
 from diffsage.services.pull_request_analysis_service import PullRequestAnalysisService
 from diffsage.services.pull_request_service import PullRequestService
+from diffsage.services.release_overview_service import ReleaseOverviewService
 from diffsage.storage.credentials_repository import CredentialsRepository
 
 
@@ -101,4 +102,15 @@ def pull_request_workflow(settings: Settings) -> PullRequestWorkflow:
         ),
         parser=parser,
         editor=EditorService(),
+    )
+
+
+def release_overview_service(settings: Settings) -> ReleaseOverviewService:
+    """What `diffsage release-notes --overview` asks the AI with. Fails early if no API
+    key can be found."""
+
+    return ReleaseOverviewService(
+        PromptService(),
+        AIService(settings, credential_service()),
+        max_characters=settings.max_diff_characters,
     )

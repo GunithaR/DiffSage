@@ -225,6 +225,13 @@ def _redact_line(content: str) -> tuple[str, int]:
     return content, count
 
 
+def redact_text(text: str) -> tuple[str, int]:
+    """Redact credentials in text that is not a diff, and count them."""
+
+    redacted = [_redact_line(line) for line in text.splitlines()]
+    return "\n".join(line for line, _count in redacted), sum(count for _line, count in redacted)
+
+
 def _redact_section(lines: list[str]) -> tuple[list[str], int]:
     """Redact one file's diff, keeping the header and +/-/space prefixes intact."""
 

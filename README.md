@@ -101,8 +101,8 @@ The reasoning is recorded in
 
 The commit, pull request, check and automation features above work today, with Gemini
 or any model behind an OpenAI-compatible API, and so do the team features: Git hooks, team
-commit rules (or your commitlint configuration) and a GitHub Action. Release notes are
-next; see the [Roadmap](#roadmap).
+commit rules (or your commitlint configuration), a GitHub Action and release notes. For
+what comes next, see the [Roadmap](#roadmap).
 
 ---
 
@@ -212,7 +212,7 @@ setting in one of these places; each one overrides those above it:
 3. **The repository's `.diffsage.toml`**, at the root of the repository, so a team can
    share settings by committing it.
 4. **`DIFFSAGE_*` environment variables**, for one shell or one CI job.
-5. **Command-line flags** on `commit` and `pr`, for one run. They are never saved.
+5. **Command-line flags** on `commit`, `pr` and `release-notes --overview`, for one run. They are never saved.
 
 `diffsage config list` shows the resolved values and which of these places were used;
 add the same flags to preview a run, for example `diffsage config list --model gemini-2.5-pro`.
@@ -438,6 +438,10 @@ anything is sent, DiffSage:
 evidence, the result of the GitHub Actions runs for the pushed commit (passed, failed or
 still running, and the run's link).
 
+`diffsage release-notes --overview` sends no diff, only the commit list it prints (the
+commits' first lines and `BREAKING CHANGE:` texts), with values that look like credentials
+replaced. Without `--overview`, nothing is sent.
+
 Whenever something is removed, DiffSage prints a `!` notice, so nothing is hidden silently.
 This is a safety net, not a guarantee: review what you stage, and keep secrets out of
 your repository.
@@ -556,6 +560,7 @@ diffsage auth unset gemini
 | `diffsage auth list` | List configured credentials |
 | `diffsage auth unset` | Remove a provider credential |
 | `diffsage check-commits <base>..<head>` | Check every commit in a range against the commit rules, without the AI |
+| `diffsage release-notes <old>..<new>` | Write release notes from the commits between two tags |
 | `diffsage init` | Write a commented `.diffsage.toml` with the commit rules, ready to uncomment |
 | `diffsage hooks install` | Add DiffSage's Git hooks to this repository (see [Git Hooks](#git-hooks)) |
 | `diffsage hooks uninstall` | Remove DiffSage's Git hooks, putting back any hook they kept |
@@ -788,6 +793,49 @@ git log -1 --format=%B | diffsage commit --check -
 
 ---
 
+# Release Notes
+
+`diffsage release-notes` turns the commits between two tags into Markdown:
+
+```bash
+diffsage release-notes v1.6.0..v1.7.0 > notes.md
+```
+
+The notes have these parts, and a part with nothing to say is left out:
+
+| Part | Where it comes from |
+|------|---------------------|
+| Title | `--title "Shop v1.7.0: checkout"` |
+| Overview | The AI, only with `--overview` |
+| Highlights | The five scopes with the most new features, each described by its first one |
+| Changes by type | Every commit, with its hash |
+| Compatibility | `requires-python` in `pyproject.toml` or `engines.node` in `package.json`, as they are in the new release, and what they were if they changed |
+
+Each commit goes into a section by its type: breaking changes first, then features, fixes,
+performance, reverts, documentation and maintenance. Your team's own types get a section
+each, and commits that do not follow Conventional Commits are listed under "Other changes".
+The text of a `BREAKING CHANGE:` line is shown under its commit. Merge commits are left
+out, and so are a commit and its revert when both are in the range. The grouping uses no AI
+and no API key: the same commits always give the same notes.
+
+Add `--overview` for a short opening paragraph written by the AI:
+
+```bash
+diffsage release-notes v1.6.0..v1.7.0 --overview > notes.md
+```
+
+The AI is sent only the commit list, never your code, and only writes that paragraph: it
+cannot add, change or remove anything in the sections. Check the paragraph before you
+publish. `--provider`, `--model` and the other one-run settings work as for `commit`.
+
+To write the notes before the tag exists, end the range with `HEAD`:
+
+```bash
+diffsage release-notes v1.7.0..HEAD --title "Shop v1.8.0: faster search" > notes.md
+```
+
+---
+
 # Using DiffSage in Scripts and CI
 
 Where nobody can answer a question (CI, git hooks, scripts with piped input), `commit`
@@ -1003,9 +1051,8 @@ Additional project documentation is available within the repository.
 
 # Roadmap
 
-Planned, in this order:
-
-1. **Release notes** from Conventional Commits, between two tags.
+The planned features are all in place. Next is showing how well they work: measuring
+DiffSage on real repositories, and a documentation site.
 
 Not planned: merge and conflict assistance, repository summaries and branch naming. Coding
 agents do these better with the whole codebase as context ([ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md)).

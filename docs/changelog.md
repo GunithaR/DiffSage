@@ -7,6 +7,9 @@
 - The `openai-compatible` provider drafts with any server that speaks OpenAI's chat completions API: a local model (Ollama, LM Studio), a self-hosted server (vLLM) or a company gateway. Set its address with `base_url` (`DIFFSAGE_BASE_URL`, `--base-url`). An API key is sent if you stored one and is not needed otherwise. A request to your own computer ignores `HTTP_PROXY`, so it stays on it. A local model loads for its first reply and may reason first, so this provider's defaults are a 180-second `timeout`, 4000 `max_output_tokens` and 30000 `max_diff_characters`. The model is asked not to reason first, which took a 12B model on a laptop two minutes per message.
 - `diffsage doctor` checks an `openai-compatible` server: that it answers at `base_url` and has the configured model, and says how to fix what is missing.
 - `base_url` is refused in a repository's `.diffsage.toml`: it decides where your code and API key are sent, so a cloned repository cannot choose it.
+- `diffsage release-notes <old>..<new>` writes release notes from the commits between two tags, as Markdown on stdout. Commits are grouped by type with breaking changes first, using no AI; merge commits, and a commit together with its revert, are left out.
+- The notes open with Highlights, the scopes with the most new features, and end with Compatibility, the Python or Node.js version the release needs and whether that changed. `--title` adds a title.
+- `diffsage release-notes --overview` adds an opening paragraph written by the AI. It is sent only the commit list, never code, and cannot change the sections.
 
 ### Fixed
 

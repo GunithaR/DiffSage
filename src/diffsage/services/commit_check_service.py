@@ -4,16 +4,16 @@ For CI, where the pull request's commits are already made: the same rules and th
 check as `diffsage commit --check`, so a commit that passes the hook passes here too.
 """
 
-import subprocess
 from dataclasses import replace
 from pathlib import Path
 
-from diffsage.exceptions import CommitMessageCheckError, GitError, UsageError
+from diffsage.exceptions import CommitMessageCheckError, UsageError
 from diffsage.git.client import GitClient
 from diffsage.logging.logger import get_logger
 from diffsage.models.commit_check import CheckedCommit
 from diffsage.models.commit_policy import CommitPolicy
 from diffsage.parsers.commit_message_parser import check_commit_message
+from diffsage.services.commit_range import read_commits
 
 logger = get_logger(__name__)
 
@@ -23,22 +23,7 @@ def check_commits(
 ) -> list[CheckedCommit]:
     """Every commit in `revision_range` (base..head), oldest first, with any problem."""
 
-    if ".." not in revision_range:
-        raise UsageError(
-            f"'{revision_range}' is not a commit range. Give one as <base>..<head>, for "
-            "example origin/main..HEAD."
-        )
-
-    try:
-        commits = git_client.commit_messages(revision_range)
-    except subprocess.CalledProcessError as error:
-        lines = [line.strip() for line in (error.stderr or "").splitlines() if line.strip()]
-        raise GitError(
-            f"Cannot read the commits in {revision_range}: "
-            f"{lines[-1] if lines else 'git log failed'}. In CI, check out the full history "
-            "(actions/checkout with fetch-depth: 0)."
-        ) from error
-
+    commits = read_commits(git_client, revision_range)
     checked = []
     # Where the rules came from is said once for the whole check, not in every problem.
     rules = replace(policy, source=None)

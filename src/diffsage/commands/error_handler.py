@@ -33,7 +33,7 @@ def _fail(code: int, message: str) -> None:
 
 
 def handle_command_errors[**P, R](
-    command: str,
+    command: str, stderr: bool = False
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Turn errors raised by a CLI command into a message and an exit status.
 
@@ -48,10 +48,13 @@ def handle_command_errors[**P, R](
     output goes to stderr, and a failure is also written to stdout as
     {"ok": false, "error": {"code", "kind", "message"}}. One called with --verbose (a
     `verbose` argument) also shows its log records on stderr, its failure included.
+
+    `stderr`: for a command whose stdout is saved to a file (`> notes.md`), so that a
+    failure is seen on the terminal and not written into that file.
     """
 
     def _run(func: Callable[P, R], *args: P.args, **kwargs: P.kwargs) -> R:
-        view = BaseView()
+        view = BaseView(stderr=stderr)
 
         try:
             return func(*args, **kwargs)

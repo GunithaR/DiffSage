@@ -2,7 +2,12 @@
 
 import pytest
 
-from diffsage.commands.wiring import commit_workflow, credential_service, pull_request_workflow
+from diffsage.commands.wiring import (
+    commit_workflow,
+    credential_service,
+    pull_request_workflow,
+    release_overview_service,
+)
 from diffsage.config.paths import get_credentials_path
 from diffsage.exceptions import CredentialNotFoundError
 from diffsage.git.client import GitClient
@@ -43,7 +48,9 @@ def test_pull_request_workflow_shares_its_git_service_and_parser() -> None:
     assert isinstance(workflow.github_service._github_client, GitHubClient)
 
 
-@pytest.mark.parametrize("build", [commit_workflow, pull_request_workflow])
+@pytest.mark.parametrize(
+    "build", [commit_workflow, pull_request_workflow, release_overview_service]
+)
 def test_a_missing_api_key_fails_while_building(build) -> None:
     """Before any Git or GitHub work, so the user fixes the key first."""
 

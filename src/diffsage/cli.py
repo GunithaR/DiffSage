@@ -13,6 +13,7 @@ from diffsage.commands.error_handler import handle_command_errors
 from diffsage.commands.hooks import app as hooks_app
 from diffsage.commands.init import init
 from diffsage.commands.pr import pr
+from diffsage.commands.release_notes import release_notes
 from diffsage.config.loader import load_settings
 from diffsage.exceptions import ConfigError
 from diffsage.logging.logger import configure_logging
@@ -87,6 +88,7 @@ app.command()(commit)
 app.command()(pr)
 app.command()(init)
 app.command("check-commits")(check_commits)
+app.command("release-notes")(release_notes)
 
 app.add_typer(
     config_app,
