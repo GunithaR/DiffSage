@@ -55,7 +55,7 @@ try { const saved = localStorage.getItem("theme"); if (saved) document.documentE
       <h3>With DiffSage</h3>
       <div class="lanes three">
         <div class="stack"><span class="node" id="b1" data-to="b4">You</span><span class="node" id="b2" data-to="b4">A teammate</span><span class="node" id="b3" data-to="b4">A coding agent</span></div>
-        <svg class="gate " id="b4" data-state="good" viewBox="-40 -40 80 80" data-to="b5" role="img" aria-label="DiffSage's check"><circle class="gate-face" r="32"/><circle class="gate-ring" r="32"/><circle class="gate-arc" r="32" pathLength="100"/><path class="yes" d="M-14 1-4 11 15-10"/><path class="no" d="M-11-11 11 11M11-11-11 11"/></svg>
+        <svg class="check" id="b4" data-state="good" viewBox="-40 -40 80 80" data-to="b5" role="img" aria-label="DiffSage's check"><circle class="check-face" r="30"/><circle class="check-ring" r="30"/><circle class="check-arc" r="30" pathLength="100"/><path class="yes" d="m-12 1 8 8 16-18"/><path class="no" d="m-9-9 18 18m0-18-18 18"/></svg>
         <div class="node tall" id="b5"><b>main</b><ol class="history"><li class="good"><code>fix(cart): round totals</code></li><li class="good"><code>feat(api): add order search</code></li><li class="good"><code>docs: explain refunds</code></li><li class="good"><code>test(cart): cover discounts</code></li></ol></div>
       </div>
       <p>Every line says what changed and where. Release notes can be made from it.</p>
@@ -91,7 +91,7 @@ try { const saved = localStorage.getItem("theme"); if (saved) document.documentE
     <div class="field"><label for="message">Commit message</label>
       <textarea id="message" rows="5" spellcheck="false">fixed stuff</textarea>
       <div class="presets" id="presets"></div></div>
-    <div class="track" id="track" data-state="off" aria-hidden="true"><i>your commit</i><svg class="gate big" id="track-gate" data-state="off" viewBox="-40 -40 80 80" ><circle class="gate-face" r="32"/><circle class="gate-ring" r="32"/><circle class="gate-arc" r="32" pathLength="100"/><path class="yes" d="M-14 1-4 11 15-10"/><path class="no" d="M-11-11 11 11M11-11-11 11"/></svg><i>main</i></div>
+    <div class="track" id="track" data-state="off" aria-hidden="true"><i>your commit</i><svg class="check" id="track-gate" data-state="off" viewBox="-40 -40 80 80"><circle class="check-face" r="30"/><circle class="check-ring" r="30"/><circle class="check-arc" r="30" pathLength="100"/><path class="yes" d="m-12 1 8 8 16-18"/><path class="no" d="m-9-9 18 18m0-18-18 18"/></svg><i>main</i></div>
     <div class="field"><label for="rules">Team rules, <code>.diffsage.toml</code></label>
       <textarea id="rules" rows="8" spellcheck="false">[commit]
 types = ["feat", "fix", "docs", "chore"]

@@ -251,6 +251,48 @@ def _decisions() -> str:
     return "\n".join(items)
 
 
+def _history() -> str:
+    """DiffSage's own last feature branches, drawn as GitHub's network graph draws them."""
+
+    top, turn, step = 60, 18, 30
+    x = 90
+    lines, dots, labels = [], [], []
+
+    for index, branch in enumerate(_read_json(SITE / "history.json")):
+        lane = top + 74 + 66 * (index % 3)
+        first = x + 2 * turn + 14
+        last = first + step * (branch["commits"] - 1)
+        end = last + 14 + 2 * turn
+        color = f"c{index % 5 + 1}"
+        lines.append(
+            f'<path class="strand {color}" pathLength="1" style="--wait:{index * 0.18:.2f}s" '
+            f'd="M{x} {top}a{turn} {turn} 0 0 1 {turn} {turn}V{lane - turn}'
+            f"a{turn} {turn} 0 0 0 {turn} {turn}H{last + 14}a{turn} {turn} 0 0 0 {turn} -{turn}"
+            f'V{top + turn}a{turn} {turn} 0 0 1 {turn} -{turn}"/>'
+        )
+        dots += [
+            f'<circle class="commit {color}" cx="{first + step * n}" cy="{lane}" r="6"/>'
+            for n in range(branch["commits"])
+        ]
+        dots.append(f'<circle class="commit on-main" cx="{end}" cy="{top}" r="8"/>')
+        labels.append(
+            f'<a href="{REPOSITORY}/pull/{branch["pull_request"]}"><text x="{first - 6}" '
+            f'y="{lane + 27}">{html.escape(branch["branch"])}</text></a>'
+        )
+
+        if "released" in branch:
+            labels.append(
+                f'<text class="tag" x="{end + 17}" y="{top - 22}">{branch["released"]}</text>'
+            )
+
+        x = end + 34
+
+    return (
+        f'<svg class="history-graph" viewBox="0 0 {x + 60} 300" width="{x + 60}" height="300">'
+        f'<path class="strand trunk" d="M0 {top}H{x + 60}"/>{"".join(lines + dots + labels)}</svg>'
+    )
+
+
 def _count_tests() -> int:
     """The test functions in tests/. pytest runs more: some run with several inputs."""
 
@@ -287,6 +329,7 @@ def values() -> dict[str, str]:
         "coverage": str(project["tool"]["coverage"]["report"]["fail_under"]),
         "decisions": _decisions(),
         "examples": _examples_html(names),
+        "history": _history(),
         "measured": _match(r"Measured on (\d+ \w+ \d{4})", readme, "when it was measured"),
         "projects": str(len({commit["repository"] for commit in commits})),
         "repository": REPOSITORY,

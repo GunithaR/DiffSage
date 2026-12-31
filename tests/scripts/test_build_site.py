@@ -109,7 +109,20 @@ def test_the_python_versions_shown_are_the_ones_ci_runs(site) -> None:
 def test_the_script_finds_every_element_it_uses(site) -> None:
     used = set(re.findall(r'byId\("(\w+)"\)', (site / "site.js").read_text(encoding="utf-8")))
 
-    assert used <= set(_Page(site / "index.html").ids)
+    assert used <= {name for page in site.glob("*.html") for name in _Page(page).ids}
+
+
+def test_the_history_shows_every_commit_of_its_branches(site) -> None:
+    page = (site / "engineering.html").read_text(encoding="utf-8")
+    branches = json.loads((ROOT / "site" / "history.json").read_text(encoding="utf-8"))
+
+    assert len(re.findall(r'<circle class="commit c\d"', page)) == sum(
+        branch["commits"] for branch in branches
+    )
+
+    for branch in branches:
+        assert f'/pull/{branch["pull_request"]}"' in page
+        assert f">{branch['branch']}</text>" in page
 
 
 # Refuses every import that the browser would not have, then checks messages as site.js does.

@@ -8,9 +8,12 @@ const STORY = [
   { author: "You", strand: 2, bad: "fixed stuff", good: "fix(cart): round totals" },
   { author: "A teammate", strand: 4, good: "feat(api): sort orders" },
   { author: "A coding agent", strand: 3, bad: "update", good: "docs: add refund steps" },
-  { author: "You", strand: 0, good: "perf(search): cache results" },
+  { author: "You", strand: 2, good: "perf(search): cache results" },
   { author: "A teammate", strand: 1, bad: "wip", good: "refactor(api): split routes" },
 ];
+
+// What the check on that graph says. A refused message really ends the hook with code 9.
+const WORDS = { off: "waiting", wait: "running", bad: "failed, code 9", good: "passed" };
 
 const byId = (id) => document.getElementById(id);
 
@@ -106,6 +109,102 @@ function drawWires(diagram) {
   }
   wires.replaceChildren(...paths);
 }
+
+// --- The page is a branch too: main runs down its side, and sections leave and rejoin it ---
+
+function drawPage() {
+  const main = document.querySelector("main");
+  const place = (element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    const from = main.getBoundingClientRect().top;
+    return [top - from, bottom - from];
+  };
+  const width = main.clientWidth;
+  const left = Math.max(8, main.querySelector("section.wrap").getBoundingClientRect().left - 30);
+  const right = width - left;
+  const turn = width < 700 ? 12 : 24;
+  const start = place(byId("top") ?? byId("history"))[1];
+  const last = main.querySelector(".end");
+  const end = last ? place(last)[0] : main.clientHeight;
+  const shapes = [];
+  const line = (d, kind, from, to) => {
+    for (const name of [`page-line ${kind}`, `page-line live ${kind}`]) {
+      const path = document.createElementNS(SVG, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("class", name);
+      if (name.includes("live")) {
+        path.setAttribute("pathLength", 1);
+        path.dataset.from = from;
+        path.dataset.to = to;
+      }
+      shapes.push(path);
+    }
+  };
+  const dot = (x, y, kind) => {
+    const circle = document.createElementNS(SVG, "circle");
+    circle.setAttribute("cx", x);
+    circle.setAttribute("cy", y);
+    circle.setAttribute("r", width < 700 ? 5 : 7);
+    circle.setAttribute("class", `page-commit ${kind}`);
+    circle.dataset.from = y;
+    shapes.push(circle);
+  };
+
+  line(`M${left} ${start}V${end}`, "", start, end);
+  main.querySelectorAll(":scope > .tint").forEach((section, index) => {
+    const [top, bottom] = place(section);
+    const color = `c${(index % 5) + 1}`;
+    const arc = (sweep, x, y) => `a${turn} ${turn} 0 0 ${sweep} ${x * turn} ${y * turn}`;
+    line(
+      `M${left} ${top - turn}${arc(0, 1, 1)}H${right - turn}${arc(1, 1, 1)}V${bottom - turn}` +
+        `${arc(1, -1, 1)}H${left + turn}${arc(0, -1, 1)}`,
+      color,
+      top - turn,
+      Math.min(bottom + turn, end),
+    );
+    for (const part of [0.3, 0.55, 0.8]) dot(right, top + (bottom - top) * part, color);
+  });
+  for (const title of main.querySelectorAll(":scope > section:not(.hero, .opening, .end) h2")) {
+    const [top, bottom] = place(title);
+    dot(left, (top + bottom) / 2, "");
+  }
+
+  let graph = main.querySelector(":scope > .page-graph");
+  if (!graph) {
+    graph = document.createElementNS(SVG, "svg");
+    graph.setAttribute("class", "page-graph");
+    graph.setAttribute("aria-hidden", "true");
+    main.append(graph);
+  }
+  graph.replaceChildren(...shapes);
+  growPage();
+}
+
+// The lines are drawn as far as the reader has come.
+function growPage() {
+  const main = document.querySelector("main");
+  const reached = calm ? Infinity : innerHeight * 0.7 - main.getBoundingClientRect().top;
+  for (const shape of main.querySelectorAll(".page-graph [data-from]")) {
+    const [from, to] = [Number(shape.dataset.from), Number(shape.dataset.to)];
+    if (shape.tagName === "circle") shape.classList.toggle("on", reached > from);
+    else shape.style.strokeDashoffset = 1 - Math.max(0, Math.min(1, (reached - from) / (to - from)));
+  }
+}
+
+new ResizeObserver(drawPage).observe(document.querySelector("main"));
+let growing = false;
+addEventListener(
+  "scroll",
+  () => {
+    if (growing) return;
+    growing = true;
+    requestAnimationFrame(() => {
+      growing = false;
+      growPage();
+    });
+  },
+  { passive: true },
+);
 
 // --- Things that happen as they come into view ---
 
@@ -211,7 +310,7 @@ async function startStory() {
   const write = (message) => {
     const wide = Math.max(300, message.length * 13.3 + 42);
     byId("text").textContent = message;
-    byId("card").setAttribute("transform", `translate(${60 - wide} -130)`);
+    byId("card").setAttribute("transform", `translate(${60 - wide} -114)`);
     byId("card").firstElementChild.setAttribute("width", wide);
     byId("reason").setAttribute("x", wide - 20);
   };
@@ -219,12 +318,17 @@ async function startStory() {
     gate.dataset.state = name;
     story.dataset.state = name;
     byId("reason").textContent = reason;
+    byId("word").textContent = WORDS[name];
   };
   const ripple = (color) => {
     wave.style.stroke = `var(--${color})`;
     return play(500, (part) => {
-      wave.setAttribute("r", mix(40, 110, part));
-      wave.style.opacity = 1 - part;
+      const grow = 22 * part;
+      wave.setAttribute("x", 904 - grow);
+      wave.setAttribute("y", 641 - grow);
+      wave.setAttribute("width", 172 + 2 * grow);
+      wave.setAttribute("height", 58 + 2 * grow);
+      wave.style.opacity = 0.7 * (1 - part);
     });
   };
   const check = async () => {
@@ -277,7 +381,7 @@ async function startStory() {
     line.append(message, by);
     log.prepend(line);
     await play(1000, (part) => {
-      place({ x: mix(900, 1095, part), y: 690 });
+      place({ x: mix(890, 1130, part), y: 670 });
       trunk.setAttribute("transform", `translate(${110 * part} 0)`);
       byId("card").style.opacity = 1 - part;
       story.firstElementChild.style.opacity = 1 - part;

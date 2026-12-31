@@ -31,6 +31,10 @@ try { const saved = localStorage.getItem("theme"); if (saved) document.documentE
   <h1>How DiffSage is built</h1>
   <p>A Python command line tool in layers. The AI is one replaceable part, and everything around it is ordinary, tested code.</p>
 </section>
+<div class="history-band" id="history">
+  <div class="scroll" tabindex="0" role="group" aria-label="DiffSage's recent branches">{{history}}</div>
+  <p class="wrap note-line">DiffSage's own recent branches, release paperwork aside. Each small dot is a commit; select a name to open its pull request.</p>
+</div>
 
 <section class="wrap" id="layers">
   <div class="title"><h2>Follow one <code>diffsage commit</code> through the code</h2></div>
