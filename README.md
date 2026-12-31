@@ -770,7 +770,7 @@ In `.pre-commit-config.yaml`:
 default_install_hook_types: [pre-commit, prepare-commit-msg, commit-msg]
 repos:
   - repo: https://github.com/GunithaR/DiffSage
-    rev: v1.8.0
+    rev: v1.8.1
     hooks:
       - id: diffsage-draft
       - id: diffsage-check
@@ -912,7 +912,7 @@ jobs:
       pull-requests: write   # for the comment
     steps:
       - uses: actions/checkout@v5
-      - uses: GunithaR/DiffSage@v1.8.0
+      - uses: GunithaR/DiffSage@v1.8.1
 ```
 
 The result shows as the check's pass or fail, as a table in the run's job summary, and,
