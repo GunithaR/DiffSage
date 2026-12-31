@@ -21,7 +21,7 @@ from diffsage.services.credentials_service import CredentialService
 from diffsage.services.editor_service import EditorService
 from diffsage.services.git_service import GitService
 from diffsage.services.github_service import GitHubService
-from diffsage.services.hook_service import HookService
+from diffsage.services.hook_service import HookService, lasting_python
 from diffsage.services.prompt_service import PromptService
 from diffsage.services.pull_request_analysis_service import PullRequestAnalysisService
 from diffsage.services.pull_request_service import PullRequestService
@@ -38,7 +38,7 @@ def credential_service() -> CredentialService:
 def hook_service() -> HookService:
     """Hooks for the repository in the current folder, run by this same Python."""
 
-    return HookService(GitClient(), sys.executable)
+    return HookService(GitClient(), lasting_python(sys.executable))
 
 
 @dataclass(frozen=True, slots=True)

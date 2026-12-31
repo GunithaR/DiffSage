@@ -6,6 +6,11 @@
 
 - DiffSage can be installed with Homebrew on macOS and Linux: `brew install gunithar/tap/diffsage`. [The tap](https://github.com/GunithaR/homebrew-tap) follows each release on PyPI by itself.
 
+### Fixed
+
+- After `brew upgrade`, the Git hooks could no longer find DiffSage in some editors, and commits went unchecked without a word. The hooks now use the path Homebrew keeps for the newest version. If you installed DiffSage with Homebrew before this release, run `diffsage hooks install` once more in each repository.
+- A hook that cannot find DiffSage at all says so, instead of doing nothing silently. The commit still goes ahead.
+
 ## [1.8.0] - 2027-01-01
 
 DiffSage drafts with the AI model you choose: one on your own computer, your company's server, or Gemini as before. It can write release notes from your commits, and its messages are now measured on 50 real commits.

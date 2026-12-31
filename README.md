@@ -730,7 +730,7 @@ the draft cannot be made (no API key, the AI unreachable), DiffSage says why and
 editor opens empty.
 
 Only a message that breaks the rules stops a commit. DiffSage's own problems never do: a
-bug, an unreadable message file or a broken install is shown as a warning, and the
+bug, an unreadable message file, or a broken or missing install is shown as a warning, and the
 commit goes ahead.
 
 Install them in a repository, once:

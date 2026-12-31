@@ -1,7 +1,9 @@
 """End-to-end tests for `diffsage hooks install` / `uninstall`, with real `git commit` runs."""
 
 import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -31,6 +33,13 @@ def git_commit(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", "commit", *args], cwd=repo, capture_output=True, text=True, encoding="utf-8"
     )
+
+
+def hide_diffsage(monkeypatch) -> None:
+    """A PATH with Git but no diffsage, as some editors give the hooks they run."""
+
+    git = subprocess.run(["sh", "-c", "command -v git"], capture_output=True, text=True)
+    monkeypatch.setenv("PATH", os.pathsep.join([str(Path(git.stdout.strip()).parent), "/bin"]))
 
 
 def stage_file(repo: Path, name: str) -> None:
@@ -142,12 +151,46 @@ def test_without_diffsage_the_commit_still_goes_ahead(git_repo, monkeypatch) -> 
     monkeypatch.setattr("diffsage.commands.wiring.sys.executable", "/nonexistent/python")
     assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
     stage_file(git_repo, "a.txt")
-    git = subprocess.run(["sh", "-c", "command -v git"], capture_output=True, text=True)
-    monkeypatch.setenv("PATH", str(Path(git.stdout.strip()).parent))
+    hide_diffsage(monkeypatch)
 
     result = git_commit(git_repo, "-m", "feat: add a.txt")
 
     assert result.returncode == 0, result.stdout + result.stderr
+    # Never silently: the check that people count on did not happen.
+    assert "! DiffSage was not found, so its commit-msg hook did nothing." in result.stderr
+
+
+@posix_shell
+@pytest.mark.usefixtures("separate_home")
+def test_the_hooks_survive_a_homebrew_upgrade(git_repo, tmp_path, monkeypatch) -> None:
+    """`brew upgrade` deletes the version that installed the hooks and links the new one."""
+
+    cellar, link = tmp_path / "Cellar" / "diffsage", tmp_path / "opt" / "diffsage"
+    link.parent.mkdir()
+
+    for version in ("1.8.0", "1.9.0"):
+        python = cellar / version / "libexec" / "bin" / "python"
+        python.parent.mkdir(parents=True)
+        python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+        python.chmod(0o755)
+
+    link.symlink_to(cellar / "1.8.0")
+    installer = cellar / "1.8.0" / "libexec" / "bin" / "python"
+
+    with monkeypatch.context() as patched:
+        patched.setattr("diffsage.commands.wiring.sys.executable", str(installer))
+        assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
+
+    shutil.rmtree(cellar / "1.8.0")
+    link.unlink()
+    link.symlink_to(cellar / "1.9.0")
+    stage_file(git_repo, "a.txt")
+    hide_diffsage(monkeypatch)
+
+    rejected = git_commit(git_repo, "-m", "fixed stuff")
+
+    assert rejected.returncode != 0
+    assert "Commit cancelled" in rejected.stderr
 
 
 # prepare-commit-msg: `diffsage hooks run prepare-commit-msg <file> [<source> [<commit>]]`

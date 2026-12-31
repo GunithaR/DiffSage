@@ -14,6 +14,7 @@ from diffsage.services.hook_service import (
     HookService,
     add_draft,
     hook_script,
+    lasting_python,
     message_source,
     wants_draft,
     was_drafted,
@@ -21,6 +22,8 @@ from diffsage.services.hook_service import (
 from tests.helpers import run_git
 
 PYTHON = "/opt/python/bin/python3"
+
+posix_paths = pytest.mark.skipif(os.name == "nt", reason="Homebrew is not on Windows")
 
 
 def service(repo: Path, python: str = PYTHON) -> HookService:
@@ -178,6 +181,52 @@ def test_the_python_path_is_quoted_for_the_shell() -> None:
     script = hook_script("commit-msg", "/Users/O'Neil/my venv/bin/python")
 
     assert "python='/Users/O'\"'\"'Neil/my venv/bin/python'" in script
+
+
+@pytest.fixture
+def homebrew(tmp_path) -> Path:
+    """Homebrew's folders with DiffSage 1.8.0 installed: Cellar/, and opt/ linking to it."""
+
+    python = tmp_path / "Cellar" / "diffsage" / "1.8.0" / "libexec" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.touch()
+    (tmp_path / "opt").mkdir()
+
+    try:
+        (tmp_path / "opt" / "diffsage").symlink_to(tmp_path / "Cellar" / "diffsage" / "1.8.0")
+    except OSError:
+        pytest.skip("this Windows account may not make symbolic links")
+
+    return tmp_path
+
+
+@posix_paths
+def test_a_homebrew_python_is_named_by_its_lasting_link(homebrew) -> None:
+    installed = homebrew / "Cellar" / "diffsage" / "1.8.0" / "libexec" / "bin" / "python"
+
+    assert lasting_python(str(installed)) == str(
+        homebrew / "opt" / "diffsage" / "libexec" / "bin" / "python"
+    )
+
+
+@posix_paths
+def test_without_homebrews_link_the_path_stays_as_it_is(homebrew) -> None:
+    (homebrew / "opt" / "diffsage").unlink()
+    installed = str(homebrew / "Cellar" / "diffsage" / "1.8.0" / "libexec" / "bin" / "python")
+
+    assert lasting_python(installed) == installed
+
+
+@pytest.mark.parametrize(
+    "python",
+    [
+        "/Users/me/.local/pipx/venvs/diffsage/bin/python",
+        "/Users/me/code/shop/.venv/bin/python",
+        "C:\\Users\\me\\pipx\\venvs\\diffsage\\Scripts\\python.exe",
+    ],
+)
+def test_any_other_python_path_stays_as_it_is(python) -> None:
+    assert lasting_python(python) == python
 
 
 def test_a_windows_python_path_uses_forward_slashes() -> None:
