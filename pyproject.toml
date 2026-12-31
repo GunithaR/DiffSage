@@ -61,7 +61,7 @@ dev = [
 diffsage = "diffsage.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/GunithaR/Diffsage"
+Homepage = "https://gunithar.github.io/DiffSage/"
 Repository = "https://github.com/GunithaR/Diffsage"
 Issues = "https://github.com/GunithaR/Diffsage/issues"
 
