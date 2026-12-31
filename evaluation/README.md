@@ -33,6 +33,33 @@ random, and gives the same commits every time.
   projects that do not.
 - 50 commits show large differences, not small ones.
 
+## What is measured
+
+For each commit, `scripts/evaluation_run.py` stages the same change on top of the same
+history in an empty temporary repository, and runs the real `diffsage commit --dry-run`
+there. The project's own files are never written out or run. DiffSage's default settings
+are used, whatever the computer is set up with.
+
+- **Follows the rules:** the message passes `diffsage commit --check`. A reply DiffSage
+  could not use counts as a failure.
+- **Seconds per message:** the whole command, as a person waits for it. The first message
+  of a local model includes loading it.
+- **Accepted without edits:** judged by one person, who also wrote DiffSage. Read that
+  number with this in mind.
+
+A lost connection or a rate limit is not a result: the run stops, and that commit is tried
+again next time. Results of two versions of DiffSage are never mixed in one file.
+
+## Run it
+
+Each run does 10 commits (`--limit` changes that) and continues where the last one
+stopped. Ctrl+C is safe. The results go to `results/<model>.json`.
+
+```bash
+python scripts/evaluation_run.py ../evaluation-repos --provider gemini --model gemini-3.5-flash-lite
+python scripts/evaluation_run.py ../evaluation-repos --provider openai-compatible --model gemma4:12b --base-url http://localhost:11434/v1
+```
+
 ## Make the set again
 
 Clone the repositories into one folder outside this one. Only the history since December
