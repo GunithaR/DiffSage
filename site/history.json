@@ -1,0 +1,38 @@
+[
+  {
+    "branch": "feature/git-hooks",
+    "pull_request": 44,
+    "commits": 8
+  },
+  {
+    "branch": "feature/team-policy",
+    "pull_request": 45,
+    "commits": 7
+  },
+  {
+    "branch": "feature/pr-draft-improvements",
+    "pull_request": 46,
+    "commits": 3
+  },
+  {
+    "branch": "feature/github-action",
+    "pull_request": 47,
+    "commits": 3,
+    "released": "v1.7.0"
+  },
+  {
+    "branch": "feature/openai-compatible-provider",
+    "pull_request": 50,
+    "commits": 5
+  },
+  {
+    "branch": "feature/release-notes",
+    "pull_request": 52,
+    "commits": 3
+  },
+  {
+    "branch": "chore/evaluation-and-proof",
+    "pull_request": 53,
+    "commits": 9
+  }
+]

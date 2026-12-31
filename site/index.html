@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiffSage: commit messages that follow your team's rules</title>
+<meta name="description" content="DiffSage drafts commit messages and pull requests with AI, checks them without it, and leaves the final say to you.">
+<meta property="og:title" content="DiffSage: commit messages that follow your team's rules">
+<meta property="og:description" content="DiffSage drafts commit messages and pull requests with AI, checks them without it, and leaves the final say to you.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%233f9a96'%3E%3Cpath d='M8 11v10M8 11c0 6 4 7 9 7'/%3E%3Ccircle cx='8' cy='7' r='3.5'/%3E%3Ccircle cx='8' cy='25' r='3.5'/%3E%3C/g%3E%3Cpath stroke='%23d6a640' d='m19 18 3.5 3.5L29 14'/%3E%3C/svg%3E">
+<script>
+document.documentElement.classList.add("js");
+try { const saved = localStorage.getItem("theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}
+</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar"><nav aria-label="Main">
+  <a class="name" href="index.html"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="currentColor" d="M8 11v10M8 11c0 6 4 7 9 7"/><circle stroke="currentColor" cx="8" cy="7" r="3.5"/><circle stroke="currentColor" cx="8" cy="25" r="3.5"/><path class="tick" d="m19 18 3.5 3.5L29 14"/></svg>DiffSage</a>
+  <div class="links"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#examples">Examples</a><a href="#results">Results</a><a href="engineering.html">Engineering</a></div>
+  <button type="button" class="round" id="theme" aria-label="Switch between day and night"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><g class="to-day"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g><path class="to-night" d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z"/></svg></button>
+  <a class="button small" href="{{repository}}">GitHub</a>
+  <details class="menu"><summary class="round" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary><div><a href="#how">How it works</a><a href="#try">Try it</a><a href="#examples">Examples</a><a href="#results">Results</a><a href="engineering.html">Engineering</a></div></details>
+</nav></header>
+
+<main>
+<section class="hero" id="top">
+{{scene}}
+  <div class="wrap">
+    <h1>A main branch worth reading</h1>
+    <p>DiffSage drafts your commit messages with AI, checks them without it, and leaves the final say to you. One set of rules for the whole team.</p>
+    <p class="actions"><a class="button" href="#try">Try it in your browser</a><button type="button" class="button plain mono" id="copy" data-copy="pipx install diffsage"><span>pipx install diffsage</span><b>Copy</b></button></p>
+  </div>
+  <div class="log panel" aria-hidden="true"><p><span class="branch">main</span>every message checked</p>
+    <ol id="log"><li><code>feat(api): add order search</code><span>A teammate</span></li><li><code>docs: explain refunds</code><span>A coding agent</span></li><li><code>test(cart): cover discounts</code><span>You</span></li><li><code>fix(api): return 404 for old orders</code><span>A teammate</span></li></ol></div>
+  <button type="button" class="round" id="pause" aria-label="Pause the animation"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path class="is-playing" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/><path class="is-paused" d="M8 5v14l11-7z"/></svg></button>
+</section>
+
+<section class="wrap" id="why">
+  <div class="title"><h2>Same team, same work, a history you can read</h2>
+  <p>People and coding agents all write messages their own way. DiffSage stands between them and your history, and applies one set of rules to everyone.</p></div>
+  <div class="pair">
+    <article class="panel wired" id="w1">
+      <h3>Without DiffSage</h3>
+      <div class="lanes">
+        <div class="stack"><span class="node" id="a1" data-to="a4">You</span><span class="node" id="a2" data-to="a4">A teammate</span><span class="node" id="a3" data-to="a4">A coding agent</span></div>
+        <div class="node tall" id="a4"><b>main</b><ol class="history"><li class="bad"><code>fixed stuff</code></li><li class="bad"><code>wip</code></li><li class="bad"><code>Update cart.py</code></li><li class="bad"><code>final fix (really)</code></li></ol></div>
+      </div>
+      <p>Six months later, nobody knows what "fixed stuff" fixed.</p>
+    </article>
+    <article class="panel wired lit" id="w2">
+      <h3>With DiffSage</h3>
+      <div class="lanes three">
+        <div class="stack"><span class="node" id="b1" data-to="b4">You</span><span class="node" id="b2" data-to="b4">A teammate</span><span class="node" id="b3" data-to="b4">A coding agent</span></div>
+        <svg class="check" id="b4" data-state="good" viewBox="-40 -40 80 80" data-to="b5" role="img" aria-label="DiffSage's check"><circle class="check-face" r="30"/><circle class="check-ring" r="30"/><circle class="check-arc" r="30" pathLength="100"/><path class="yes" d="m-12 1 8 8 16-18"/><path class="no" d="m-9-9 18 18m0-18-18 18"/></svg>
+        <div class="node tall" id="b5"><b>main</b><ol class="history"><li class="good"><code>fix(cart): round totals</code></li><li class="good"><code>feat(api): add order search</code></li><li class="good"><code>docs: explain refunds</code></li><li class="good"><code>test(cart): cover discounts</code></li></ol></div>
+      </div>
+      <p>Every line says what changed and where. Release notes can be made from it.</p>
+    </article>
+  </div>
+  <p class="note-line">The messages above are made up to show the idea. <a href="#examples">Real ones are further down.</a></p>
+</section>
+
+<section class="tint" id="how"><div class="wrap">
+  <div class="title"><h2>AI does one step. Fixed code does the rest.</h2>
+  <p>An AI on its own can give a different result every time. So DiffSage keeps it in the middle, with ordinary, tested code before and after.</p></div>
+  <ol class="steps wired" id="w3">
+    <li class="panel" id="s1" data-to="s2"><div class="mock"><pre class="mini"><span class="del">- return sum(prices)</span><span class="add">+ return round(…)</span></pre></div><h3>Read</h3><p>Takes only the changes you staged, never the rest of your files.</p></li>
+    <li class="panel" id="s2" data-to="s3"><div class="mock"><pre class="mini"><span>API_KEY=<mark>[REDACTED]</mark></span><span class="off">poetry.lock</span></pre></div><h3>Clean</h3><p>Removes secrets, leaves lockfiles out and limits the size.</p></li>
+    <li class="panel ai" id="s3" data-to="s4"><div class="mock"><ul class="models"><li>Gemini</li><li>Ollama</li><li>Your company's server</li></ul></div><h3>Draft</h3><p>The AI you chose writes a message. It is told your team's rules.</p></li>
+    <li class="panel" id="s4" data-to="s5"><div class="mock"><ul class="ticks"><li>type</li><li>scope</li><li>length</li></ul></div><h3>Check</h3><p>The draft must pass the rules. If it fails, the AI is asked once more.</p></li>
+    <li class="panel you" id="s5"><div class="mock"><p class="keys"><kbd>Y</kbd><kbd>E</kbd><kbd>R</kbd><kbd>N</kbd></p></div><h3>Decide</h3><p>Commit it, edit it, ask for another or cancel. It is always your call.</p></li>
+  </ol>
+</div></section>
+
+<section class="wrap run" id="demo">
+  <div><h2>A real run, 29 seconds</h2>
+  <ol class="story"><li>The hook goes into the repository, once.</li><li>"fixed stuff" is refused, with the reason.</li><li><code>diffsage commit</code> drafts a message for the same change.</li><li>One key commits it.</li></ol></div>
+  <figure class="window"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <picture><source media="(prefers-reduced-motion: reduce)" srcset="demo-still.png"><img src="demo.gif" width="1200" height="720" loading="lazy" alt="A terminal: DiffSage's hook refuses the commit message 'fixed stuff' and says why. Then diffsage commit drafts a message for the same change, and pressing Y commits it."></picture>
+  </figure>
+</section>
+
+<section class="tint" id="try"><div class="wrap">
+  <div class="title"><h2>Try the check yourself</h2>
+  <p>This is DiffSage's real Python code, running inside your browser. No install, no API key, and what you type stays on this page.</p></div>
+  <div class="panel checker">
+    <div class="field"><label for="message">Commit message</label>
+      <textarea id="message" rows="5" spellcheck="false">fixed stuff</textarea>
+      <div class="presets" id="presets"></div></div>
+    <div class="track" id="track" data-state="off" aria-hidden="true"><i>your commit</i><svg class="check" id="track-gate" data-state="off" viewBox="-40 -40 80 80"><circle class="check-face" r="30"/><circle class="check-ring" r="30"/><circle class="check-arc" r="30" pathLength="100"/><path class="yes" d="m-12 1 8 8 16-18"/><path class="no" d="m-9-9 18 18m0-18-18 18"/></svg><i>main</i></div>
+    <div class="field"><label for="rules">Team rules, <code>.diffsage.toml</code></label>
+      <textarea id="rules" rows="8" spellcheck="false">[commit]
+types = ["feat", "fix", "docs", "chore"]
+scopes = ["cart", "api"]
+max_subject_length = 72
+</textarea></div>
+    <div class="run-row"><button type="button" class="button" id="check">Check the message</button><span id="progress">The first check downloads Python for the browser, about 7 MB.</span></div>
+    <div id="result" role="status" aria-live="polite" hidden></div>
+  </div>
+</div></section>
+
+<section class="wrap" id="rules-everywhere">
+  <div class="title"><h2>One file. Every place a commit is made.</h2>
+  <p>The rules live in the repository, so every machine applies the same ones. All of these run the same check, so they cannot disagree.</p></div>
+  <div class="hub wired" id="w4">
+    <div class="stack"><span class="node" id="h1" data-to="h0"><b>Plain git commit</b>through the Git hook</span><span class="node" id="h2" data-to="h0"><b>diffsage commit</b>with an AI draft</span><span class="node" id="h3" data-to="h0"><b>Coding agents</b>they read the reason and try again</span></div>
+    <div class="panel file" id="h0" data-to="h4 h5 h6"><h3>.diffsage.toml</h3><pre>[commit]
+types = ["feat", "fix"]
+scopes = ["cart", "api"]
+scope_required = true</pre></div>
+    <div class="stack"><span class="node" id="h4"><b>GitHub Action</b>every commit of a pull request</span><span class="node" id="h5"><b>Your editor</b>such as VS Code's commit box</span><span class="node" id="h6"><b>This page</b>the checker above</span></div>
+  </div>
+</section>
+
+<section class="tint" id="examples"><div class="wrap">
+  <div class="title"><h2>Real changes, and what was written for them</h2>
+  <p>The two smallest changes from each of the {{projects}} projects measured. They were picked by size, not by how well DiffSage did, so some of its messages were refused.</p></div>
+  <div class="tabs" id="tabs" role="group" aria-label="Choose a change"></div>
+{{examples}}
+  <p class="note-line">The reviewer did not know who wrote which message. For a person's message, only the first line was judged.</p>
+</div></section>
+
+<section class="wrap" id="results">
+  <div class="title"><h2>"Would you commit this message as it is?"</h2>
+  <p>One reviewer answered for {{commits}} real commits from {{projects}} public projects, with the authors hidden. Each dot is one commit.</p></div>
+  <div class="results">
+{{bars}}
+  </div>
+  <p class="picked" id="picked" aria-live="off">Point at a dot to read its message.</p>
+  <div class="pair facts">
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Model</th><th scope="col">Follow the rules</th><th scope="col">Median time</th><th scope="col">Slowest</th></tr></thead>
+      <tbody>
+{{speed}}
+      </tbody>
+    </table></div>
+    <div><h3>Read this as a guide, not as proof</h3><p>The reviewer also wrote DiffSage. Expect to edit some drafts: that is why it always asks first. Measured on {{measured}}; gemma4:12b ran on a 16 GB Apple M5 Mac. <a href="{{repository}}/tree/main/evaluation">Method, limits and every answer</a></p></div>
+  </div>
+</section>
+
+<section class="tint" id="features"><div class="wrap">
+  <div class="title"><h2>Also included</h2></div>
+  <div class="bento">
+    <article class="panel wide"><div class="mock comment"><p class="who">github-actions <span>commented</span></p><h4>✗ 1 of 3 commits breaks the commit rules</h4><div class="scroll"><table><tr><th>Commit</th><th>Message</th><th>What to fix</th></tr><tr><td><code>a41f09c</code></td><td>feat(login): add a box</td><td>'login' is not an allowed scope. Use one of: cart, api.</td></tr></table></div></div><h3>A GitHub Action that explains itself</h3><p>It checks every commit of a pull request and keeps one comment up to date, until all of them pass.</p><pre>- uses: actions/checkout@v5
+- uses: {{action}}</pre></article>
+    <article class="panel"><div class="mock"><pre class="mini"><span class="cmd">git commit -m "update"</span><span class="err">✗ Commit cancelled</span><span class="cmd">git commit -m "fix(api): …"</span><span class="ok">✓ committed</span></pre></div><h3>Good company for coding agents</h3><p>An agent reads why its message was refused, and corrects it by itself. No API key needed.</p><pre>diffsage hooks install --check-only</pre></article>
+    <article class="panel"><div class="mock"><p class="home"><span>your code</span><i></i><span>your own model</span></p></div><h3>Your code can stay home</h3><p>Use Ollama on your computer, or your company's own AI server.</p><pre>diffsage config set provider openai-compatible
+diffsage config set base_url http://localhost:11434/v1
+diffsage config set model gemma4:12b</pre></article>
+    <article class="panel wide"><div class="mock notes"><h4>Shop v1.8.0</h4><b>Features</b><p>search: find orders by name <code>9c1e2d0</code></p><b>Fixes</b><p>cart: round totals to two decimals <code>75303b6</code></p></div><h3>Release notes from your history</h3><p>Groups the commits between two tags. The same commits always give the same notes; AI only writes the opening, and only if you ask.</p><pre>diffsage release-notes v1.7.0..HEAD --title "Shop v1.8.0"</pre></article>
+  </div>
+</div></section>
+
+<section class="end"><div class="wrap">
+  <h2>Make your main branch worth reading</h2>
+  <pre>pipx install diffsage
+diffsage auth set gemini
+diffsage hooks install</pre>
+  <p class="actions"><a class="button" href="{{repository}}#readme">Read the documentation</a><a class="button plain" href="engineering.html">See how it is built</a></p>
+</div></section>
+</main>
+<footer>
+  <div class="wrap">
+    <div><a class="name" href="index.html"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="currentColor" d="M8 11v10M8 11c0 6 4 7 9 7"/><circle stroke="currentColor" cx="8" cy="7" r="3.5"/><circle stroke="currentColor" cx="8" cy="25" r="3.5"/><path class="tick" d="m19 18 3.5 3.5L29 14"/></svg>DiffSage</a><p>Commit messages and pull requests that follow your team's rules.</p></div>
+    <div><h2>Project</h2><a href="{{repository}}">Source code</a><a href="https://pypi.org/project/diffsage/">PyPI</a><a href="{{repository}}/blob/main/docs/changelog.md">Changelog</a></div>
+    <div><h2>Read</h2><a href="{{repository}}#readme">Documentation</a><a href="engineering.html">How it is built</a><a href="{{repository}}/tree/main/evaluation">The evaluation</a></div>
+    <div><h2>Help</h2><a href="{{repository}}/issues">Report a problem</a><a href="{{repository}}/blob/main/docs/coding-agents-windows.md">Coding agents on Windows</a></div>
+  </div>
+  <p class="wrap made">Made by Gunitha Rathnayake.</p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

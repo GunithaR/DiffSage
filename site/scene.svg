@@ -1,0 +1,29 @@
+<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="halo"><stop offset="0" stop-color="var(--halo)"/><stop offset="1" stop-color="var(--halo)" stop-opacity="0"/></radialGradient>
+    <clipPath id="after-check"><path d="M1076 630H1700V710H1076Z"/></clipPath>
+  </defs>
+  <circle cx="990" cy="670" r="520" fill="url(#halo)"/>
+  <g class="lanes-of"><path class="strand c1" d="M250 670a22 22 0 0 0 22 -22V627a22 22 0 0 1 22 -22H770a22 22 0 0 1 22 22V648a22 22 0 0 0 22 22"/><path class="strand c2" d="M90 670a22 22 0 0 1 22 22V708a22 22 0 0 0 22 22H620a22 22 0 0 0 22 -22V692a22 22 0 0 1 22 -22"/><path class="strand c3" d="M-30 782H690a22 22 0 0 0 22 -22V692a22 22 0 0 1 22 -22"/><path class="strand c4" d="M-30 834H760a22 22 0 0 0 22 -22V692a22 22 0 0 1 22 -22"/><path class="strand c5" d="M-30 886H830a22 22 0 0 0 22 -22V692a22 22 0 0 1 22 -22"/></g>
+  <path class="strand trunk" d="M-20 670H1640"/>
+  <circle class="commit c1" cx="330" cy="605" r="8"/><circle class="commit c1" cx="452" cy="605" r="8"/><circle class="commit c1" cx="574" cy="605" r="8"/><circle class="commit c1" cx="696" cy="605" r="8"/><circle class="commit c2" cx="170" cy="730" r="8"/><circle class="commit c2" cx="301" cy="730" r="8"/><circle class="commit c2" cx="432" cy="730" r="8"/><circle class="commit c2" cx="563" cy="730" r="8"/><circle class="commit c3" cx="84" cy="782" r="8"/><circle class="commit c3" cx="224" cy="782" r="8"/><circle class="commit c3" cx="364" cy="782" r="8"/><circle class="commit c3" cx="504" cy="782" r="8"/><circle class="commit c3" cx="644" cy="782" r="8"/><circle class="commit c4" cx="106" cy="834" r="8"/><circle class="commit c4" cx="255" cy="834" r="8"/><circle class="commit c4" cx="404" cy="834" r="8"/><circle class="commit c4" cx="553" cy="834" r="8"/><circle class="commit c4" cx="702" cy="834" r="8"/><circle class="commit c5" cx="128" cy="886" r="8"/><circle class="commit c5" cx="286" cy="886" r="8"/><circle class="commit c5" cx="444" cy="886" r="8"/><circle class="commit c5" cx="602" cy="886" r="8"/><circle class="commit c5" cx="760" cy="886" r="8"/><circle class="commit on-main" cx="40" cy="670" r="8"/><circle class="commit on-main" cx="190" cy="670" r="8"/><circle class="commit on-main" cx="370" cy="670" r="8"/><circle class="commit on-main" cx="480" cy="670" r="8"/>
+  <g fill="none"><path id="strand-0" d="M250 670a22 22 0 0 0 22 -22V627a22 22 0 0 1 22 -22H770a22 22 0 0 1 22 22V648a22 22 0 0 0 22 22H890"/><path id="strand-1" d="M90 670a22 22 0 0 1 22 22V708a22 22 0 0 0 22 22H620a22 22 0 0 0 22 -22V692a22 22 0 0 1 22 -22H890"/><path id="strand-2" d="M-30 782H690a22 22 0 0 0 22 -22V692a22 22 0 0 1 22 -22H890"/><path id="strand-3" d="M-30 834H760a22 22 0 0 0 22 -22V692a22 22 0 0 1 22 -22H890"/><path id="strand-4" d="M-30 886H830a22 22 0 0 0 22 -22V692a22 22 0 0 1 22 -22H890"/></g>
+  <g clip-path="url(#after-check)"><g id="trunk"><circle class="commit on-main" cx="1020" cy="670" r="11"/><circle class="commit on-main" cx="1130" cy="670" r="11"/><circle class="commit on-main" cx="1240" cy="670" r="11"/><circle class="commit on-main" cx="1350" cy="670" r="11"/><circle class="commit on-main" cx="1460" cy="670" r="11"/><circle class="commit on-main" cx="1570" cy="670" r="11"/><circle class="commit on-main" cx="1680" cy="670" r="11"/><circle class="commit on-main" cx="1790" cy="670" r="11"/></g></g>
+  <rect class="wave" id="wave" x="904" y="641" width="172" height="58" rx="12"/>
+  <g id="gate" class="check" data-state="good" transform="translate(990 670)">
+    <rect class="check-face" x="-86" y="-29" width="172" height="58" rx="12"/>
+    <circle class="check-ring" cx="-58" r="11"/><circle class="check-arc" cx="-58" r="11" pathLength="100"/>
+    <path class="yes" d="m-63 .5 3.5 3.5 7-7.5"/><path class="no" d="m-62-4 8 8m0-8-8 8"/>
+    <text class="check-name" x="-36" y="-4">commit-msg</text><text class="check-word" id="word" x="-36" y="16">passed</text>
+  </g>
+  <g id="story" transform="translate(890 670)">
+    <path class="stem" d="M0-12V-36"/>
+    <circle class="commit moving" r="11"/>
+    <g id="card" transform="translate(-356 -114)">
+      <rect class="card" width="416" height="78" rx="12"/>
+      <text class="author" id="author" x="20" y="29">You</text>
+      <text class="reason" id="reason" x="396" y="29" text-anchor="end">Follows the rules</text>
+      <text class="text" id="text" x="20" y="59">fix(cart): round totals</text>
+    </g>
+  </g>
+</svg>

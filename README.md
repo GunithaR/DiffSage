@@ -10,6 +10,8 @@ same steps and format on every run, secrets redacted before anything leaves your
 and nothing committed or created until you confirm it. It builds on Git and the GitHub
 CLI, and Git stays the single source of truth.
 
+**[See it work, or try the checker in your browser](https://gunithar.github.io/DiffSage/)**
+
 ![DiffSage rejects "fixed stuff" as a commit message, then drafts one that follows the rules](https://raw.githubusercontent.com/GunithaR/DiffSage/main/docs/demo/demo.gif)
 
 ## Set It Up in a Repository
@@ -1095,7 +1097,7 @@ Additional project documentation is available within the repository.
 # Roadmap
 
 The planned features are all in place, and [measured on real commits](#how-well-it-works).
-Next are a documentation site and what people outside the project find when they use it.
+Next is what people outside the project find when they use it.
 
 Not planned: merge and conflict assistance, repository summaries and branch naming. Coding
 agents do these better with the whole codebase as context ([ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md)).

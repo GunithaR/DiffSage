@@ -10,6 +10,7 @@
 - `diffsage release-notes <old>..<new>` writes release notes from the commits between two tags, as Markdown on stdout. Commits are grouped by type with breaking changes first, using no AI; merge commits, and a commit together with its revert, are left out.
 - The notes open with Highlights, the scopes with the most new features, and end with Compatibility, the Python or Node.js version the release needs and whether that changed. `--title` adds a title.
 - `diffsage release-notes --overview` adds an opening paragraph written by the AI. It is sent only the commit list, never code, and cannot change the sections.
+- A showcase site, https://gunithar.github.io/DiffSage/, with real examples, the measured results and a checker that runs DiffSage's own code in the browser. `scripts/build_site.py` builds it from the repository's files.
 - A step-by-step guide for people whose commits are written by a coding agent on Windows: `docs/coding-agents-windows.md`.
 
 ### Fixed

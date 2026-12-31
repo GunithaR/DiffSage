@@ -12,7 +12,8 @@ Set FontSize 20
 Set Width 1200
 Set Height 720
 Set Padding 24
-Set Theme "Catppuccin Mocha"
+# Catppuccin Mocha, shifted to the site's colours.
+Set Theme {"name": "DiffSage", "background": "#06292c", "foreground": "#e8f5f1", "cursor": "#ffffd9", "selection": "#516d6e", "black": "#385658", "red": "#ffa2a5", "green": "#b6ff9e", "yellow": "#ffffac", "blue": "#90cff7", "magenta": "#ffdfe4", "cyan": "#9effd2", "white": "#cfdfdb", "brightBlack": "#516d6e", "brightRed": "#ffa2a5", "brightGreen": "#b6ff9e", "brightYellow": "#ffffac", "brightBlue": "#90cff7", "brightMagenta": "#ffdfe4", "brightCyan": "#9effd2", "brightWhite": "#b6c8c5"}
 Set TypingSpeed 45ms
 Set WaitTimeout 60s
 
