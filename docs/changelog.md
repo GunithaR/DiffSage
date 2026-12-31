@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2027-01-01
+
+DiffSage drafts with the AI model you choose: one on your own computer, your company's server, or Gemini as before. It can write release notes from your commits, and its messages are now measured on 50 real commits.
+
 ### Added
 
 - The `openai-compatible` provider drafts with any server that speaks OpenAI's chat completions API: a local model (Ollama, LM Studio), a self-hosted server (vLLM) or a company gateway. Set its address with `base_url` (`DIFFSAGE_BASE_URL`, `--base-url`). An API key is sent if you stored one and is not needed otherwise. A request to your own computer ignores `HTTP_PROXY`, so it stays on it. A local model loads for its first reply and may reason first, so this provider's defaults are a 180-second `timeout`, 4000 `max_output_tokens` and 30000 `max_diff_characters`. The model is asked not to reason first, which took a 12B model on a laptop two minutes per message.
@@ -11,6 +15,7 @@
 - The notes open with Highlights, the scopes with the most new features, and end with Compatibility, the Python or Node.js version the release needs and whether that changed. `--title` adds a title.
 - `diffsage release-notes --overview` adds an opening paragraph written by the AI. It is sent only the commit list, never code, and cannot change the sections.
 - A showcase site, https://gunithar.github.io/DiffSage/, with real examples, the measured results and a checker that runs DiffSage's own code in the browser. `scripts/build_site.py` builds it from the repository's files.
+- An evaluation on 50 real commits from four public projects, in `evaluation/`: the scripts, every message and every judgement. The README and the site show the results, and tests keep the numbers equal to the files.
 - A step-by-step guide for people whose commits are written by a coding agent on Windows: `docs/coding-agents-windows.md`.
 
 ### Fixed
@@ -379,7 +384,8 @@ your edits.
 ### Fixed
 - Documentation consistency.
 
-[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/GunithaR/Diffsage/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/GunithaR/Diffsage/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/GunithaR/Diffsage/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/GunithaR/Diffsage/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/GunithaR/Diffsage/compare/v1.5.0...v1.6.0
