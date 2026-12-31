@@ -83,6 +83,9 @@ function drawWires(diagram) {
     return { x: left - origin.left, y: top - origin.top, w: width, h: height };
   };
   const paths = [];
+  // Each wire's dots have their own colour, all of them far from the teal behind.
+  const colors = ["c2", "c3", "c5"];
+  let wire = 0;
   for (const from of diagram.querySelectorAll("[data-to]")) {
     for (const id of from.dataset.to.split(" ")) {
       const a = box(from);
@@ -99,7 +102,8 @@ function drawWires(diagram) {
         const mid = (y1 + y2) / 2;
         d = `M${x1} ${y1}C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`;
       }
-      for (const kind of ["", "flow"]) {
+      const color = colors[wire++ % colors.length];
+      for (const kind of ["", `flow ${color}`]) {
         const path = document.createElementNS(SVG, "path");
         path.setAttribute("d", d);
         if (kind) path.setAttribute("class", kind);
@@ -152,8 +156,10 @@ function drawPage() {
 
   line(`M${left} ${start}V${end}`, "", start, end);
   main.querySelectorAll(":scope > .tint").forEach((section, index) => {
-    const [top, bottom] = place(section);
-    const color = `c${(index % 5) + 1}`;
+    const [top, below] = place(section);
+    // The last one is back on main before the page ends.
+    const bottom = Math.min(below, end - turn);
+    const color = `c${((index + 1) % 5) + 1}`;
     const arc = (sweep, x, y) => `a${turn} ${turn} 0 0 ${sweep} ${x * turn} ${y * turn}`;
     line(
       `M${left} ${top - turn}${arc(0, 1, 1)}H${right - turn}${arc(1, 1, 1)}V${bottom - turn}` +
