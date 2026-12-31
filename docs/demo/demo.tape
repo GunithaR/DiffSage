@@ -1,0 +1,46 @@
+# The README's demo. From the repository's root, with DiffSage installed in .venv:
+#
+#     vhs docs/demo/demo.tape
+#
+# It is a real session: the message is drafted by the model you have set up, so its words
+# differ from one recording to the next.
+
+Output docs/demo/demo.gif
+
+Set Shell "bash"
+Set FontSize 20
+Set Width 1200
+Set Height 720
+Set Padding 24
+Set Theme "Catppuccin Mocha"
+Set TypingSpeed 45ms
+Set WaitTimeout 60s
+
+Hide
+Type "export PATH=$PWD/.venv/bin:$PATH && sh docs/demo/setup.sh && cd /tmp/diffsage-demo/shop && clear"
+Enter
+Sleep 2s
+Show
+
+Type "diffsage hooks install"
+Enter
+Sleep 3s
+
+Type "git commit -m 'fixed stuff'"
+Enter
+Sleep 5s
+
+Type "clear"
+Enter
+Type "diffsage commit"
+Enter
+# The question under the draft.
+Wait+Screen /Regenerate/
+Sleep 7s
+Type "y"
+Enter
+Sleep 3s
+
+Type "git log --oneline"
+Enter
+Sleep 4s
