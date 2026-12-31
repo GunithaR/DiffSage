@@ -10,7 +10,9 @@ repositories, each with the message a person wrote for it.
 | [orhun/git-cliff](https://github.com/orhun/git-cliff) | Rust | Apache-2.0 | 12 |
 | [vitejs/vite](https://github.com/vitejs/vite) | TypeScript | MIT | 13 |
 
-`commits.json` lists the commits. Their code is not copied here: it is read from clones.
+`commits.json` lists the commits. Their code is read from clones and not copied here; only
+the two smallest changes of each project are, for the examples on the
+[site](https://gunithar.github.io/DiffSage/#examples).
 
 ## Results
 

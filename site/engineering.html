@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How DiffSage is built</title>
+<meta name="description" content="DiffSage's architecture, tests and design decisions, with links to the code.">
+<meta property="og:title" content="How DiffSage is built">
+<meta property="og:description" content="DiffSage's architecture, tests and design decisions, with links to the code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%237d8f88'%3E%3Cpath d='M8 11v10M8 11c0 6 4 7 9 7'/%3E%3Ccircle cx='8' cy='7' r='3.5'/%3E%3Ccircle cx='8' cy='25' r='3.5'/%3E%3C/g%3E%3Cpath stroke='%232fa873' d='m19 18 3.5 3.5L29 14'/%3E%3C/svg%3E">
+<script>
+document.documentElement.classList.add("js");
+try { const saved = localStorage.getItem("theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}
+</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar"><nav aria-label="Main">
+  <a class="name" href="index.html"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="currentColor" d="M8 11v10M8 11c0 6 4 7 9 7"/><circle stroke="currentColor" cx="8" cy="7" r="3.5"/><circle stroke="currentColor" cx="8" cy="25" r="3.5"/><path class="tick" d="m19 18 3.5 3.5L29 14"/></svg>DiffSage</a>
+  <div class="links"><a href="index.html#how">How it works</a><a href="index.html#try">Try it</a><a href="index.html#examples">Examples</a><a href="index.html#results">Results</a><a href="engineering.html" aria-current="page">Engineering</a></div>
+  <button type="button" class="round" id="theme" aria-label="Switch between day and night"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><g class="to-day"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g><path class="to-night" d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z"/></svg></button>
+  <a class="button small" href="{{repository}}">GitHub</a>
+  <details class="menu"><summary class="round" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary><div><a href="index.html#how">How it works</a><a href="index.html#try">Try it</a><a href="index.html#examples">Examples</a><a href="index.html#results">Results</a><a href="engineering.html" aria-current="page">Engineering</a></div></details>
+</nav></header>
+
+<main class="sub">
+<section class="wrap opening">
+  <h1>How DiffSage is built</h1>
+  <p>A Python command line tool in layers. The AI is one replaceable part, and everything around it is ordinary, tested code.</p>
+</section>
+
+<section class="wrap" id="layers">
+  <div class="title"><h2>Follow one <code>diffsage commit</code> through the code</h2></div>
+  <div class="layers wired" id="w5">
+    <a class="panel" id="l1" data-to="l2" href="{{repository}}/tree/main/src/diffsage/commands"><h3>Commands</h3><p>Read what you typed and hand it on. One file, <code>wiring.py</code>, connects all the parts.</p></a>
+    <a class="panel" id="l2" data-to="l3 l4 l5" href="{{repository}}/tree/main/src/diffsage/services"><h3>Services</h3><p>The work itself: collect the diff, remove secrets, ask the AI, check the reply. They never print.</p></a>
+    <div class="outside">
+      <a class="panel" id="l3" data-to="l6" href="{{repository}}/tree/main/src/diffsage/git"><h3>Git</h3><p>The only source of truth.</p></a>
+      <a class="panel ai" id="l4" data-to="l6" href="{{repository}}/tree/main/src/diffsage/providers"><h3>AI providers</h3><p>A new one is a new file here.</p></a>
+      <a class="panel" id="l5" data-to="l6" href="{{repository}}/tree/main/src/diffsage/github"><h3>GitHub</h3><p>Through its own command line.</p></a>
+    </div>
+    <a class="panel" id="l6" href="{{repository}}/tree/main/src/diffsage/ui"><h3>Views</h3><p>Show the result to a person. With <code>--json</code>, a script gets data instead.</p></a>
+  </div>
+  <p class="note-line"><a href="{{repository}}/blob/main/docs/architecture.md">Read the full architecture</a></p>
+</section>
+
+<section class="tint" id="tests"><div class="wrap">
+  <div class="title"><h2>Tested where people will run it</h2>
+  <p>The end-to-end tests run the real command in a real Git repository. Only the AI and GitHub are replaced, and a guard fails any test that tries to use the network.</p></div>
+  <div class="pair">
+    <ul class="figures"><li><b data-count>{{tests}}</b>test functions, many run with several inputs</li><li><b data-count>{{coverage}}%</b>branch coverage at least, or the build fails</li></ul>
+    <div class="scroll"><table class="matrix">
+      <thead><tr><th scope="col">Python</th><th scope="col">3.12</th><th scope="col">3.13</th><th scope="col">3.14</th><th scope="col">3.15</th></tr></thead>
+      <tbody><tr><th scope="row">Linux</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><th scope="row">macOS</th><td>✓</td><td></td><td></td><td>✓</td></tr><tr><th scope="row">Windows</th><td>✓</td><td></td><td></td><td>✓</td></tr></tbody>
+    </table></div>
+  </div>
+  <p class="note-line"><a href="{{repository}}/tree/main/tests">See the tests</a></p>
+</div></section>
+
+<section class="wrap" id="choices">
+  <div class="title"><h2>Choices that shaped it</h2></div>
+  <div class="grid">
+    <article class="panel"><h3>One checker, used everywhere</h3><p>The Git hook, the GitHub Action, the AI draft and <a href="index.html#try">the checker on this site</a> all run the same function.</p></article>
+    <article class="panel"><h3>It never blocks you by mistake</h3><p>Only a message that breaks the rules stops a commit. If DiffSage itself fails, it warns you and the commit goes ahead.</p></article>
+    <article class="panel"><h3>A cloned repository cannot redirect you</h3><p>A repository's file may set the rules, but not where your code and API key are sent. Only you choose that.</p></article>
+    <article class="panel"><h3>Scripts can rely on it</h3><p>Each kind of failure has its own exit code, and tests keep the documented <code>--json</code> results equal to the code. <a href="{{repository}}/blob/main/docs/automation.md">See the contract</a></p></article>
+  </div>
+</section>
+
+<section class="tint" id="decisions"><div class="wrap">
+  <div class="title"><h2>Every big decision, on one branch</h2><p>Each one is a short page: the problem, the options and why one was picked.</p></div>
+  <ol class="stations">
+{{decisions}}
+  </ol>
+</div></section>
+</main>
+<footer>
+  <div class="wrap">
+    <div><a class="name" href="index.html"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="currentColor" d="M8 11v10M8 11c0 6 4 7 9 7"/><circle stroke="currentColor" cx="8" cy="7" r="3.5"/><circle stroke="currentColor" cx="8" cy="25" r="3.5"/><path class="tick" d="m19 18 3.5 3.5L29 14"/></svg>DiffSage</a><p>Commit messages and pull requests that follow your team's rules.</p></div>
+    <div><h2>Project</h2><a href="{{repository}}">Source code</a><a href="https://pypi.org/project/diffsage/">PyPI</a><a href="{{repository}}/blob/main/docs/changelog.md">Changelog</a></div>
+    <div><h2>Read</h2><a href="{{repository}}#readme">Documentation</a><a href="engineering.html">How it is built</a><a href="{{repository}}/tree/main/evaluation">The evaluation</a></div>
+    <div><h2>Help</h2><a href="{{repository}}/issues">Report a problem</a><a href="{{repository}}/blob/main/docs/coding-agents-windows.md">Coding agents on Windows</a></div>
+  </div>
+  <p class="wrap made">Made by Gunitha Rathnayake.</p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

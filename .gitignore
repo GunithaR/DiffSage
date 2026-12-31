@@ -36,3 +36,6 @@ logs/
 
 # Diffsage temporary commit file
 COMMIT_EDITMSG
+
+# The built showcase site
+_site/

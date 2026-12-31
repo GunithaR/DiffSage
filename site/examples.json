@@ -1,0 +1,58 @@
+[
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "6c3107c26932f68e6c8e0f9741c81738c7de1ef1",
+    "lines": 4,
+    "diff": "+++ b/docs/images/commit.tape\n@@ -54,4 +54,8 @@ Sleep 500ms\n Type \"git init\"\n Enter\n+Type \"git config user.email 'you@example.com'\"\n+Enter\n+Type \"git config user.name 'Your Name'\"\n+Enter\n Sleep 500ms\n "
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "63c529d6f413ebfa470013b61895f3652cd76fd1",
+    "lines": 8,
+    "diff": "+++ b/docs/config/configuration_file.md\n@@ -21,4 +21,12 @@ Configuration files are typically located in the root of your project directory.\n The first valid configuration file found will be used. If no configuration file is found, Commitizen will use its default settings.\n \n+!!! note\n+    Commitizen supports explicitly specifying a configuration file using the `--config` option, which is useful when the configuration file is not located in the project root directory.\n+    When `--config` is provided, Commitizen will only load configuration from the specified file and will not search for configuration files using the default search order described above. If the specified configuration file does not exist, Commitizen raises the `ConfigFileNotFound` error. If the specified configuration file exists but is empty, Commitizen raises the `ConfigFileIsEmpty` error.\n+\n+    ```bash\n+    cz --config <PATH> <command>\n+    ```\n+\n !!! tip\n     For Python projects, it's recommended to add your Commitizen configuration to `pyproject.toml` to keep all project configuration in one place."
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "af9a33e9c43b3950682c415c27526cc6402ece6f",
+    "lines": 4,
+    "diff": "+++ b/screen.go\n@@ -4,7 +4,5 @@ import \"github.com/charmbracelet/x/ansi\"\n \n // WindowSizeMsg is used to report the terminal size. It's sent to Update once\n-// initially and then on every terminal resize. Note that Windows does not\n-// have support for reporting when resizes occur as it does not support the\n-// SIGWINCH signal.\n+// initially and then on every terminal resize.\n type WindowSizeMsg struct {\n \tWidth  int"
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "faa0b9c36ba2d2ed00d8b9e16b8ff61bd7f28e0b",
+    "lines": 10,
+    "diff": "+++ b/commands.go\n@@ -35,5 +35,5 @@ type sequenceMsg []Cmd\n // directly, else it returns the non-nil commands as type T.\n func compactCmds[T ~[]Cmd](cmds []Cmd) Cmd {\n-\tvar validCmds []Cmd //nolint:prealloc\n+\tvar validCmds []Cmd\n \tfor _, c := range cmds {\n \t\tif c == nil {\n+++ b/cursed_renderer.go\n@@ -749,5 +749,9 @@ func (s *cursedRenderer) insertAbove(str string) error {\n \n \t_, err := io.WriteString(s.w, sb.String())\n-\treturn err\n+\tif err != nil {\n+\t\treturn fmt.Errorf(\"bubbletea: error writing insert above to the writer: %w\", err)\n+\t}\n+\n+\treturn nil\n }\n \n+++ b/tea.go\n@@ -840,5 +840,5 @@ func (p *Program) eventLoop(model Model, cmds chan Cmd) (Model, error) {\n \n \t\t\tcase printLineMessage:\n-\t\t\t\tp.renderer.insertAbove(msg.messageBody)\n+\t\t\t\tp.renderer.insertAbove(msg.messageBody) //nolint:errcheck,gosec\n \n \t\t\tcase clearScreenMsg:"
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "3fc238ac8d81d5e258e25f321a07543adc4a69f8",
+    "lines": 6,
+    "diff": "+++ b/website/docs/configuration/index.md\n@@ -11,4 +11,10 @@ sidebar_position: 4\n **git-cliff** will look for a configuration file first in the project directory, then in the global user directory. If no configuration file is found, **git-cliff** will use the default configuration values. See [cliff.toml](https://github.com/orhun/git-cliff/blob/main/config/cliff.toml) for the default configuration values.\n \n+:::tip\n+\n+The configuration schema is published on [SchemaStore](https://www.schemastore.org/git-cliff.json).\n+\n+:::\n+\n It looks for the following configuration files in this order:\n "
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "d7a47bb03ed794a9f8701f801600e06d8dbde834",
+    "lines": 3,
+    "diff": "+++ b/.github/workflows/ci.yml\n@@ -71,8 +71,9 @@ jobs:\n             -- --skip \"repo::test::git_upstream_remote\"\n       - name: Upload reports to codecov\n+        if: github.actor != 'dependabot[bot]'\n         uses: codecov/codecov-action@18283e04ce6e62d37312384ff67231eb8fd56d24 # v5.4.3\n         with:\n           name: code-coverage-report\n-          file: cobertura.xml\n+          files: cobertura.xml\n           flags: unit-tests\n           fail_ci_if_error: true"
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "b6948bb55d0de715346a99030c7dcb2035f492aa",
+    "lines": 4,
+    "diff": "+++ b/docs/guide/index.md\n@@ -257,8 +257,8 @@ pnpm install\n cd packages/vite\n pnpm run build\n-pnpm link --global # use your preferred package manager for this step\n+pnpm link # use your preferred package manager for this step\n ```\n \n-Then go to your Vite based project and run `pnpm link --global vite` (or the package manager that you used to link `vite` globally). Now restart the development server to ride on the bleeding edge!\n+Then go to your Vite based project and run `pnpm link vite` (or the package manager that you used to link `vite` globally). Now restart the development server to ride on the bleeding edge!\n \n To learn more about how and when Vite does releases, check out the [Releases](../releases.md) documentation."
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "1527f358182de0dfde1eea905edb0f87a9b808b9",
+    "lines": 4,
+    "diff": "+++ b/packages/create-vite/src/index.ts\n@@ -174,5 +174,5 @@ const FRAMEWORKS: Framework[] = [\n         color: cyan,\n         customCommand:\n-          'npm exec -- @tanstack/cli@latest create TARGET_DIR --template file-router --interactive',\n+          'npm exec -- @tanstack/cli@latest create TARGET_DIR --interactive',\n       },\n       {\n@@ -276,5 +276,5 @@ const FRAMEWORKS: Framework[] = [\n         color: cyan,\n         customCommand:\n-          'npm exec -- @tanstack/cli@latest create TARGET_DIR --template file-router --framework solid --interactive',\n+          'npm exec -- @tanstack/cli@latest create TARGET_DIR --framework solid --interactive',\n       },\n       {"
+  }
+]
