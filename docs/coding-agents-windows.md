@@ -117,7 +117,7 @@ jobs:
       pull-requests: write   # for the comment
     steps:
       - uses: actions/checkout@v5
-      - uses: GunithaR/DiffSage@v1.8.0
+      - uses: GunithaR/DiffSage@v1.8.1
 ```
 
 ## See what it caught
