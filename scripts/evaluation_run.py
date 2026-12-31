@@ -68,8 +68,9 @@ def stage_commit(clone: Path, commit: str, folder: Path) -> None:
 
     objects = Path(_git(["rev-parse", "--path-format=absolute", "--git-path", "objects"], clone))
     _git(["init", "--quiet", "--initial-branch=main"], folder)
+    # "\n" on every system: with "\r\n", Git takes the "\r" as part of the path.
     (folder / ".git" / "objects" / "info" / "alternates").write_text(
-        f"{objects.as_posix()}\n", encoding="utf-8"
+        f"{objects.as_posix()}\n", encoding="utf-8", newline="\n"
     )
 
     if (objects.parent / "shallow").exists():
