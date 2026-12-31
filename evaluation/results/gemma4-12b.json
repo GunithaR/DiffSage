@@ -1,0 +1,360 @@
+{
+  "provider": "openai-compatible",
+  "model": "gemma4:12b",
+  "code": "16d50e48822adc4f96c23c2d2e67066c3a212deb",
+  "started": "2026-12-31",
+  "results": [
+    {
+      "commit": "e0de830db6bc432a057f5bec0b430f03f5ad07a1",
+      "seconds": 20.5,
+      "message": "feat: implement USE_GIT_COMMITS for version derivation\n\nImplement the ability to automatically derive the next version based on git commit history.\n\n- Add `_get_next_git_version` method to calculate increments from commits.\n- Implement `USE_GIT_COMMITS` logic in the `version` command.\n- Add error handling for missing commits or invalid git projects.\n- Update documentation to include `USE_GIT_COMMITS` usage and examples.\n- Add comprehensive tests for various commit scenarios and edge cases.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "88328040b0acb8b2c2b57e60ff745191ed09d137",
+      "seconds": 10.7,
+      "message": "docs: improve auto-check tutorial and add troubleshooting guide\n\n- Update the description of Git hooks to include project-specific validation.\n- Improve the pre-commit installation steps with clearer instructions and versioning.\n- Add a manual Git hook installation method for users not using pre-commit.\n- Add a testing section to verify hook functionality.\n- Include a detailed explanation of validation failure behavior and error messages.\n- Add a troubleshooting section for common hook and pre-commit issues.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "6c3107c26932f68e6c8e0f9741c81738c7de1ef1",
+      "seconds": 2.3,
+      "message": "docs: update git configuration steps in commit.tape\n\n- Add git config user.email command.\n- Add git config user.name command.\n- Update interactive screenshot script.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "1250eba493466daabe3e9aa092ecca3dab5f275d",
+      "seconds": 7.9,
+      "message": "refactor: update commit rule selection from registry\n\n- Rename _construct_name_choice_with_description to _construct_name_choices_from_registry.\n- Update the selection logic to iterate over the registry and handle missing configurations.\n- Improve description extraction by taking the first line of the schema.\n- Update the test suite to reflect the new registry-based construction method.\n- Remove unnecessary imports from the test file.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "573ffda66b5499d18b34e3be5f257dd6765c7593",
+      "seconds": 5.6,
+      "message": "test: add test for deprecated --files-only flag\n\n- Add a new test case for the deprecated --files-only flag.\n- Verify that a DeprecationWarning is issued when using the flag.\n- Ensure the command still executes with the expected exit code.\n- Use the tmp_commitizen_project fixture for test isolation.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "4cc280e4cfb0b377d4b02182ddc2829431f7e17b",
+      "seconds": 6.0,
+      "message": "test: refactor command decoding tests\n\n- Refactor UTF-8 and CP1250 tests to use pytest parameterization.\n- Simplify test logic by removing unnecessary loops.\n- Update invalid bytes test to remove redundant loop.\n- Improve test readability by using direct assertions.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "e394765da5e9947101ca662ef535d126026c980b",
+      "seconds": 10.2,
+      "message": "docs: update changelog command documentation\n\n- Update supported changelog formats to include asciidoc, restructuredtext, and textile.\n- Add documentation for --dry-run, --export-template, and --version-scheme options.\n- Update --extra and --file-name descriptions to reflect current behavior.\n- Add --tag-format and --merge-prerelease flag documentation.\n- Add configuration options for change_type_map, change_type_order, and encoding.\n- Clarify that some options are only available in the configuration file.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "988c81f1e82a82332f55c70b44a1bc966a5d54e0",
+      "seconds": 6.6,
+      "message": "fix: handle empty configuration files and improve validation\n\n- Add error handling for JSON decoding in JSONConfig.\n- Update YAMLConfig to verify config_doc is not None.\n- Add tests for empty JSON configuration files.\n- Add tests for empty YAML configuration files.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "f6aef690e7471f648c0228ee55c2bedfc7acf372",
+      "seconds": 9.4,
+      "message": "refactor: simplify and consolidate tests in test_check_command.py\n\n- Refactor Jira command tests to use pytest parameterization.\n- Remove redundant test functions for Jira command validation.\n- Simplify test arguments for valid message checks.\n- Update mock data for commit message validation tests.\n- Fix a typo in the commit log test data.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "51b99b05020868a1a22d86f0868b10920fab4652",
+      "seconds": 7.5,
+      "message": "ci: use --no-sync flag for uv run commands\n\n- Add --no-sync flag to uv run commands in docspublish.yml.\n- Add --no-sync flag to uv run commands in pythonpackage.yml.\n- Update pre-commit hooks to use --no-sync for formatting and linting.\n- Optimize CI and local development workflows by preventing unnecessary syncs.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "1da871e4adebd331e586b131132bf5dbb73a1162",
+      "seconds": 15.3,
+      "message": "refactor: update configuration file resolution and priority\n\n- Refactor `_resolve_config_paths` to return a list of paths instead of yielding.\n- Update configuration file priority to prioritize `.cz.toml` and `cz.toml` over `pyproject.toml`.\n- Improve logic to ensure unique configuration file candidates are collected.\n- Extract `_create_config_from_path` to handle file reading and configuration creation.\n- Update documentation to reflect the new configuration file search order.\n- Expand test coverage for multiple configuration file detection and warning logic.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "63c529d6f413ebfa470013b61895f3652cd76fd1",
+      "seconds": 6.2,
+      "message": "docs: document the --config option for configuration files\n\n- Add a note about the --config option for specifying configuration files.\n- Describe the behavior when using the --config flag.\n- Explain the errors raised for missing or empty configuration files.\n- Provide a code example for using the --config flag.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "8b10e22689cdaf2c6f7adc70c8fe2241fe0f9404",
+      "seconds": 13.4,
+      "message": "fix: skip terminal queries when input is disabled\n\n- Add executeQuery method to skip queries when input is disabled.\n- Update event loop to use executeQuery for terminal queries.\n- Update documentation for clipboard, color, and cursor commands.\n- Add regression tests for input-disabled scenarios.\n- Fix potential shell input leakage when reading terminal responses.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "af9a33e9c43b3950682c415c27526cc6402ece6f",
+      "seconds": 3.9,
+      "message": "docs: remove redundant comment about Windows SIGWINCH support",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "5a1632b76cc3aafba39152dfdfed3d48be681e37",
+      "seconds": 10.8,
+      "message": "refactor: make image clip a pointer to rectangle\n\n- Change Clip to a pointer to image.Rectangle to support nil values.\n- Update renderer to clone the clip to ensure independent ownership.\n- Add sameClip helper to compare rectangles while handling nil pointers.\n- Update imageBounds to handle empty clips and nil values correctly.\n- Update tests to verify clip behavior and ownership.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "1101378742f51ae097e2a9bcc6f846c6bbebc52d",
+      "seconds": 7.6,
+      "message": "fix: ensure natural-size images maintain dimensions during scroll\n\n- Update image layout logic to ignore X and Y offsets for natural-size images.\n- Fix image box calculation to use full screen dimensions instead of relative offsets.\n- Update documentation in image.go to clarify scrolling behavior.\n- Add a new test case to verify that natural-size images do not change size when scrolled.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "882727b7304802aebf4513bde83a2d7751c81687",
+      "seconds": 7.9,
+      "message": "docs: update tutorial and example links to use main branch\n\n- Update tutorial links to point to the main branch instead of master.\n- Update example links to point to the main branch instead of master.\n- Update links in the basics tutorial README.\n- Update links in the commands tutorial README.\n- Update links in the composable-views example.\n- Update links in the tea.go file header.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "59f574f7929470a699d592f5284af55e1b0be25b",
+      "seconds": 14.0,
+      "message": "refactor: simplify image redraw logic\n\n- Remove redundant `imageRows` and `textChangedUnder` checks.\n- Use `scr.Painted` to detect if text was written over an image.\n- Simplify `drawImagesOver` signature by removing `prev` map.\n- Update tests to verify background preservation and wide cell handling.\n- Update golden files to reflect new rendering behavior.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "faf4dcf54a92bab2fe3bf6f4715adf44f2fc245d",
+      "seconds": 6.3,
+      "message": "fix: handle pending erase during flush\n\n- Add pendingErase flag to cursedRenderer.\n- Update flush to skip redundant updates when an erase is pending.\n- Reset pendingErase flag during the flush process.\n- Set pendingErase flag during resize operations.\n- Set pendingErase flag during clearScreen calls.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "1b8005fc10b235970f0414788339b18bcb6d6885",
+      "seconds": 6.4,
+      "message": "fix: ensure ReleaseTerminal is non-blocking when input is nil\n\n- Move waitForReadLoop call to occur after cancelReader.Cancel().\n- Ensure ReleaseTerminal returns immediately when no input reader is present.\n- Add a test case to verify non-blocking behavior for ReleaseTerminal.\n- Import the time package for duration measurements in tests.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "faa0b9c36ba2d2ed00d8b9e16b8ff61bd7f28e0b",
+      "seconds": 5.7,
+      "message": "fix: improve error handling in renderer\n\n- Add error checking to insertAbove method.\n- Wrap writing errors with context in cursedRenderer.\n- Remove redundant prealloc lint comment in compactCmds.\n- Add errcheck lint comment to eventLoop.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "bf97222f608ec6745f3b42d6e5223a62d1e3d5f1",
+      "seconds": 6.9,
+      "message": "feat: add notify example\n\n- Add a new notify example to the examples directory.\n- Implement a program that sends desktop notifications using Bubble Tea.\n- Provide options to send notifications only when the window is unfocused.\n- Update the examples README to include the new notify section.\n- Add support for tracking notification status and click events.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "d7f7246ed44b5786a2e9e43966c1be8cad76f614",
+      "seconds": 8.2,
+      "message": "feat: share image sequences based on background and dimensions\n\n- Add a seqKey struct to identify unique image sequences.\n- Update picture struct to store a map of sequences.\n- Refactor overlaySeq to reuse existing sequences when possible.\n- Implement sequence cleanup to remove unused sequences.\n- Add a test case to verify shared sequences across different positions.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "dd5ffc3f8966e8e8becb83c9316302b2ba3a5507",
+      "seconds": 10.6,
+      "message": "fix(renderer): handle screen redraw when inserting lines above\n\n- Implement redraw logic when new lines exceed available screen space.\n- Erase and reposition the frame when it is pushed into the scrollback.\n- Ensure correct scrolling behavior when space is sufficient.\n- Add tests for various screen and frame size configurations.\n- Fix potential issues with view flushing during insertion.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "c535f4446e52b1fe3b2e5daefb913a8d10f14a4d",
+      "seconds": 7.4,
+      "message": "test: add test for images on alt screen rows\n\n- Add TestImagesAltScreenRows to verify correct rendering behavior.\n- Verify that rows covered by images retain their text after the image is removed.\n- Ensure see-through parts of images maintain colors between frames.\n- Test across multiple protocols including Kitty, Sixel, and iTerm2.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "e7e89c41e50cd56d032bb0885f9fa959bbd3743f",
+      "seconds": 4.8,
+      "message": "build: update typescript configuration and build target\n\n- Update module to esnext and moduleResolution to bundler.\n- Enable isolatedModules and verbatimModuleSyntax.\n- Update tsup target to node18.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "203712750c2099df5ba6bccd88a484c86e157671",
+      "seconds": 6.2,
+      "message": "fix(remote): handle HTTP errors and add rate limit documentation\n\n- Add error_for_status() check to remote client requests.\n- Update remote module to handle non-success HTTP statuses.\n- Add documentation for handling remote Git service API rate limits.\n- Provide instructions for using offline mode to bypass remote calls.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "d7a47bb03ed794a9f8701f801600e06d8dbde834",
+      "seconds": 4.1,
+      "message": "ci: skip codecov upload for dependabot\n\n- Add a conditional check to skip codecov uploads for dependabot.\n- Update the file key from `file` to `files` in the codecov action.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "03a9c8026a25a3cca10441c910197eee20eef7a8",
+      "seconds": 6.1,
+      "message": "feat: add default missing value for prepend option\n\n- Add num_args constraint to the prepend option.\n- Set default missing value for the prepend option.\n- Update documentation to show optional path for prepend.\n- Add example for using prepend without a specific path.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "d838e9fe1e6110cf1a434a7e9f618e2bffd08a3b",
+      "seconds": 6.1,
+      "message": "docs(website): update global configuration documentation\n\n- Update the description of project configuration files.\n- Replace home directory section with Global Configuration.\n- Describe the `config_dir()` behavior for different platforms.\n- Add support for legacy macOS paths for backwards compatibility.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "b7c25f8fb92ff94c7e5bd5320914a7050f7d1507",
+      "seconds": 16.3,
+      "message": "feat: add support for user-defined templates\n\n- Add `templates_dir` and `list_templates` options to the CLI.\n- Implement `BuiltinConfig::get_config_from` to prioritize user-defined templates.\n- Add `list_templates` method to retrieve both built-in and user-defined templates.\n- Update `init_config_from` to support template directory overrides.\n- Add unit tests for template listing, validation, and overriding.\n- Update documentation to include usage for custom templates.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "3fc238ac8d81d5e258e25f321a07543adc4a69f8",
+      "seconds": 4.1,
+      "message": "docs: add configuration schema link\n\n- Add a tip block to the configuration documentation.\n- Link to the SchemaStore for the configuration schema.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "3a6195fb9fbaec9b5c4f6edfef5d024287ffe9a4",
+      "seconds": 11.9,
+      "message": "docs: release version 2.13.0\n\n- Add new blog post for version 2.13.0.\n- Update announcement bar to reference version 2.13.0.\n- Update version 2.12.0 blog title.\n- Add new log comparison images.\n- Update docusaurus configuration for search and links.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "de7cf022e9d33a8ecdaf44fe56445a9d02fc1f1a",
+      "seconds": 6.9,
+      "message": "fix(remote): handle unreleased tags and missing timestamps\n\n- Add a new test fixture for unreleased tags missing release commits.\n- Update the test workflow to include the new fixture.\n- Refactor the remote commit filtering logic to handle missing timestamps.\n- Ensure commits are skipped when the current release is unreleased.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "772e01d92f62ebf5bc01e57d06957d61ef88d43c",
+      "seconds": 9.5,
+      "message": "feat: support nested git tags\n\n- Add support for resolving nested tags to the final commit using peel.\n- Refactor contributor sorting to use sort_by_key for better performance.\n- Add a new test case for nested tag resolution.\n- Add a new test fixture for nested tags.\n- Update the test workflow to include the nested tags test.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "e7057dd2a80f8af6abf6be6238c98a42ccc116f4",
+      "seconds": 8.7,
+      "message": "test: add end-to-end crawling test with Playwright\n\n- Add Playwright configuration for multi-browser testing.\n- Create a crawl test to detect console errors and warnings.\n- Install Playwright and Chalk as development dependencies.\n- Update gitignore to exclude Playwright test results and reports.",
+      "follows_rules": true,
+      "notices": [
+        "Lockfile contents were not sent: website/yarn.lock"
+      ]
+    },
+    {
+      "commit": "87eecc5d377c8aae07d02fb9b5228de92f9d9ef3",
+      "seconds": 7.7,
+      "message": "fix: strip [bot] suffix from GitHub usernames\n\n- Add logic to strip [bot] from GitHub usernames in release notes.\n- Update examples to handle bot usernames correctly.\n- Update documentation to reflect the new username formatting.\n- Fix broken Markdown mentions caused by bot suffixes.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "0ae2844ab6d6d1ccf78a2975b8132769fc35b302",
+      "seconds": 6.7,
+      "message": "fix(importMetaGlob): remove redundant root-based import path logic\n\n- Remove check for absolute root paths in importMetaGlob.\n- Update snapshot files to reflect relative path changes.\n- Fix inconsistencies in relative path resolution.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "b6948bb55d0de715346a99030c7dcb2035f492aa",
+      "seconds": 4.3,
+      "message": "docs: update pnpm link instructions\n\n- Update the pnpm link command in the guide.\n- Remove the global flag from the link command.\n- Update the corresponding instruction text.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "1a065640083cafe5ae8b981b9bbfb4b0ddf93632",
+      "seconds": 7.0,
+      "message": "refactor(build): split import analysis plugin into separate concerns\n\n- Extract chunk hashing logic into a dedicated preloadHashPlugin.\n- Move modern flag handling to the main import analysis plugin.\n- Simplify the renderChunk logic by removing redundant conditional checks.\n- Update the plugin registration order to include the new preloadHashPlugin.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "b0dd5a993fd2f95c8cb2190a3ca4296bc9e06359",
+      "seconds": 12.1,
+      "message": "feat: improve port detection and allocation logic\n\n- Add a pre-check for port availability on wildcard addresses.\n- Implement a dedicated `tryBindServer` helper to handle connection attempts.\n- Refactor `httpServerStart` to iterate through available ports systematically.\n- Add comprehensive tests for port conflict detection and fallback logic.\n- Improve error handling for non-EADDRINUSE errors during binding.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "c13a37b53ec673e5a9053355fce3b9c4528fd917",
+      "seconds": 4.7,
+      "message": "docs: update documentation links in tailwind configurations\n\n- Update documentation links in tailwind-v3 config.\n- Update documentation links in tailwind config.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "1527f358182de0dfde1eea905edb0f87a9b808b9",
+      "seconds": 5.0,
+      "message": "fix(create-vite): simplify tanstack-router and vike-solid commands\n\n- Remove the --template flag from the tanstack-router command.\n- Remove the --template flag from the vike-solid command.\n- Update the command strings to use direct framework flags.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "648bd04933093d0aac9565f21a49811437776886",
+      "seconds": 11.7,
+      "message": "fix(build): handle shared pure CSS chunks in import map\n\n- Add `getImportMap` helper to parse chunk import maps from the bundle.\n- Refactor `buildImportAnalysisPlugin` to use the new `getImportMap` helper.\n- Update `cssPostPlugin` to resolve chunk names using the import map.\n- Add test cases to verify shared pure CSS chunks are handled correctly.\n- Fix potential 404 errors when shared CSS modules are removed from output.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "9ce3036d31d4e56b8ef3730a39a7f0e54baa951f",
+      "seconds": 20.9,
+      "message": "feat: introduce server.ws for WebSocket configuration\n\n- Add `server.ws` option to configure WebSocket connections.\n- Deprecate `server.hmr` for WebSocket-related options.\n- Implement `setupHmrWsOptionCompat` to sync legacy `server.hmr` settings to `server.ws`.\n- Update internal server logic to use `server.ws` for host, port, and path resolution.\n- Update documentation to reflect the new `server.ws` configuration and deprecate old options.\n- Add regression tests for configuration merging and synchronization between `hmr` and `ws`.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "6f763486cb98fa467abca57560164c3e2411148d",
+      "seconds": 10.8,
+      "message": "feat: add position tracking to import.meta.glob parsing errors\n\n- Update the error helper to accept and store a position argument.\n- Enhance error reporting for invalid argument counts in glob imports.\n- Add position tracking for non-string values in glob arguments.\n- Include position data for dynamic template literal errors.\n- Provide specific positions for literal-only requirements.\n- Update tests to verify the `pos` property on various error types.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "201293095cf0771e17770f0a7f0cbc360efd1bb0",
+      "seconds": 7.8,
+      "message": "docs: update team member information\n\n- Update Anthony Fu's organization and description.\n- Add new team member sapphi-red.\n- Move Dominik G. to the emeriti list.\n- Update organization details for Vladimir and Hiroshi Ogawa.\n- Remove redundant entry for green.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "2601eed4d764f21809652dbba745d0f38b47146c",
+      "seconds": 6.7,
+      "message": "test: enable bundled dev tests in js-sourcemap\n\n- Add bundledDevUnsupported helper for test tagging.\n- Update test cases to include projectFileServingUnsupported tag.\n- Update test cases to include clientOptimizerUnsupported tag.\n- Remove skipIf conditions for bundled dev tests.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "58d836f4e717d1d6a2101f03dce35720c6804efb",
+      "seconds": 5.7,
+      "message": "docs: update deployment platform guidelines\n\n- Move contribution guidelines for new deployment platforms to the top of the file.\n- Remove the redundant comment block from the bottom of the file.\n- Update the formatting for the Flightcontrol deployment section.",
+      "follows_rules": true,
+      "notices": []
+    },
+    {
+      "commit": "8579189bae8626b6ddab55a09325e209d62e027e",
+      "seconds": 9.6,
+      "message": "fix(deps): support deep imports from .svelte files during dependency scan\n\n- Update the dependency scanner to allow processing of non-node_modules files.\n- Add a new test case for discovering deep imports with custom extensions.\n- Create a new playground test for .svelte deep imports.\n- Implement a plugin to transform .svelte files into JS during optimization.\n- Add a helper to extract script content from Svelte files.",
+      "follows_rules": true,
+      "notices": []
+    }
+  ]
+}

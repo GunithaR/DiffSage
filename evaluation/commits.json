@@ -1,0 +1,402 @@
+[
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "e0de830db6bc432a057f5bec0b430f03f5ad07a1",
+    "human_subject": "feat(cmd/version): add support for `--next USE_GIT_COMMITS`",
+    "files": 7,
+    "lines": 269
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "88328040b0acb8b2c2b57e60ff745191ed09d137",
+    "human_subject": "docs(auto_check.md): rewrite to make the doc read more smoothly, update possibly stale information",
+    "files": 1,
+    "lines": 120
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "6c3107c26932f68e6c8e0f9741c81738c7de1ef1",
+    "human_subject": "docs: add git config user.* to commit successfully",
+    "files": 1,
+    "lines": 4
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "1250eba493466daabe3e9aa092ecca3dab5f275d",
+    "human_subject": "test(init): cover cz without descriptions",
+    "files": 2,
+    "lines": 44
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "573ffda66b5499d18b34e3be5f257dd6765c7593",
+    "human_subject": "test: add deprecated test back",
+    "files": 1,
+    "lines": 10
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "4cc280e4cfb0b377d4b02182ddc2829431f7e17b",
+    "human_subject": "test(test_cmd): minor refactoring tests",
+    "files": 1,
+    "lines": 32
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "e394765da5e9947101ca662ef535d126026c980b",
+    "human_subject": "docs: add missing settings for changelog",
+    "files": 2,
+    "lines": 143
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "988c81f1e82a82332f55c70b44a1bc966a5d54e0",
+    "human_subject": "fix(config): fix contains_commitizen_section failing for completely empty files",
+    "files": 3,
+    "lines": 23
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "f6aef690e7471f648c0228ee55c2bedfc7acf372",
+    "human_subject": "test(check): shorten tests and dedup logic",
+    "files": 1,
+    "lines": 98
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "51b99b05020868a1a22d86f0868b10920fab4652",
+    "human_subject": "ci(uv): prevent auto sync on run",
+    "files": 3,
+    "lines": 10
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "1da871e4adebd331e586b131132bf5dbb73a1162",
+    "human_subject": "fix(config): ensure the actually used config file is correct, better test coverage",
+    "files": 4,
+    "lines": 253
+  },
+  {
+    "repository": "commitizen-tools/commitizen",
+    "language": "Python",
+    "commit": "63c529d6f413ebfa470013b61895f3652cd76fd1",
+    "human_subject": "docs(config/configuration_file.md): document --config option",
+    "files": 1,
+    "lines": 8
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "8b10e22689cdaf2c6f7adc70c8fe2241fe0f9404",
+    "human_subject": "fix: skip capability queries when input is disabled",
+    "files": 8,
+    "lines": 212
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "af9a33e9c43b3950682c415c27526cc6402ece6f",
+    "human_subject": "chore: remove deprecated windows note",
+    "files": 1,
+    "lines": 4
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "5a1632b76cc3aafba39152dfdfed3d48be681e37",
+    "human_subject": "fix: hide images whose clip is empty",
+    "files": 5,
+    "lines": 59
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "1101378742f51ae097e2a9bcc6f846c6bbebc52d",
+    "human_subject": "fix: keep natural-size images the same size as they scroll",
+    "files": 3,
+    "lines": 22
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "882727b7304802aebf4513bde83a2d7751c81687",
+    "human_subject": "docs: fix links to tutorials & examples",
+    "files": 4,
+    "lines": 18
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "59f574f7929470a699d592f5284af55e1b0be25b",
+    "human_subject": "fix: redraw Sixel and iTerm2 images only when text overwrites them",
+    "files": 5,
+    "lines": 130
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "faf4dcf54a92bab2fe3bf6f4715adf44f2fc245d",
+    "human_subject": "fix: pendingErase in cursedRenderer",
+    "files": 1,
+    "lines": 6
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "1b8005fc10b235970f0414788339b18bcb6d6885",
+    "human_subject": "fix: avoid terminal wait without input",
+    "files": 2,
+    "lines": 16
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "faa0b9c36ba2d2ed00d8b9e16b8ff61bd7f28e0b",
+    "human_subject": "fix: lint issues",
+    "files": 3,
+    "lines": 10
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "bf97222f608ec6745f3b42d6e5223a62d1e3d5f1",
+    "human_subject": "docs: add notify example",
+    "files": 2,
+    "lines": 98
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "d7f7246ed44b5786a2e9e43966c1be8cad76f614",
+    "human_subject": "perf: encode a picture shown in several places once",
+    "files": 2,
+    "lines": 85
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "dd5ffc3f8966e8e8becb83c9316302b2ba3a5507",
+    "human_subject": "fix: keep an inline view whole when printed lines don't fit above it",
+    "files": 2,
+    "lines": 134
+  },
+  {
+    "repository": "charmbracelet/bubbletea",
+    "language": "Go",
+    "commit": "c535f4446e52b1fe3b2e5daefb913a8d10f14a4d",
+    "human_subject": "test: check images on the alt screen when only changed rows are drawn",
+    "files": 1,
+    "lines": 39
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "e7e89c41e50cd56d032bb0885f9fa959bbd3743f",
+    "human_subject": "build(npm): optimize tsup and tsconfig for node 18+ cli",
+    "files": 2,
+    "lines": 10
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "203712750c2099df5ba6bccd88a484c86e157671",
+    "human_subject": "revert(remote): use `reqwest::Response::error_for_status`",
+    "files": 2,
+    "lines": 19
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "d7a47bb03ed794a9f8701f801600e06d8dbde834",
+    "human_subject": "chore(ci): fix codecov action inputs and skip upload for dependabot PRs",
+    "files": 1,
+    "lines": 3
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "03a9c8026a25a3cca10441c910197eee20eef7a8",
+    "human_subject": "feat(args): add default value for --prepend option",
+    "files": 3,
+    "lines": 11
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "d838e9fe1e6110cf1a434a7e9f618e2bffd08a3b",
+    "human_subject": "docs(website): correct global configuration paths",
+    "files": 1,
+    "lines": 23
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "b7c25f8fb92ff94c7e5bd5320914a7050f7d1507",
+    "human_subject": "feat(cli): support user-defined templates for --init",
+    "files": 6,
+    "lines": 320
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "3fc238ac8d81d5e258e25f321a07543adc4a69f8",
+    "human_subject": "docs(website): mention the config schema link",
+    "files": 1,
+    "lines": 6
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "3a6195fb9fbaec9b5c4f6edfef5d024287ffe9a4",
+    "human_subject": "docs(website): add highlights for 2.13.0",
+    "files": 5,
+    "lines": 212
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "de7cf022e9d33a8ecdaf44fe56445a9d02fc1f1a",
+    "human_subject": "fix(remote): avoid false first-time contributors when tag timestamp missing",
+    "files": 5,
+    "lines": 32
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "772e01d92f62ebf5bc01e57d06957d61ef88d43c",
+    "human_subject": "fix(git): handle nested annotated tags",
+    "files": 6,
+    "lines": 104
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "e7057dd2a80f8af6abf6be6238c98a42ccc116f4",
+    "human_subject": "test(website): add site crawler for console error",
+    "files": 4,
+    "lines": 143
+  },
+  {
+    "repository": "orhun/git-cliff",
+    "language": "Rust",
+    "commit": "87eecc5d377c8aae07d02fb9b5228de92f9d9ef3",
+    "human_subject": "fix(templates): strip [bot] suffix from GitHub mentions",
+    "files": 3,
+    "lines": 18
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "0ae2844ab6d6d1ccf78a2975b8132769fc35b302",
+    "human_subject": "refactor(glob): do not rewrite import path for absolute base",
+    "files": 2,
+    "lines": 11
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "b6948bb55d0de715346a99030c7dcb2035f492aa",
+    "human_subject": "docs: update `pnpm link` command in guide",
+    "files": 1,
+    "lines": 4
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "1a065640083cafe5ae8b981b9bbfb4b0ddf93632",
+    "human_subject": "perf(build): skip build import analysis hooks for unaffected chunks",
+    "files": 1,
+    "lines": 69
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "b0dd5a993fd2f95c8cb2190a3ca4296bc9e06359",
+    "human_subject": "feat(dev): detect port conflicts on wildcard hosts",
+    "files": 2,
+    "lines": 263
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "c13a37b53ec673e5a9053355fce3b9c4528fd917",
+    "human_subject": "chore: fix tailwind playground comments",
+    "files": 2,
+    "lines": 4
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "1527f358182de0dfde1eea905edb0f87a9b808b9",
+    "human_subject": "fix(create-vite): tanstack cli `--template` is deprecated",
+    "files": 1,
+    "lines": 4
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "648bd04933093d0aac9565f21a49811437776886",
+    "human_subject": "fix: strip pure CSS chunk imports when chunkImportMap is enabled",
+    "files": 10,
+    "lines": 93
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "9ce3036d31d4e56b8ef3730a39a7f0e54baa951f",
+    "human_subject": "feat: rename `server.hmr` options to `server.ws` options",
+    "files": 10,
+    "lines": 351
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "6f763486cb98fa467abca57560164c3e2411148d",
+    "human_subject": "feat(glob): point parse errors at the offending argument",
+    "files": 2,
+    "lines": 84
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "201293095cf0771e17770f0a7f0cbc360efd1bb0",
+    "human_subject": "docs: update team page",
+    "files": 1,
+    "lines": 60
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "2601eed4d764f21809652dbba745d0f38b47146c",
+    "human_subject": "test: tag bundled-dev skips in the js-sourcemap playground",
+    "files": 1,
+    "lines": 30
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "58d836f4e717d1d6a2101f03dce35720c6804efb",
+    "human_subject": "chore: move static-deploy comment to top",
+    "files": 1,
+    "lines": 32
+  },
+  {
+    "repository": "vitejs/vite",
+    "language": "TypeScript",
+    "commit": "8579189bae8626b6ddab55a09325e209d62e027e",
+    "human_subject": "fix(optimizer): scan deep imports with custom extensions",
+    "files": 7,
+    "lines": 80
+  }
+]

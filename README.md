@@ -10,9 +10,51 @@ same steps and format on every run, secrets redacted before anything leaves your
 and nothing committed or created until you confirm it. It builds on Git and the GitHub
 CLI, and Git stays the single source of truth.
 
-It is for teams that want every commit and pull request to follow the same rules and keep
-secrets out of AI requests, using cheap models, inside the normal `git commit` and CI
-flow.
+![DiffSage rejects "fixed stuff" as a commit message, then drafts one that follows the rules](https://raw.githubusercontent.com/GunithaR/DiffSage/main/docs/demo/demo.gif)
+
+## Set It Up in a Repository
+
+```bash
+pipx install diffsage
+diffsage auth set gemini
+diffsage hooks install
+```
+
+Now a plain `git commit` opens your editor with a drafted message, and a message that
+breaks the rules is rejected with the reason. No API key? Skip the second line and use
+`diffsage hooks install --check-only` to check messages without the AI, or use
+[a model on your own computer](#using-a-local-model-or-your-companys-ai-endpoint).
+
+## Who It Is For
+
+**A good fit:**
+
+- Teams that want every commit and pull request to follow the same rules, whoever or
+  whatever wrote it
+- Repositories where code may go only to an AI provider the company chose, or to none
+- Projects whose changelog or releases are built from Conventional Commits
+
+**Probably not for you:** one developer who already commits through a coding agent and is
+happy with its messages. See [below](#why-diffsage-instead-of-a-coding-agent).
+
+## How Well It Works
+
+Measured on 31 December 2026 on 50 real commits from four public projects (Python, Go,
+Rust and TypeScript), chosen by a script:
+
+| Model | Follow the rules | Accepted without edits | Median time | Slowest |
+|---|---|---|---|---|
+| `gemini-3.5-flash-lite` | 100% | 62% | 3.2 s | 33.3 s |
+| `gemma4:12b`, on a 16 GB Apple M5 Mac | 100% | 36% | 7.5 s | 20.9 s |
+
+**Follow the rules** is about the format, which DiffSage checks itself. **Accepted without
+edits** is one reviewer's answer to "would you commit it as it is?", with the authors
+hidden. The same reviewer accepted 40% of the first lines that people had written for
+these commits. That reviewer also wrote DiffSage, so read these as a guide, not as proof.
+Expect to edit some drafts: that is why DiffSage always asks first.
+
+How the commits were chosen, what was measured and its limits are in
+[evaluation/](https://github.com/GunithaR/DiffSage/tree/main/evaluation).
 
 ---
 
@@ -32,7 +74,7 @@ tight permissions and a predictable cost. That is what DiffSage is for:
 | Permissions | A general agent with shell and file access | Reads Git, writes one commit or pull request, nothing else |
 | Cost and speed | A full agent session on a large model | One small request to a cheap model |
 | Without AI | — | `diffsage commit --check` enforces the commit format in a git hook or CI, with no API key |
-| Team rules | Each developer's own prompts | Shared settings in the repository's `.diffsage.toml` today; team rules planned |
+| Team rules | Each developer's own prompts | One set of rules in the repository's `.diffsage.toml`, or its commitlint configuration, for everyone and CI |
 | Where it runs | Inside the agent's session | Your terminal, git hooks and CI |
 | Model choice | The vendor's models | Gemini, or any local, self-hosted or company model with an OpenAI-compatible API (see [below](#using-a-local-model-or-your-companys-ai-endpoint)) |
 
@@ -1042,6 +1084,7 @@ Additional project documentation is available within the repository.
 | `docs/conventions.md` | Coding conventions and project standards |
 | `docs/vision.md` | Project vision and scope |
 | `docs/automation.md` | `--json` output and exit codes: the contract for hooks, scripts and CI |
+| `docs/coding-agents-windows.md` | Setting DiffSage up on Windows for a coding agent, step by step |
 | `docs/changelog.md` | Project changes and milestones |
 | `docs/adrs/ADR-*` | Architecture Decision Records (ADRs) |
 | `CONTRIBUTING.md` | Setting up, the checks, and how changes are merged |
@@ -1051,8 +1094,8 @@ Additional project documentation is available within the repository.
 
 # Roadmap
 
-The planned features are all in place. Next is showing how well they work: measuring
-DiffSage on real repositories, and a documentation site.
+The planned features are all in place, and [measured on real commits](#how-well-it-works).
+Next are a documentation site and what people outside the project find when they use it.
 
 Not planned: merge and conflict assistance, repository summaries and branch naming. Coding
 agents do these better with the whole codebase as context ([ADR-015](docs/adrs/ADR-015-team-workflow-policy-positioning.md)).
@@ -1075,6 +1118,9 @@ re-implementing those steps, and the team's rules then apply to its work too:
 
 See [Using DiffSage in Scripts and CI](#using-diffsage-in-scripts-and-ci) and
 [docs/automation.md](docs/automation.md).
+
+An agent that writes its own messages needs only the check, with no API key: step by step in
+[Using DiffSage with a Coding Agent on Windows](docs/coding-agents-windows.md).
 
 ---
 
