@@ -1,0 +1,1052 @@
+[
+  {
+    "commit": "573ffda66b5499d18b34e3be5f257dd6765c7593",
+    "source": "human",
+    "message": "test: add deprecated test back",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "573ffda66b5499d18b34e3be5f257dd6765c7593",
+    "source": "gemini-3.5-flash-lite",
+    "message": "test(bump): add test for files-only deprecation warning",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "573ffda66b5499d18b34e3be5f257dd6765c7593",
+    "source": "gemma4-12b",
+    "message": "test: add test for deprecated --files-only flag\n\n- Add a new test case for the deprecated --files-only flag.\n- Verify that a DeprecationWarning is issued when using the flag.\n- Ensure the command still executes with the expected exit code.\n- Use the tmp_commitizen_project fixture for test isolation.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "c13a37b53ec673e5a9053355fce3b9c4528fd917",
+    "source": "gemma4-12b",
+    "message": "docs: update documentation links in tailwind configurations\n\n- Update documentation links in tailwind-v3 config.\n- Update documentation links in tailwind config.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "c13a37b53ec673e5a9053355fce3b9c4528fd917",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs: fix grammar in Tailwind playground configuration comments",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "c13a37b53ec673e5a9053355fce3b9c4528fd917",
+    "source": "human",
+    "message": "chore: fix tailwind playground comments",
+    "first_line": "wrong type",
+    "whole": null
+  },
+  {
+    "commit": "1b8005fc10b235970f0414788339b18bcb6d6885",
+    "source": "gemma4-12b",
+    "message": "fix: ensure ReleaseTerminal is non-blocking when input is nil\n\n- Move waitForReadLoop call to occur after cancelReader.Cancel().\n- Ensure ReleaseTerminal returns immediately when no input reader is present.\n- Add a test case to verify non-blocking behavior for ReleaseTerminal.\n- Import the time package for duration measurements in tests.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "1b8005fc10b235970f0414788339b18bcb6d6885",
+    "source": "human",
+    "message": "fix: avoid terminal wait without input",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "1b8005fc10b235970f0414788339b18bcb6d6885",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(exec): avoid waiting for read loop when input is nil",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "b0dd5a993fd2f95c8cb2190a3ca4296bc9e06359",
+    "source": "gemma4-12b",
+    "message": "feat: improve port detection and allocation logic\n\n- Add a pre-check for port availability on wildcard addresses.\n- Implement a dedicated `tryBindServer` helper to handle connection attempts.\n- Refactor `httpServerStart` to iterate through available ports systematically.\n- Add comprehensive tests for port conflict detection and fallback logic.\n- Improve error handling for non-EADDRINUSE errors during binding.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "b0dd5a993fd2f95c8cb2190a3ca4296bc9e06359",
+    "source": "human",
+    "message": "feat(dev): detect port conflicts on wildcard hosts",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "b0dd5a993fd2f95c8cb2190a3ca4296bc9e06359",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(vite): improve port availability detection for wildcard hosts\n\n- Add wildcard host pre-check to avoid interface conflicts.\n- Implement robust port binding and error handling helpers.\n- Throw appropriate errors when no available ports are found.\n- Add comprehensive test suite for port fallback scenarios.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "e7e89c41e50cd56d032bb0885f9fa959bbd3743f",
+    "source": "gemma4-12b",
+    "message": "build: update typescript configuration and build target\n\n- Update module to esnext and moduleResolution to bundler.\n- Enable isolatedModules and verbatimModuleSyntax.\n- Update tsup target to node18.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "e7e89c41e50cd56d032bb0885f9fa959bbd3743f",
+    "source": "human",
+    "message": "build(npm): optimize tsup and tsconfig for node 18+ cli",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "e7e89c41e50cd56d032bb0885f9fa959bbd3743f",
+    "source": "gemini-3.5-flash-lite",
+    "message": "chore(npm): update TypeScript build configuration\n\n- Update module system to esnext in tsconfig.json.\n- Switch module resolution strategy to bundler.\n- Enable isolated modules and verbatim module syntax.\n- Update build target to node18 in tsup config.",
+    "first_line": "wrong type",
+    "whole": "wrong type"
+  },
+  {
+    "commit": "1527f358182de0dfde1eea905edb0f87a9b808b9",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(create-vite): remove obsolete template flag from tanstack cli commands",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "1527f358182de0dfde1eea905edb0f87a9b808b9",
+    "source": "gemma4-12b",
+    "message": "fix(create-vite): simplify tanstack-router and vike-solid commands\n\n- Remove the --template flag from the tanstack-router command.\n- Remove the --template flag from the vike-solid command.\n- Update the command strings to use direct framework flags.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "1527f358182de0dfde1eea905edb0f87a9b808b9",
+    "source": "human",
+    "message": "fix(create-vite): tanstack cli `--template` is deprecated",
+    "first_line": "misses the main point",
+    "whole": null
+  },
+  {
+    "commit": "dd5ffc3f8966e8e8becb83c9316302b2ba3a5507",
+    "source": "gemma4-12b",
+    "message": "fix(renderer): handle screen redraw when inserting lines above\n\n- Implement redraw logic when new lines exceed available screen space.\n- Erase and reposition the frame when it is pushed into the scrollback.\n- Ensure correct scrolling behavior when space is sufficient.\n- Add tests for various screen and frame size configurations.\n- Fix potential issues with view flushing during insertion.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "dd5ffc3f8966e8e8becb83c9316302b2ba3a5507",
+    "source": "human",
+    "message": "fix: keep an inline view whole when printed lines don't fit above it",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "dd5ffc3f8966e8e8becb83c9316302b2ba3a5507",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(renderer): handle insert above when lines exceed screen capacity\n\n- Calculate whether inserted lines exceed the available screen height.\n- Erase the existing frame and redraw it below new lines when space is insufficient.\n- Handle immediate flushing for views entering alternative screens during redraws.\n- Add comprehensive unit tests covering overflow scenarios for insert above operations.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "6c3107c26932f68e6c8e0f9741c81738c7de1ef1",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs(images): configure git user details in commit tape",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "6c3107c26932f68e6c8e0f9741c81738c7de1ef1",
+    "source": "human",
+    "message": "docs: add git config user.* to commit successfully",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "6c3107c26932f68e6c8e0f9741c81738c7de1ef1",
+    "source": "gemma4-12b",
+    "message": "docs: update git configuration steps in commit.tape\n\n- Add git config user.email command.\n- Add git config user.name command.\n- Update interactive screenshot script.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "1da871e4adebd331e586b131132bf5dbb73a1162",
+    "source": "gemma4-12b",
+    "message": "refactor: update configuration file resolution and priority\n\n- Refactor `_resolve_config_paths` to return a list of paths instead of yielding.\n- Update configuration file priority to prioritize `.cz.toml` and `cz.toml` over `pyproject.toml`.\n- Improve logic to ensure unique configuration file candidates are collected.\n- Extract `_create_config_from_path` to handle file reading and configuration creation.\n- Update documentation to reflect the new configuration file search order.\n- Expand test coverage for multiple configuration file detection and warning logic.",
+    "first_line": "wrong type",
+    "whole": "wrong type"
+  },
+  {
+    "commit": "1da871e4adebd331e586b131132bf5dbb73a1162",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(config): refine configuration file path resolution and warning logic\n\n- Refactor configuration path resolution to return lists and prevent duplicates.\n- Update configuration search order in defaults to prioritize non-pyproject files.\n- Adjust documentation to reflect the updated configuration search order.\n- Expand test coverage for multiple configuration files and paths.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "1da871e4adebd331e586b131132bf5dbb73a1162",
+    "source": "human",
+    "message": "fix(config): ensure the actually used config file is correct, better test coverage",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "58d836f4e717d1d6a2101f03dce35720c6804efb",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs: move deployment platform contribution guidelines to top of guide",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "58d836f4e717d1d6a2101f03dce35720c6804efb",
+    "source": "human",
+    "message": "chore: move static-deploy comment to top",
+    "first_line": "wrong type",
+    "whole": null
+  },
+  {
+    "commit": "58d836f4e717d1d6a2101f03dce35720c6804efb",
+    "source": "gemma4-12b",
+    "message": "docs: update deployment platform guidelines\n\n- Move contribution guidelines for new deployment platforms to the top of the file.\n- Remove the redundant comment block from the bottom of the file.\n- Update the formatting for the Flightcontrol deployment section.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "648bd04933093d0aac9565f21a49811437776886",
+    "source": "human",
+    "message": "fix: strip pure CSS chunk imports when chunkImportMap is enabled",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "648bd04933093d0aac9565f21a49811437776886",
+    "source": "gemma4-12b",
+    "message": "fix(build): handle shared pure CSS chunks in import map\n\n- Add `getImportMap` helper to parse chunk import maps from the bundle.\n- Refactor `buildImportAnalysisPlugin` to use the new `getImportMap` helper.\n- Update `cssPostPlugin` to resolve chunk names using the import map.\n- Add test cases to verify shared pure CSS chunks are handled correctly.\n- Fix potential 404 errors when shared CSS modules are removed from output.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "648bd04933093d0aac9565f21a49811437776886",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(build): handle pure CSS chunks correctly in chunk import maps\n\n- Extract a shared `getImportMap` helper utility in the HTML plugin.\n- Update import analysis build plugin to use the new helper function.\n- Adjust CSS post plugin to map pure CSS chunk names using the import map.\n- Add test coverage for shared pure CSS chunks in chunk import maps.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "d7f7246ed44b5786a2e9e43966c1be8cad76f614",
+    "source": "gemini-3.5-flash-lite",
+    "message": "perf: share image rendering sequences across duplicate pictures\n\n- Introduce a seqKey type to distinguish image rendering sequences.\n- Store cached sequences inside the picture structure for reuse.\n- Clean up unused image sequences after drawing frames.\n- Add tests to verify sequence sharing and cleanup behavior.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "d7f7246ed44b5786a2e9e43966c1be8cad76f614",
+    "source": "gemma4-12b",
+    "message": "feat: share image sequences based on background and dimensions\n\n- Add a seqKey struct to identify unique image sequences.\n- Update picture struct to store a map of sequences.\n- Refactor overlaySeq to reuse existing sequences when possible.\n- Implement sequence cleanup to remove unused sequences.\n- Add a test case to verify shared sequences across different positions.",
+    "first_line": "wrong type",
+    "whole": "wrong type"
+  },
+  {
+    "commit": "d7f7246ed44b5786a2e9e43966c1be8cad76f614",
+    "source": "human",
+    "message": "perf: encode a picture shown in several places once",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "2601eed4d764f21809652dbba745d0f38b47146c",
+    "source": "human",
+    "message": "test: tag bundled-dev skips in the js-sourcemap playground",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "2601eed4d764f21809652dbba745d0f38b47146c",
+    "source": "gemma4-12b",
+    "message": "test: enable bundled dev tests in js-sourcemap\n\n- Add bundledDevUnsupported helper for test tagging.\n- Update test cases to include projectFileServingUnsupported tag.\n- Update test cases to include clientOptimizerUnsupported tag.\n- Remove skipIf conditions for bundled dev tests.",
+    "first_line": "wrong",
+    "whole": "wrong"
+  },
+  {
+    "commit": "2601eed4d764f21809652dbba745d0f38b47146c",
+    "source": "gemini-3.5-flash-lite",
+    "message": "test(js-sourcemap): tag bundled-dev unsupported tests in playground\n\n- Import bundledDevUnsupported helper in the js-sourcemap test suite.\n- Define projectFileServingUnsupported for single project file serving limitations.\n- Define clientOptimizerUnsupported for missing client dependency optimizer metadata.\n- Update inline sourcemap and multiline import tests to use project file serving wrapper.\n- Update path traversal and downleveled dependency tests to use client optimizer wrapper.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "988c81f1e82a82332f55c70b44a1bc966a5d54e0",
+    "source": "human",
+    "message": "fix(config): fix contains_commitizen_section failing for completely empty files",
+    "first_line": "badly worded",
+    "whole": null
+  },
+  {
+    "commit": "988c81f1e82a82332f55c70b44a1bc966a5d54e0",
+    "source": "gemma4-12b",
+    "message": "fix: handle empty configuration files and improve validation\n\n- Add error handling for JSON decoding in JSONConfig.\n- Update YAMLConfig to verify config_doc is not None.\n- Add tests for empty JSON configuration files.\n- Add tests for empty YAML configuration files.",
+    "first_line": "wrong",
+    "whole": "wrong"
+  },
+  {
+    "commit": "988c81f1e82a82332f55c70b44a1bc966a5d54e0",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(config): handle empty JSON and YAML configuration files\n\n- Catch JSONDecodeError in JsonConfig to return False on empty files.\n- Handle None config documents safely in YAMLConfig section checks.\n- Add tests to verify empty JSON configuration file handling.\n- Add tests to verify empty YAML configuration file handling.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "3a6195fb9fbaec9b5c4f6edfef5d024287ffe9a4",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs: add blog post for git-cliff v2.13.0 release\n\n- Add release announcement blog post for version 2.13.0.\n- Update Docusaurus configuration to point to the new release.\n- Add log demonstration animations for the tracing migration feature.\n- Remove emoji icon from the previous blog post title.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "3a6195fb9fbaec9b5c4f6edfef5d024287ffe9a4",
+    "source": "gemma4-12b",
+    "message": "docs: release version 2.13.0\n\n- Add new blog post for version 2.13.0.\n- Update announcement bar to reference version 2.13.0.\n- Update version 2.12.0 blog title.\n- Add new log comparison images.\n- Update docusaurus configuration for search and links.",
+    "first_line": "wrong",
+    "whole": "wrong"
+  },
+  {
+    "commit": "3a6195fb9fbaec9b5c4f6edfef5d024287ffe9a4",
+    "source": "human",
+    "message": "docs(website): add highlights for 2.13.0",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "201293095cf0771e17770f0a7f0cbc360efd1bb0",
+    "source": "gemma4-12b",
+    "message": "docs: update team member information\n\n- Update Anthony Fu's organization and description.\n- Add new team member sapphi-red.\n- Move Dominik G. to the emeriti list.\n- Update organization details for Vladimir and Hiroshi Ogawa.\n- Remove redundant entry for green.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "201293095cf0771e17770f0a7f0cbc360efd1bb0",
+    "source": "gemini-3.5-flash-lite",
+    "message": "chore(docs): update team members and organizations\n\n- Add sapphi-red to the core team.\n- Update Anthony Fu's organization and description.\n- Add organization details for Vladimir and Hiroshi Ogawa.\n- Move Dominik G. to the emeriti list.",
+    "first_line": "wrong type",
+    "whole": "wrong type"
+  },
+  {
+    "commit": "201293095cf0771e17770f0a7f0cbc360efd1bb0",
+    "source": "human",
+    "message": "docs: update team page",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "f6aef690e7471f648c0228ee55c2bedfc7acf372",
+    "source": "gemma4-12b",
+    "message": "refactor: simplify and consolidate tests in test_check_command.py\n\n- Refactor Jira command tests to use pytest parameterization.\n- Remove redundant test functions for Jira command validation.\n- Simplify test arguments for valid message checks.\n- Update mock data for commit message validation tests.\n- Fix a typo in the commit log test data.",
+    "first_line": "wrong type",
+    "whole": "wrong type"
+  },
+  {
+    "commit": "f6aef690e7471f648c0228ee55c2bedfc7acf372",
+    "source": "human",
+    "message": "test(check): shorten tests and dedup logic",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "f6aef690e7471f648c0228ee55c2bedfc7acf372",
+    "source": "gemini-3.5-flash-lite",
+    "message": "test(commands): refactor check command tests and parameterize jira checks",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "c535f4446e52b1fe3b2e5daefb913a8d10f14a4d",
+    "source": "gemini-3.5-flash-lite",
+    "message": "test: add test for image rendering on alt screen rows",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "c535f4446e52b1fe3b2e5daefb913a8d10f14a4d",
+    "source": "gemma4-12b",
+    "message": "test: add test for images on alt screen rows\n\n- Add TestImagesAltScreenRows to verify correct rendering behavior.\n- Verify that rows covered by images retain their text after the image is removed.\n- Ensure see-through parts of images maintain colors between frames.\n- Test across multiple protocols including Kitty, Sixel, and iTerm2.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "c535f4446e52b1fe3b2e5daefb913a8d10f14a4d",
+    "source": "human",
+    "message": "test: check images on the alt screen when only changed rows are drawn",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "0ae2844ab6d6d1ccf78a2975b8132769fc35b302",
+    "source": "gemma4-12b",
+    "message": "fix(importMetaGlob): remove redundant root-based import path logic\n\n- Remove check for absolute root paths in importMetaGlob.\n- Update snapshot files to reflect relative path changes.\n- Fix inconsistencies in relative path resolution.",
+    "first_line": "wrong",
+    "whole": "wrong"
+  },
+  {
+    "commit": "0ae2844ab6d6d1ccf78a2975b8132769fc35b302",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(glob-import): fix absolute import paths with custom base\n\n- Remove absolute path handling when custom base starts with slash.\n- Update import glob snapshots to expect relative paths.\n- Ensure correct path resolution for root base fixture imports.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "0ae2844ab6d6d1ccf78a2975b8132769fc35b302",
+    "source": "human",
+    "message": "refactor(glob): do not rewrite import path for absolute base",
+    "first_line": "wrong type",
+    "whole": null
+  },
+  {
+    "commit": "de7cf022e9d33a8ecdaf44fe56445a9d02fc1f1a",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(remote): handle missing release commit timestamp for unreleased tags\n\n- Update release metadata calculation to check release commit timestamp.\n- Add test fixture for unreleased tags with missing release commits.\n- Configure cliff.toml for the new test fixture.\n- Add commit script for the new test fixture.\n- Update test workflows to include the new fixture.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "de7cf022e9d33a8ecdaf44fe56445a9d02fc1f1a",
+    "source": "human",
+    "message": "fix(remote): avoid false first-time contributors when tag timestamp missing",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "de7cf022e9d33a8ecdaf44fe56445a9d02fc1f1a",
+    "source": "gemma4-12b",
+    "message": "fix(remote): handle unreleased tags and missing timestamps\n\n- Add a new test fixture for unreleased tags missing release commits.\n- Update the test workflow to include the new fixture.\n- Refactor the remote commit filtering logic to handle missing timestamps.\n- Ensure commits are skipped when the current release is unreleased.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "e394765da5e9947101ca662ef535d126026c980b",
+    "source": "human",
+    "message": "docs: add missing settings for changelog",
+    "first_line": "misses the main point",
+    "whole": null
+  },
+  {
+    "commit": "e394765da5e9947101ca662ef535d126026c980b",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs: update changelog command and configuration documentation\n\n- Document new changelog command line options including dry-run, export-template, and merge-prerelease.\n- Add documentation for revision ranges, tag formats, and version schemes in the changelog command.\n- Expand configuration documentation with details for change type mapping and ordering.\n- Include configuration options for changelog format detection and character encoding.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "e394765da5e9947101ca662ef535d126026c980b",
+    "source": "gemma4-12b",
+    "message": "docs: update changelog command documentation\n\n- Update supported changelog formats to include asciidoc, restructuredtext, and textile.\n- Add documentation for --dry-run, --export-template, and --version-scheme options.\n- Update --extra and --file-name descriptions to reflect current behavior.\n- Add --tag-format and --merge-prerelease flag documentation.\n- Add configuration options for change_type_map, change_type_order, and encoding.\n- Clarify that some options are only available in the configuration file.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "e7057dd2a80f8af6abf6be6238c98a42ccc116f4",
+    "source": "gemma4-12b",
+    "message": "test: add end-to-end crawling test with Playwright\n\n- Add Playwright configuration for multi-browser testing.\n- Create a crawl test to detect console errors and warnings.\n- Install Playwright and Chalk as development dependencies.\n- Update gitignore to exclude Playwright test results and reports.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "e7057dd2a80f8af6abf6be6238c98a42ccc116f4",
+    "source": "gemini-3.5-flash-lite",
+    "message": "test(website): add Playwright e2e crawler test\n\n- Add Playwright configuration for multi-browser end-to-end testing.\n- Implement an automated site crawler script to detect console errors.\n- Include chalk dependency for formatted command-line logging.\n- Update gitignore to exclude Playwright artifacts and cache files.\n- Configure dependencies and scripts for website testing.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "e7057dd2a80f8af6abf6be6238c98a42ccc116f4",
+    "source": "human",
+    "message": "test(website): add site crawler for console error",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "1101378742f51ae097e2a9bcc6f846c6bbebc52d",
+    "source": "gemma4-12b",
+    "message": "fix: ensure natural-size images maintain dimensions during scroll\n\n- Update image layout logic to ignore X and Y offsets for natural-size images.\n- Fix image box calculation to use full screen dimensions instead of relative offsets.\n- Update documentation in image.go to clarify scrolling behavior.\n- Add a new test case to verify that natural-size images do not change size when scrolled.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "1101378742f51ae097e2a9bcc6f846c6bbebc52d",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix: maintain natural image size during scrolling\n\n- Update image layout calculations to use full screen dimensions.\n- Prevent image size from changing based on scroll offsets.\n- Add test case for image box calculation with scrolling coordinates.\n- Add integration test for natural-size image scrolling behavior.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "1101378742f51ae097e2a9bcc6f846c6bbebc52d",
+    "source": "human",
+    "message": "fix: keep natural-size images the same size as they scroll",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "88328040b0acb8b2c2b57e60ff745191ed09d137",
+    "source": "human",
+    "message": "docs(auto_check.md): rewrite to make the doc read more smoothly, update possibly stale information",
+    "first_line": "badly worded",
+    "whole": null
+  },
+  {
+    "commit": "88328040b0acb8b2c2b57e60ff745191ed09d137",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs(tutorials): enhance auto-check git hook tutorial\n\n- Update pre-commit configuration instructions with version v4.10.0.\n- Add detailed explanation of error behavior during failed validations.\n- Include a new testing section for verifying hook functionality.\n- Provide a comprehensive troubleshooting guide for common issues.\n- Add instructions for temporarily bypassing hooks using no-verify.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "88328040b0acb8b2c2b57e60ff745191ed09d137",
+    "source": "gemma4-12b",
+    "message": "docs: improve auto-check tutorial and add troubleshooting guide\n\n- Update the description of Git hooks to include project-specific validation.\n- Improve the pre-commit installation steps with clearer instructions and versioning.\n- Add a manual Git hook installation method for users not using pre-commit.\n- Add a testing section to verify hook functionality.\n- Include a detailed explanation of validation failure behavior and error messages.\n- Add a troubleshooting section for common hook and pre-commit issues.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "87eecc5d377c8aae07d02fb9b5228de92f9d9ef3",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(examples): strip [bot] suffix from GitHub usernames\n\n- Update GitHub template examples to remove the [bot] suffix from usernames.\n- Modify contributor filters to handle bot accounts correctly.\n- Update documentation integration examples to demonstrate bot username stripping.\n- Add explanatory comments regarding GitHub App logins ending in [bot].",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "87eecc5d377c8aae07d02fb9b5228de92f9d9ef3",
+    "source": "gemma4-12b",
+    "message": "fix: strip [bot] suffix from GitHub usernames\n\n- Add logic to strip [bot] from GitHub usernames in release notes.\n- Update examples to handle bot usernames correctly.\n- Update documentation to reflect the new username formatting.\n- Fix broken Markdown mentions caused by bot suffixes.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "87eecc5d377c8aae07d02fb9b5228de92f9d9ef3",
+    "source": "human",
+    "message": "fix(templates): strip [bot] suffix from GitHub mentions",
+    "first_line": "badly worded",
+    "whole": null
+  },
+  {
+    "commit": "772e01d92f62ebf5bc01e57d06957d61ef88d43c",
+    "source": "gemma4-12b",
+    "message": "feat: support nested git tags\n\n- Add support for resolving nested tags to the final commit using peel.\n- Refactor contributor sorting to use sort_by_key for better performance.\n- Add a new test case for nested tag resolution.\n- Add a new test fixture for nested tags.\n- Update the test workflow to include the nested tags test.",
+    "first_line": "wrong type",
+    "whole": "wrong type"
+  },
+  {
+    "commit": "772e01d92f62ebf5bc01e57d06957d61ef88d43c",
+    "source": "human",
+    "message": "fix(git): handle nested annotated tags",
+    "first_line": "badly worded",
+    "whole": null
+  },
+  {
+    "commit": "772e01d92f62ebf5bc01e57d06957d61ef88d43c",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(repo): support resolving nested git tags\n\n- Update tag parsing logic to peel objects to target commits.\n- Refactor contributor sorting tests to use sort_by_key.\n- Add a new test fixture for validating nested tag resolution.\n- Include nested tag test execution in workflow test matrix.\n- Add unit test to verify nested tag resolution on repositories.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "5a1632b76cc3aafba39152dfdfed3d48be681e37",
+    "source": "gemma4-12b",
+    "message": "refactor: make image clip a pointer to rectangle\n\n- Change Clip to a pointer to image.Rectangle to support nil values.\n- Update renderer to clone the clip to ensure independent ownership.\n- Add sameClip helper to compare rectangles while handling nil pointers.\n- Update imageBounds to handle empty clips and nil values correctly.\n- Update tests to verify clip behavior and ownership.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "5a1632b76cc3aafba39152dfdfed3d48be681e37",
+    "source": "gemini-3.5-flash-lite",
+    "message": "refactor: change image clip field to pointer type\n\n- Update the Image Clip field type to a pointer to an image rectangle.\n- Clone image clip rectangles during view rendering to prevent race conditions.\n- Add a helper function to safely compare nullable clip rectangles.\n- Update image bounds calculation to handle nil and empty clip pointers.\n- Adjust existing tests and golden files to use clip pointers.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "5a1632b76cc3aafba39152dfdfed3d48be681e37",
+    "source": "human",
+    "message": "fix: hide images whose clip is empty",
+    "first_line": "wrong type",
+    "whole": null
+  },
+  {
+    "commit": "51b99b05020868a1a22d86f0868b10920fab4652",
+    "source": "human",
+    "message": "ci(uv): prevent auto sync on run",
+    "first_line": "misses the main point",
+    "whole": null
+  },
+  {
+    "commit": "51b99b05020868a1a22d86f0868b10920fab4652",
+    "source": "gemma4-12b",
+    "message": "ci: use --no-sync flag for uv run commands\n\n- Add --no-sync flag to uv run commands in docspublish.yml.\n- Add --no-sync flag to uv run commands in pythonpackage.yml.\n- Update pre-commit hooks to use --no-sync for formatting and linting.\n- Optimize CI and local development workflows by preventing unnecessary syncs.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "51b99b05020868a1a22d86f0868b10920fab4652",
+    "source": "gemini-3.5-flash-lite",
+    "message": "ci(uv): add `--no-sync` flag to uv commands",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "882727b7304802aebf4513bde83a2d7751c81687",
+    "source": "human",
+    "message": "docs: fix links to tutorials & examples",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "882727b7304802aebf4513bde83a2d7751c81687",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs: update repository branch references from master to main\n\n- Update tutorial links in the composable-views example.\n- Update documentation and example URLs in the main package file.\n- Update GitHub source and example links in the basics tutorial readme.\n- Update reference links in the commands tutorial readme.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "882727b7304802aebf4513bde83a2d7751c81687",
+    "source": "gemma4-12b",
+    "message": "docs: update tutorial and example links to use main branch\n\n- Update tutorial links to point to the main branch instead of master.\n- Update example links to point to the main branch instead of master.\n- Update links in the basics tutorial README.\n- Update links in the commands tutorial README.\n- Update links in the composable-views example.\n- Update links in the tea.go file header.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "59f574f7929470a699d592f5284af55e1b0be25b",
+    "source": "gemma4-12b",
+    "message": "refactor: simplify image redraw logic\n\n- Remove redundant `imageRows` and `textChangedUnder` checks.\n- Use `scr.Painted` to detect if text was written over an image.\n- Simplify `drawImagesOver` signature by removing `prev` map.\n- Update tests to verify background preservation and wide cell handling.\n- Update golden files to reflect new rendering behavior.",
+    "first_line": "wrong type",
+    "whole": "wrong type"
+  },
+  {
+    "commit": "59f574f7929470a699d592f5284af55e1b0be25b",
+    "source": "human",
+    "message": "fix: redraw Sixel and iTerm2 images only when text overwrites them",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "59f574f7929470a699d592f5284af55e1b0be25b",
+    "source": "gemini-3.5-flash-lite",
+    "message": "refactor: simplify image redraw logic using screen painted state\n\n- Remove manual tracking of previous image rows and text changes.\n- Update image redraw checks to use screen painted state.\n- Clean up unused image rows and text comparison helper functions.\n- Expand test coverage for image text and background modifications.",
+    "first_line": "wrong type",
+    "whole": "wrong type"
+  },
+  {
+    "commit": "1a065640083cafe5ae8b981b9bbfb4b0ddf93632",
+    "source": "human",
+    "message": "perf(build): skip build import analysis hooks for unaffected chunks",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "1a065640083cafe5ae8b981b9bbfb4b0ddf93632",
+    "source": "gemma4-12b",
+    "message": "refactor(build): split import analysis plugin into separate concerns\n\n- Extract chunk hashing logic into a dedicated preloadHashPlugin.\n- Move modern flag handling to the main import analysis plugin.\n- Simplify the renderChunk logic by removing redundant conditional checks.\n- Update the plugin registration order to include the new preloadHashPlugin.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "1a065640083cafe5ae8b981b9bbfb4b0ddf93632",
+    "source": "gemini-3.5-flash-lite",
+    "message": "refactor(build): split preload hash logic into separate plugin\n\n- Extract preload hash logic into a dedicated preloadHashPlugin.\n- Use applyToEnvironment hook to conditionally enable the new plugin.\n- Leverage rollup renderChunk filter for modern flag code replacement.\n- Simplify renderChunk logic by early returning for non-es formats.\n- Return both plugins from buildImportAnalysisPlugin.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "03a9c8026a25a3cca10441c910197eee20eef7a8",
+    "source": "gemini-3.5-flash-lite",
+    "message": "feat(args): allow optional path for prepend argument\n\n- Update the prepend argument to accept an optional path value.\n- Set the default missing value for prepend to the default output.\n- Document the optional path syntax for the prepend argument in usage docs.\n- Add an example demonstrating usage of the prepend flag without a path.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "03a9c8026a25a3cca10441c910197eee20eef7a8",
+    "source": "human",
+    "message": "feat(args): add default value for --prepend option",
+    "first_line": "misses the main point",
+    "whole": null
+  },
+  {
+    "commit": "03a9c8026a25a3cca10441c910197eee20eef7a8",
+    "source": "gemma4-12b",
+    "message": "feat: add default missing value for prepend option\n\n- Add num_args constraint to the prepend option.\n- Set default missing value for the prepend option.\n- Update documentation to show optional path for prepend.\n- Add example for using prepend without a specific path.",
+    "first_line": "badly worded",
+    "whole": "badly worded"
+  },
+  {
+    "commit": "4cc280e4cfb0b377d4b02182ddc2829431f7e17b",
+    "source": "gemma4-12b",
+    "message": "test: refactor command decoding tests\n\n- Refactor UTF-8 and CP1250 tests to use pytest parameterization.\n- Simplify test logic by removing unnecessary loops.\n- Update invalid bytes test to remove redundant loop.\n- Improve test readability by using direct assertions.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "4cc280e4cfb0b377d4b02182ddc2829431f7e17b",
+    "source": "human",
+    "message": "test(test_cmd): minor refactoring tests",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "4cc280e4cfb0b377d4b02182ddc2829431f7e17b",
+    "source": "gemini-3.5-flash-lite",
+    "message": "test: refactor command decoding tests with pytest parametrization\n\n- Refactor UTF-8 decoding tests to use pytest parametrization.\n- Refactor CP1250 encoding tests to use pytest parametrization.\n- Simplify invalid bytes test structure.\n- Add type hint to test parameters.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "203712750c2099df5ba6bccd88a484c86e157671",
+    "source": "gemma4-12b",
+    "message": "fix(remote): handle HTTP errors and add rate limit documentation\n\n- Add error_for_status() check to remote client requests.\n- Update remote module to handle non-success HTTP statuses.\n- Add documentation for handling remote Git service API rate limits.\n- Provide instructions for using offline mode to bypass remote calls.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "203712750c2099df5ba6bccd88a484c86e157671",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(remote): handle HTTP error status for remote API responses\n\n- Add error_for_status to remote client get_json requests.\n- Document handling of remote Git service API rate limits in tips and tricks.\n- Provide workaround instructions for running git-cliff in offline mode.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "203712750c2099df5ba6bccd88a484c86e157671",
+    "source": "human",
+    "message": "revert(remote): use `reqwest::Response::error_for_status`",
+    "first_line": "badly worded",
+    "whole": null
+  },
+  {
+    "commit": "b7c25f8fb92ff94c7e5bd5320914a7050f7d1507",
+    "source": "gemma4-12b",
+    "message": "feat: add support for user-defined templates\n\n- Add `templates_dir` and `list_templates` options to the CLI.\n- Implement `BuiltinConfig::get_config_from` to prioritize user-defined templates.\n- Add `list_templates` method to retrieve both built-in and user-defined templates.\n- Update `init_config_from` to support template directory overrides.\n- Add unit tests for template listing, validation, and overriding.\n- Update documentation to include usage for custom templates.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "b7c25f8fb92ff94c7e5bd5320914a7050f7d1507",
+    "source": "human",
+    "message": "feat(cli): support user-defined templates for --init",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "b7c25f8fb92ff94c7e5bd5320914a7050f7d1507",
+    "source": "gemini-3.5-flash-lite",
+    "message": "feat(embed): support user-defined templates and directory listing\n\n- Add templates directory option to load custom configuration templates.\n- Implement template listing functionality combining built-in and user files.\n- Validate user template directories and prevent directory traversal.\n- Update documentation and command line arguments for template management.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "6f763486cb98fa467abca57560164c3e2411148d",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(vite): improve error position reporting for import glob parsing\n\n- Update error creation helper to accept a custom position argument.\n- Calculate accurate error positions for invalid argument counts.\n- Determine precise token positions for unexpected glob types and syntax.\n- Extract element and argument start offsets for detailed error tracking.\n- Enhance test assertions to verify exact error position values.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "6f763486cb98fa467abca57560164c3e2411148d",
+    "source": "gemma4-12b",
+    "message": "feat: add position tracking to import.meta.glob parsing errors\n\n- Update the error helper to accept and store a position argument.\n- Enhance error reporting for invalid argument counts in glob imports.\n- Add position tracking for non-string values in glob arguments.\n- Include position data for dynamic template literal errors.\n- Provide specific positions for literal-only requirements.\n- Update tests to verify the `pos` property on various error types.",
+    "first_line": "badly worded",
+    "whole": "badly worded"
+  },
+  {
+    "commit": "6f763486cb98fa467abca57560164c3e2411148d",
+    "source": "human",
+    "message": "feat(glob): point parse errors at the offending argument",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "e0de830db6bc432a057f5bec0b430f03f5ad07a1",
+    "source": "human",
+    "message": "feat(cmd/version): add support for `--next USE_GIT_COMMITS`",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "e0de830db6bc432a057f5bec0b430f03f5ad07a1",
+    "source": "gemma4-12b",
+    "message": "feat: implement USE_GIT_COMMITS for version derivation\n\nImplement the ability to automatically derive the next version based on git commit history.\n\n- Add `_get_next_git_version` method to calculate increments from commits.\n- Implement `USE_GIT_COMMITS` logic in the `version` command.\n- Add error handling for missing commits or invalid git projects.\n- Update documentation to include `USE_GIT_COMMITS` usage and examples.\n- Add comprehensive tests for various commit scenarios and edge cases.",
+    "first_line": "badly worded",
+    "whole": "badly worded"
+  },
+  {
+    "commit": "e0de830db6bc432a057f5bec0b430f03f5ad07a1",
+    "source": "gemini-3.5-flash-lite",
+    "message": "feat(version): implement USE_GIT_COMMITS for version command\n\n- Implement automated version bumping using git commit history.\n- Add git repository validation when calculating versions from commits.\n- Support fallback handling for rules without bump patterns or maps.\n- Update documentation and help output for version command options.\n- Add comprehensive test suite covering git-based version calculations.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "b6948bb55d0de715346a99030c7dcb2035f492aa",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs: update pnpm link instructions in guide",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "b6948bb55d0de715346a99030c7dcb2035f492aa",
+    "source": "human",
+    "message": "docs: update `pnpm link` command in guide",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "b6948bb55d0de715346a99030c7dcb2035f492aa",
+    "source": "gemma4-12b",
+    "message": "docs: update pnpm link instructions\n\n- Update the pnpm link command in the guide.\n- Remove the global flag from the link command.\n- Update the corresponding instruction text.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "63c529d6f413ebfa470013b61895f3652cd76fd1",
+    "source": "gemma4-12b",
+    "message": "docs: document the --config option for configuration files\n\n- Add a note about the --config option for specifying configuration files.\n- Describe the behavior when using the --config flag.\n- Explain the errors raised for missing or empty configuration files.\n- Provide a code example for using the --config flag.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "63c529d6f413ebfa470013b61895f3652cd76fd1",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs(config): document usage of the --config option",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "63c529d6f413ebfa470013b61895f3652cd76fd1",
+    "source": "human",
+    "message": "docs(config/configuration_file.md): document --config option",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "d838e9fe1e6110cf1a434a7e9f618e2bffd08a3b",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs(website): update configuration file paths and global directory\n\n- Update project configuration file search list to remove home directory paths.\n- Add documentation for global configuration using etcetera base strategy.\n- Detail platform-specific config directories for Linux, macOS, and Windows.\n- Document legacy path support for global configuration on macOS.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "d838e9fe1e6110cf1a434a7e9f618e2bffd08a3b",
+    "source": "gemma4-12b",
+    "message": "docs(website): update global configuration documentation\n\n- Update the description of project configuration files.\n- Replace home directory section with Global Configuration.\n- Describe the `config_dir()` behavior for different platforms.\n- Add support for legacy macOS paths for backwards compatibility.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "d838e9fe1e6110cf1a434a7e9f618e2bffd08a3b",
+    "source": "human",
+    "message": "docs(website): correct global configuration paths",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "8579189bae8626b6ddab55a09325e209d62e027e",
+    "source": "human",
+    "message": "fix(optimizer): scan deep imports with custom extensions",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "8579189bae8626b6ddab55a09325e209d62e027e",
+    "source": "gemma4-12b",
+    "message": "fix(deps): support deep imports from .svelte files during dependency scan\n\n- Update the dependency scanner to allow processing of non-node_modules files.\n- Add a new test case for discovering deep imports with custom extensions.\n- Create a new playground test for .svelte deep imports.\n- Implement a plugin to transform .svelte files into JS during optimization.\n- Add a helper to extract script content from Svelte files.",
+    "first_line": "badly worded",
+    "whole": "badly worded"
+  },
+  {
+    "commit": "8579189bae8626b6ddab55a09325e209d62e027e",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(optimizer): handle custom html-like extensions in rolldown scan\n\n- Update rolldown scan plugin to return resolved paths for optimizable files.\n- Add test case for discovering deep imports with custom html-like extensions.\n- Create sample svelte fixtures for testing deep imports during dependency scan.\n- Update optimization playground configuration with svelte deep import plugin.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "3fc238ac8d81d5e258e25f321a07543adc4a69f8",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs(website): mention SchemaStore in configuration docs",
+    "first_line": "badly worded",
+    "whole": "badly worded"
+  },
+  {
+    "commit": "3fc238ac8d81d5e258e25f321a07543adc4a69f8",
+    "source": "human",
+    "message": "docs(website): mention the config schema link",
+    "first_line": "badly worded",
+    "whole": null
+  },
+  {
+    "commit": "3fc238ac8d81d5e258e25f321a07543adc4a69f8",
+    "source": "gemma4-12b",
+    "message": "docs: add configuration schema link\n\n- Add a tip block to the configuration documentation.\n- Link to the SchemaStore for the configuration schema.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "af9a33e9c43b3950682c415c27526cc6402ece6f",
+    "source": "gemini-3.5-flash-lite",
+    "message": "docs: update WindowSizeMsg documentation comment",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "af9a33e9c43b3950682c415c27526cc6402ece6f",
+    "source": "human",
+    "message": "chore: remove deprecated windows note",
+    "first_line": "wrong type",
+    "whole": null
+  },
+  {
+    "commit": "af9a33e9c43b3950682c415c27526cc6402ece6f",
+    "source": "gemma4-12b",
+    "message": "docs: remove redundant comment about Windows SIGWINCH support",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "faa0b9c36ba2d2ed00d8b9e16b8ff61bd7f28e0b",
+    "source": "gemma4-12b",
+    "message": "fix: improve error handling in renderer\n\n- Add error checking to insertAbove method.\n- Wrap writing errors with context in cursedRenderer.\n- Remove redundant prealloc lint comment in compactCmds.\n- Add errcheck lint comment to eventLoop.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "faa0b9c36ba2d2ed00d8b9e16b8ff61bd7f28e0b",
+    "source": "human",
+    "message": "fix: lint issues",
+    "first_line": "badly worded",
+    "whole": null
+  },
+  {
+    "commit": "faa0b9c36ba2d2ed00d8b9e16b8ff61bd7f28e0b",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix(renderer): handle write error in insertAbove\n\n- Wrap and return write errors in insertAbove.\n- Suppress specific lint errors for unchecked writes.\n- Remove prealloc nolint directive in commands.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "1250eba493466daabe3e9aa092ecca3dab5f275d",
+    "source": "gemini-3.5-flash-lite",
+    "message": "refactor(init): improve commit rule choice construction and tests\n\n- Rename choice construction method to reflect registry source.\n- Extract description from schema using the first line.\n- Add fallback handling for missing customize config errors.\n- Update tests to validate multiple registry choices and descriptions.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "1250eba493466daabe3e9aa092ecca3dab5f275d",
+    "source": "gemma4-12b",
+    "message": "refactor: update commit rule selection from registry\n\n- Rename _construct_name_choice_with_description to _construct_name_choices_from_registry.\n- Update the selection logic to iterate over the registry and handle missing configurations.\n- Improve description extraction by taking the first line of the schema.\n- Update the test suite to reflect the new registry-based construction method.\n- Remove unnecessary imports from the test file.",
+    "first_line": "wrong",
+    "whole": "wrong"
+  },
+  {
+    "commit": "1250eba493466daabe3e9aa092ecca3dab5f275d",
+    "source": "human",
+    "message": "test(init): cover cz without descriptions",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "9ce3036d31d4e56b8ef3730a39a7f0e54baa951f",
+    "source": "gemini-3.5-flash-lite",
+    "message": "feat(server): introduce server.ws configuration option\n\n- Add `server.ws` option to configure WebSocket connection settings.\n- Deprecate WebSocket-related HMR configuration options.\n- Implement backward compatibility layer to sync HMR and WebSocket options.\n- Update client injection and server setup to utilize `server.ws`.\n- Add unit tests verifying option synchronization and merging behavior.",
+    "first_line": "misses the main point",
+    "whole": "misses the main point"
+  },
+  {
+    "commit": "9ce3036d31d4e56b8ef3730a39a7f0e54baa951f",
+    "source": "gemma4-12b",
+    "message": "feat: introduce server.ws for WebSocket configuration\n\n- Add `server.ws` option to configure WebSocket connections.\n- Deprecate `server.hmr` for WebSocket-related options.\n- Implement `setupHmrWsOptionCompat` to sync legacy `server.hmr` settings to `server.ws`.\n- Update internal server logic to use `server.ws` for host, port, and path resolution.\n- Update documentation to reflect the new `server.ws` configuration and deprecate old options.\n- Add regression tests for configuration merging and synchronization between `hmr` and `ws`.",
+    "first_line": "misses the main point",
+    "whole": "misses the main point"
+  },
+  {
+    "commit": "9ce3036d31d4e56b8ef3730a39a7f0e54baa951f",
+    "source": "human",
+    "message": "feat: rename `server.hmr` options to `server.ws` options",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "bf97222f608ec6745f3b42d6e5223a62d1e3d5f1",
+    "source": "gemma4-12b",
+    "message": "feat: add notify example\n\n- Add a new notify example to the examples directory.\n- Implement a program that sends desktop notifications using Bubble Tea.\n- Provide options to send notifications only when the window is unfocused.\n- Update the examples README to include the new notify section.\n- Add support for tracking notification status and click events.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "bf97222f608ec6745f3b42d6e5223a62d1e3d5f1",
+    "source": "gemini-3.5-flash-lite",
+    "message": "feat: add notify example program\n\n- Add a new notification example program demonstrating desktop alerts.\n- Implement delayed notifications and background-only triggers.\n- Handle notification click and close events.\n- Update the examples documentation to include the notify application.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "bf97222f608ec6745f3b42d6e5223a62d1e3d5f1",
+    "source": "human",
+    "message": "docs: add notify example",
+    "first_line": "wrong type",
+    "whole": null
+  },
+  {
+    "commit": "faf4dcf54a92bab2fe3bf6f4715adf44f2fc245d",
+    "source": "gemma4-12b",
+    "message": "fix: handle pending erase during flush\n\n- Add pendingErase flag to cursedRenderer.\n- Update flush to skip redundant updates when an erase is pending.\n- Reset pendingErase flag during the flush process.\n- Set pendingErase flag during resize operations.\n- Set pendingErase flag during clearScreen calls.",
+    "first_line": "vague",
+    "whole": "vague"
+  },
+  {
+    "commit": "faf4dcf54a92bab2fe3bf6f4715adf44f2fc245d",
+    "source": "human",
+    "message": "fix: pendingErase in cursedRenderer",
+    "first_line": "vague",
+    "whole": null
+  },
+  {
+    "commit": "faf4dcf54a92bab2fe3bf6f4715adf44f2fc245d",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix: prevent premature frame skipping after screen erase\n\n- Add pendingErase field to track unprocessed screen erase requests.\n- Set pendingErase when resizing or clearing the screen.\n- Reset pendingErase upon successful flush execution.\n- Prevent early exit in flush when a pending erase exists.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "8b10e22689cdaf2c6f7adc70c8fe2241fe0f9404",
+    "source": "gemini-3.5-flash-lite",
+    "message": "fix: skip terminal queries when input is disabled\n\n- Implement [executeQuery] to check if input is disabled before sending queries.\n- Prevent terminal query replies from leaking into the shell on exit.\n- Update documentation for commands to note the input requirement.\n- Add regression tests verifying queries are omitted without input.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "8b10e22689cdaf2c6f7adc70c8fe2241fe0f9404",
+    "source": "gemma4-12b",
+    "message": "fix: skip terminal queries when input is disabled\n\n- Add executeQuery method to skip queries when input is disabled.\n- Update event loop to use executeQuery for terminal queries.\n- Update documentation for clipboard, color, and cursor commands.\n- Add regression tests for input-disabled scenarios.\n- Fix potential shell input leakage when reading terminal responses.",
+    "first_line": "yes",
+    "whole": "yes"
+  },
+  {
+    "commit": "8b10e22689cdaf2c6f7adc70c8fe2241fe0f9404",
+    "source": "human",
+    "message": "fix: skip capability queries when input is disabled",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "d7a47bb03ed794a9f8701f801600e06d8dbde834",
+    "source": "gemini-3.5-flash-lite",
+    "message": "ci(workflow): skip codecov upload for dependabot PRs",
+    "first_line": "misses the main point",
+    "whole": "misses the main point"
+  },
+  {
+    "commit": "d7a47bb03ed794a9f8701f801600e06d8dbde834",
+    "source": "human",
+    "message": "chore(ci): fix codecov action inputs and skip upload for dependabot PRs",
+    "first_line": "yes",
+    "whole": null
+  },
+  {
+    "commit": "d7a47bb03ed794a9f8701f801600e06d8dbde834",
+    "source": "gemma4-12b",
+    "message": "ci: skip codecov upload for dependabot\n\n- Add a conditional check to skip codecov uploads for dependabot.\n- Update the file key from `file` to `files` in the codecov action.",
+    "first_line": "misses the main point",
+    "whole": "misses the main point"
+  }
+]

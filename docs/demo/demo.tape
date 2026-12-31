@@ -17,6 +17,9 @@ Set TypingSpeed 45ms
 Set WaitTimeout 60s
 
 Hide
+# Without this, the prompt of the shell that runs vhs shows up in the recording.
+Type `export PS1='$ '`
+Enter
 Type "export PATH=$PWD/.venv/bin:$PATH && sh docs/demo/setup.sh && cd /tmp/diffsage-demo/shop && clear"
 Enter
 Sleep 2s

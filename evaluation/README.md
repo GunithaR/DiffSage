@@ -12,6 +12,22 @@ repositories, each with the message a person wrote for it.
 
 `commits.json` lists the commits. Their code is not copied here: it is read from clones.
 
+## Results
+
+Measured and judged on 31 December 2026 and 1 January 2027:
+
+| Written by | First line accepted | Whole message accepted |
+|---|---|---|
+| `gemini-3.5-flash-lite` | 62% | 62% |
+| `gemma4:12b` | 36% | 36% |
+| a person | 40% | not judged |
+
+The most common reason to refuse a message was the same for all three: too vague. Next to
+the person's first lines, Gemini did better in this set and Gemma about the same, but with
+one reviewer and 50 commits this does not show that either writes better than people do.
+Every answer, with its reason, is in `reviews.json`; the times are in the
+[README](../README.md#how-well-it-works).
+
 ## How the commits are chosen
 
 By `scripts/evaluation_set.py`, never by hand. A commit can be chosen when it:
@@ -31,6 +47,8 @@ random, and gives the same commits every time.
   write better ones than most people: a harder comparison, but a less typical one.
 - All four projects follow Conventional Commits, so the results say little about
   projects that do not.
+- The reviewer does not work on these four projects, so may have missed a mistake, or
+  called something vague that is clear to the people who do.
 - 50 commits show large differences, not small ones.
 
 ## What is measured
@@ -73,8 +91,8 @@ python scripts/evaluation_review.py ../evaluation-repos
 ```
 
 There is **one reviewer, who also wrote DiffSage**, which is why the authors are
-hidden. Some days later, `--again` judges 10 commits a second time, to see how far one
-person agrees with themselves. The hiding is not perfect: DiffSage's style can be
+hidden. `--again` judges 10 commits a second time, some days later, to see how far one
+person agrees with themselves; that has not been done yet. The hiding is not perfect: DiffSage's style can be
 recognised, and the first lines were on screen while the messages were being generated.
 
 ## Make the set again

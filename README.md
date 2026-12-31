@@ -10,6 +10,8 @@ same steps and format on every run, secrets redacted before anything leaves your
 and nothing committed or created until you confirm it. It builds on Git and the GitHub
 CLI, and Git stays the single source of truth.
 
+![DiffSage rejects "fixed stuff" as a commit message, then drafts one that follows the rules](https://raw.githubusercontent.com/GunithaR/DiffSage/main/docs/demo/demo.gif)
+
 ## Set It Up in a Repository
 
 ```bash
@@ -40,13 +42,18 @@ happy with its messages. See [below](#why-diffsage-instead-of-a-coding-agent).
 Measured on 31 December 2026 on 50 real commits from four public projects (Python, Go,
 Rust and TypeScript), chosen by a script:
 
-| Model | Messages that follow the rules | Median time | Slowest |
-|---|---|---|---|
-| `gemini-3.5-flash-lite` | 100% | 3.2 s | 33.3 s |
-| `gemma4:12b`, on a 16 GB Apple M5 Mac | 100% | 7.5 s | 20.9 s |
+| Model | Follow the rules | Accepted without edits | Median time | Slowest |
+|---|---|---|---|---|
+| `gemini-3.5-flash-lite` | 100% | 62% | 3.2 s | 33.3 s |
+| `gemma4:12b`, on a 16 GB Apple M5 Mac | 100% | 36% | 7.5 s | 20.9 s |
 
-Following the rules is about the format, which DiffSage checks itself; it does not say that
-a message is good. How the commits were chosen, what was measured and its limits are in
+**Follow the rules** is about the format, which DiffSage checks itself. **Accepted without
+edits** is one reviewer's answer to "would you commit it as it is?", with the authors
+hidden. The same reviewer accepted 40% of the first lines that people had written for
+these commits. That reviewer also wrote DiffSage, so read these as a guide, not as proof.
+Expect to edit some drafts: that is why DiffSage always asks first.
+
+How the commits were chosen, what was measured and its limits are in
 [evaluation/](https://github.com/GunithaR/DiffSage/tree/main/evaluation).
 
 ---
