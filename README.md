@@ -154,13 +154,17 @@ what comes next, see the [Roadmap](#roadmap).
 
 ## User Installation
 
-DiffSage is published on PyPI and can be installed using `pipx`.
+Choose the tool you already have:
 
-DiffSage requires Python 3.12 or newer.
+| With | Install | Update |
+|------|---------|--------|
+| [pipx](https://pipx.pypa.io) | `pipx install diffsage` | `pipx upgrade diffsage` |
+| [uv](https://docs.astral.sh/uv/) | `uv tool install diffsage` | `uv tool upgrade diffsage` |
+| [Homebrew](https://brew.sh), on macOS and Linux | `brew install gunithar/tap/diffsage` | `brew upgrade diffsage` |
 
-```bash
-pipx install diffsage
-```
+pipx needs Python 3.12 or newer on your computer; uv and Homebrew bring their own. Homebrew
+builds DiffSage on your computer, which takes a few minutes, and gets a new version up to a
+day after PyPI ([the tap](https://github.com/GunithaR/homebrew-tap)).
 
 After installation verify the environment
 ```bash
@@ -726,7 +730,7 @@ the draft cannot be made (no API key, the AI unreachable), DiffSage says why and
 editor opens empty.
 
 Only a message that breaks the rules stops a commit. DiffSage's own problems never do: a
-bug, an unreadable message file or a broken install is shown as a warning, and the
+bug, an unreadable message file, or a broken or missing install is shown as a warning, and the
 commit goes ahead.
 
 Install them in a repository, once:

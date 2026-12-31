@@ -4,6 +4,7 @@ Each hook is a small POSIX shell script that hands over to `diffsage hooks run <
 Git for Windows runs hooks with its own sh, so the same script works on every system.
 """
 
+import re
 import shlex
 from collections.abc import Mapping
 from pathlib import Path
@@ -38,13 +39,15 @@ if [ -x "$kept_hook" ]; then
 fi
 
 # The Python that installed this hook, then diffsage on PATH. Without either, the
-# commit goes ahead as if DiffSage were not here.
+# commit goes ahead, and says that DiffSage had no part in it.
 python={python}
 if [ -x "$python" ]; then
     "$python" -m diffsage hooks run {name} "$@"
 elif command -v diffsage >/dev/null 2>&1; then
     diffsage hooks run {name} "$@"
 else
+    echo "! DiffSage was not found, so its {name} hook did nothing. Install DiffSage" >&2
+    echo "  again and run: diffsage hooks install. Or delete this hook: $0" >&2
     exit 0
 fi
 status=$?
@@ -58,6 +61,28 @@ elif [ "$status" -ne 0 ]; then
 fi
 exit 0
 """
+
+
+# Homebrew keeps each version in a folder of its own, which `brew upgrade` deletes:
+# /opt/homebrew/Cellar/diffsage/1.8.0/libexec/bin/python
+_HOMEBREW_VERSION = re.compile(r"^(?P<prefix>.+)/Cellar/(?P<formula>[^/]+)/[^/]+/(?P<rest>.+)$")
+
+
+def lasting_python(python_executable: str) -> str:
+    """The path of this Python that is still there after DiffSage is upgraded.
+
+    Homebrew links the current version as <prefix>/opt/<formula>; pipx and uv upgrade in
+    place, so their path stays as it is.
+    """
+
+    match = _HOMEBREW_VERSION.match(python_executable)
+
+    if match is None:
+        return python_executable
+
+    linked = Path(match["prefix"], "opt", match["formula"], match["rest"])
+
+    return str(linked) if linked.exists() else python_executable
 
 
 def hook_script(name: str, python_executable: str) -> str:
