@@ -44,8 +44,8 @@ are used, whatever the computer is set up with.
   could not use counts as a failure.
 - **Seconds per message:** the whole command, as a person waits for it. The first message
   of a local model includes loading it.
-- **Accepted without edits:** judged by one person, who also wrote DiffSage. Read that
-  number with this in mind.
+- **Accepted without edits:** a person's answer to "would you commit it as it is?" (see
+  [How messages are judged](#how-messages-are-judged)).
 
 A lost connection or a rate limit is not a result: the run stops, and that commit is tried
 again next time. Results of two versions of DiffSage are never mixed in one file.
@@ -59,6 +59,23 @@ stopped. Ctrl+C is safe. The results go to `results/<model>.json`.
 python scripts/evaluation_run.py ../evaluation-repos --provider gemini --model gemini-3.5-flash-lite
 python scripts/evaluation_run.py ../evaluation-repos --provider openai-compatible --model gemma4:12b --base-url http://localhost:11434/v1
 ```
+
+## How messages are judged
+
+`scripts/evaluation_review.py` shows a commit's change, then the first lines of every
+message written for it, the person's included, in shuffled order and without saying who
+wrote which. Only first lines are compared with the person's: most people write no body
+and DiffSage usually does, which would give the author away. A DiffSage message whose first
+line is accepted is then judged as a whole.
+
+```bash
+python scripts/evaluation_review.py ../evaluation-repos
+```
+
+There is **one reviewer, who also wrote DiffSage**, which is why the authors are
+hidden. Some days later, `--again` judges 10 commits a second time, to see how far one
+person agrees with themselves. The hiding is not perfect: DiffSage's style can be
+recognised, and the first lines were on screen while the messages were being generated.
 
 ## Make the set again
 
