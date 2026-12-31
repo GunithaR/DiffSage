@@ -14,7 +14,9 @@ from tests.helpers import run_git
 
 runner = CliRunner()
 
-posix_shell = pytest.mark.skipif(os.name == "nt", reason="hook scripts need a POSIX shell")
+# Git for Windows runs hooks with its own sh, so the tests of a plain `git commit -m` run on
+# Windows too. These need more of a Unix shell (an editor script, a PATH of their own).
+posix_shell = pytest.mark.skipif(os.name == "nt", reason="the test itself needs a POSIX shell")
 
 
 def flat(output: str) -> str:
@@ -105,7 +107,6 @@ def test_run_is_hidden_and_checks_the_hook_name() -> None:
     ) in flat(unknown.output)
 
 
-@posix_shell
 @pytest.mark.usefixtures("separate_home")
 def test_git_commit_runs_the_installed_hooks(git_repo) -> None:
     assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
@@ -360,7 +361,6 @@ def test_a_rule_violation_still_blocks(message_file) -> None:
     assert check(message_file, "wip: stuff\n").exit_code == ExitCode.CHECK_FAILED
 
 
-@posix_shell
 @pytest.mark.usefixtures("separate_home")
 def test_git_commit_rejects_a_bad_message_with_the_reason(git_repo) -> None:
     assert runner.invoke(app, ["hooks", "install"]).exit_code == 0
